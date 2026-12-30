@@ -1,9 +1,10 @@
 # python make.py <name> ... : sculpt statues into $WORK/<name>.npz (pack.py and pack.mjs then simplify and compress them).
-# FAST=1 gives a rough preview. All figures are original interpretations: published descriptions give the pose and dress, nothing is scanned.
+# FAST=1 gives a rough preview (cloth figures only). Needs numpy, scipy, scikit-image, Pillow; AVATARS = folder of the Rocketbox .glb files. The jackets and pullovers are cut in tailor.py: 1 minute, 1.4 GB each. All figures are original interpretations: published descriptions give the pose and dress, nothing is scanned.
 import sys, os, numpy as np
 import body, sculpt as K
 from body import unit, axis_rot
 from figure import Figure, sphere, clayshots
+from tailor import Tailor, sst
 WORK = os.environ.get('WORK', '/tmp/statues'); X_ = np.array([1.0, 0, 0]); Y_ = np.array([0, 1.0, 0]); Z_ = np.array([0, 0, 1.0])
 SIDES = (('L', 1), ('R', -1))
 def arm(a, q, up, fore, hand=None, palm=None, curl=0.35, thumb=0.0):
@@ -89,19 +90,38 @@ def suit(name, pose, bounds=((-0.65, -0.02, -0.45), (0.65, 1.95, 0.6)), hat=None
     if hat: f.hat(hat)
     return f
 
+def suited(wear, head_, pose, free, seed, clergy=False, room=0.004, brk=1.262, flaps=(1, -1)):  # jacket and trousers, cut and folded in tailor.py
+    f = Tailor(wear, head_, pose, full=room, seed=seed, neck=[(0.0042, 1.504 + 0.0065 * k, 0.005) for k in range(5)] if clergy else ()); g = np.random.default_rng(seed); u = lambda a, b: g.uniform(a, b); b = brk - 0.135
+    if wear == 'Business_Male_01':  # the avatar's clip microphone
+        a = np.linspace(0, 2 * np.pi, 9)[:-1]; f.plate(np.stack([np.cos(a) * 0.011 - 0.022, np.sin(a) * 0.011 + 1.404], 1), 50, True)
+    if clergy: f.plate([(-0.06, 1.50), (0.06, 1.50), (0.056, 1.42), (0.0, brk - 0.005), (-0.056, 1.42)])  # a priest's plain front instead of the tie
+    for q in 'LR': f.sleeve(f'a{q}'); f.trouser(f'l{q}', free=q == free)
+    for m, k in ((1, 1.0), (-1, 0.75)) if seed % 2 else ((-1, 1.0), (1, 0.75)):  # pulls from the button, from the armpit, over the hip: never the same on both sides
+        f.torso([((m * 0.025, b + u(0, 0.01)), (m * u(0.12, 0.16), b + u(0.05, 0.1)), 0.016, 0.0065, m * u(0.005, 0.02)), ((m * 0.03, b - 0.012), (m * u(0.13, 0.17), b - u(0.0, 0.04)), 0.015, 0.006, -m * u(0.004, 0.016)), ((m * 0.178, 1.35), (m * u(0.09, 0.12), u(1.17, 1.24)), 0.016, 0.0075, m * 0.012), ((m * 0.155, 0.96), (m * u(0.11, 0.14), 0.83), 0.015, 0.006, 0.01)], k=k)
+        f.torso([((m * 0.175, 1.36), (m * u(0.03, 0.07), u(1.14, 1.2)), 0.018, 0.0085, m * 0.016), ((m * u(-0.02, 0.02), 1.10), (m * 0.16, 1.10 + u(0.02, 0.06)), 0.016, 0.0075, 0.012), ((m * u(-0.03, 0.01), 1.05), (m * 0.16, 1.06), 0.014, 0.0065, -0.012), ((m * 0.06, 1.0), (m * 0.11, 0.83), 0.016, 0.006, 0.01)], -1, k)
+    f.jacket(brk, flaps=flaps); return f
+def pullover(head_, pose, free, seed, fat=None, room=0.006, skirt=0.86, breeches=False, neck=(), h=0.0027):
+    f = Tailor('Male_Adult_02', head_, pose, full=room, seed=seed, h=h, fat=fat, skirt=skirt, neck=neck); g = np.random.default_rng(seed); u = lambda a, b: g.uniform(a, b)
+    for q in 'LR': f.sleeve(f'a{q}', rib=True, k=1.1); f.trouser(f'l{q}', free=q == free, crease=0 if breeches else 0.0028, breaks=0 if breeches else 1)
+    f.plate([(-0.075, 1.50), (0.075, 1.50), (0.05, 1.45), (0.0, 1.415), (-0.05, 1.45)], 50, True)
+    for s in (1, -1):
+        w = s if seed % 2 else -s  # the side the weight pulls to
+        f.torso([((w * 0.178, 1.36), (w * u(0.05, 0.09), u(1.16, 1.24)), 0.018, 0.0085, w * 0.014), ((-w * 0.178, 1.34), (-w * u(0.08, 0.11), u(1.2, 1.26)), 0.016, 0.006, -w * 0.008), ((w * 0.168, 1.15), (-w * u(0.05, 0.09), 1.04), 0.019, 0.0085, -0.02), ((w * 0.165, 1.06), (-w * 0.02, 0.965), 0.017, 0.0085, -0.02), ((-w * 0.165, 1.10), (-w * u(0.03, 0.06), 0.985), 0.016, 0.007, 0.012), ((-w * 0.16, 0.99), (w * 0.03, 0.945), 0.014, 0.006, -0.01)], s)
+    return f
 def hesburgh():
     def pose(a): contrapposto(a, 'R', 0.9); head(a, 0, 0.25); arm(a, 'L', [0.32, -0.94, 0.1], [0.12, 0.1, 0.98], [0.1, 0.12, 0.98], [-0.5, 0.86, 0], 0.3); arm(a, 'R', [-0.2, -0.97, -0.05], [-0.06, -0.97, 0.22], [0, -1, 0.15], [1, 0, -0.1], 0.45)
-    f = suit('Business_Male_01', pose, length=0.76, hem=1.2, tie=False); a = np.linspace(0, 6.283, 200); f.shorthair(length=0.07, r=0.006, seed=12); return f
+    f = suited('Business_Male_01', 'Business_Male_01', pose, 'R', 12, clergy=True); f.face(brow=1.1, lines=1.0, jaw=1.2); f.hair(part=0.034, wave=0.8, h=0.0036); f.write(); return f
 def joyce():
     def pose(a): contrapposto(a, 'L', 0.9); head(a, 0, -0.25); arm(a, 'L', [0.2, -0.97, -0.02], [0.05, -0.97, 0.24], [0, -1, 0.15], [-1, 0, -0.1], 0.45); arm(a, 'R', [-0.3, -0.94, 0.08], [0.35, -0.12, 0.92], [0.6, -0.05, 0.8], [0.2, 0.5, -0.8], 0.5, 0.3)
-    f = suit('Male_Adult_03', pose, length=0.77, hem=1.2, tie=False); f.shorthair(length=0.06, r=0.006, seed=13); return f
+    f = suited('Male_Adult_03', 'Male_Adult_03', pose, 'L', 13, clergy=True); f.face(nose=0.8, lines=0.7, cheek=0.7); f.hair(line=0.162, part=-0.03, h=0.0026, sweep=2.5); f.write(); return f
 
 def rockne():
     def pose(a):
         a.turn('Pelvis', np.eye(3)); head(a, 0.02, 0.1)
         for q, m in SIDES: leg(a, q, [m * 0.13, -1, 0.02], [m * 0.1, -1, -0.02]); arm(a, q, [m * 0.72, -0.66, -0.2], [m * -0.62, -0.55, 0.56], [m * -0.35, -0.72, 0.6], [m * -0.8, 0.1, -0.6], 0.5, 0.3)
-    f = Figure('Male_Adult_11', pose, lo=(-0.7, -0.02, -0.45), hi=(0.7, 1.95, 0.5)); tr, wh = f.collider(f.trunk), f.collider(f.whole); legs(f, wh, ((0, 0.095), (0.55, 0.1), (1, 0.058)), 0.35, 1.15)
-    f.cloth(f.robe(tr, neck=(1.53, 0.066, 0.07), circ=((0, 0.45), (0.22, 1.3), (0.7, 1.32), (1, 1.05)), length=0.68, belt=(0.93, 0.035, 0.012)), *[f.sleeve(wh, q, [(0, 0.066), (0.4, 0.07), (1, 0.046)], length_k=1.25, inset=0.05, cuff=3.2) for q in 'LR'], t=0.0055); f.bare(); a = np.linspace(0, 6.283, 260); f.clay.balls(f.ring(1.535, a, 0.0), np.full(260, 0.011), 0.004); f.shorthair(length=0.04, r=0.005, seed=3, bald=0.075, lift=0.002); return f
+    f = pullover('Male_Adult_11', pose, 'L', 3, fat=lambda P: 0.026 * sst(0.80, 0.56, P[:, 1]) * sst(0.40, 0.45, P[:, 1]) * (np.abs(P[:, 0]) < 0.33), breeches=True, neck=[(0.0125, 1.502, 0.008), (0.012, 1.520, 0.007)])
+    for q in 'LR': f.gather(f'l{q}', 0.425)
+    f.face(brow=1.3, nose=1.25, lines=1.0, jaw=1.2); f.hair(line=0.15, part=0.0, h=0.0024, crown=0.15, bulk=0.0025); f.write(); return f
 
 def leahy():
     def pose(a): contrapposto(a, 'R', 0.7); head(a, 0.03, 0.12); arm(a, 'L', [0.3, -0.94, 0.08], [-0.7, -0.08, 0.7], [-0.9, -0.1, 0.4], [0, -0.3, -1], 0.5, 0.3); arm(a, 'R', [-0.2, -0.97, 0], [-0.04, -0.97, 0.24], [0, -1, 0.15], [1, 0, -0.1], 0.6)
@@ -113,11 +133,10 @@ def holtz():
     return f
 def parseghian():
     def pose(a): contrapposto(a, 'R', 0.7); head(a, -0.12, 0.1); arm(a, 'R', [-0.55, 0.78, 0.25], [0.05, 0.98, 0.18], [0.05, 0.98, 0.15], [0.3, 0, 1], 1.45, 1.1); arm(a, 'L', [0.35, -0.92, 0.1], [0.1, -0.3, 0.95], [0, -0.2, 0.98], [-1, 0, 0], 1.0, 0.7)
-    f = Figure('Male_Adult_02', pose, lo=(-0.7, -0.02, -0.45), hi=(0.65, 2.3, 0.65)); tr, wh = f.collider(f.trunk), f.collider(f.whole); legs(f, wh)
-    f.cloth(f.robe(tr, neck=(1.53, 0.07, 0.075), circ=((0, 0.47), (0.22, 1.28), (0.7, 1.26), (1, 1.06)), length=0.7, belt=(0.91, 0.03, 0.01)), *[f.sleeve(wh, q, [(0, 0.066), (0.4, 0.07), (1, 0.046)], length_k=1.2, inset=0.05, cuff=3.2) for q in 'LR'], t=0.0055); f.bare(); f.shorthair(length=0.07, r=0.006, seed=21); return f
+    f = pullover('Male_Adult_02', pose, 'L', 21, h=0.0029, neck=[(0.0080, 1.503, 0.005), (0.0065, 1.514, 0.003)]); f.face(brow=1.2, lines=0.8, cheek=1.2); f.hair(part=0.03, wave=1.3, h=0.0038); f.write(); return f
 def devine():
     def pose(a): contrapposto(a, 'L', 0.8); head(a, 0, 0.15); arm(a, 'L', [0.3, -0.94, 0.05], [-0.45, -0.05, 0.88], [-0.6, 0, 0.8], [-0.3, 0.5, -0.8], 0.55, 0.3); arm(a, 'R', [-0.55, -0.8, -0.2], [0.5, -0.66, 0.52], [0.35, -0.72, 0.6], [0.8, 0.1, -0.6], 0.5, 0.3)
-    f = suit('Male_Adult_05', pose, length=0.76, hem=1.2); f.shorthair(length=0.06, r=0.006, seed=31); return f
+    f = suited('Business_Male_01', 'Male_Adult_05', pose, 'R', 31, flaps=(1,)); f.face(brow=0.9, nose=1.1, lines=0.9, jaw=0.8); f.hair(line=0.160, part=0.036, h=0.003, sweep=-1.5); f.write(); return f
 
 def robed(name, pose, beard=0.0, hair=0.0, veil=False, mantle=True, bounds=((-0.65, -0.02, -0.5), (0.65, 1.95, 0.65)), length=1.61, neck=1.52, belt=1.06, hem=2.5):
     f = Figure(name, pose, lo=bounds[0], hi=bounds[1]); tr, wh = f.collider(f.trunk), f.collider(f.whole); f.cloth(f.robe(tr, neck=(neck, 0.075, 0.075), circ=((0, 0.55), (0.13, 1.3), (0.4, 1.5), (1, hem)), length=length, belt=(belt, 0.035, 0.006)), *[f.sleeve(wh, q, [(0, 0.066), (0.4, 0.07), (1, 0.085)], length_k=1.16, inset=0.055, cuff=1.0) for q in 'LR']); f.bare(); f.cords(belt)

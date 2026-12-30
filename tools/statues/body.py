@@ -2,7 +2,7 @@
 import json, struct, sys, os
 import numpy as np
 from PIL import Image
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+PEOPLE = os.environ.get('AVATARS') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'people')  # the .glb files and head.jpg, body.jpg: in the repository until 4f33b17
 CT = {5121: 'u1', 5123: 'u2', 5125: 'u4', 5126: 'f4', 5120: 'i1', 5122: 'i2'}
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
@@ -20,7 +20,7 @@ def between(a, b):
 
 class Avatar:
     def __init__(s, name):
-        b = open(f'{ROOT}/assets/people/{name}.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]
+        b = open(f'{PEOPLE}/{name}.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]
         def acc(i):
             a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; dt = np.dtype(CT[a['componentType']]); c = NC[a['type']]; off = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride', dt.itemsize * c)
             r = np.lib.stride_tricks.as_strided(np.frombuffer(bin_, 'u1', offset=off, count=st * (a['count'] - 1) + dt.itemsize * c), (a['count'], dt.itemsize * c), (st, 1)).copy().view(dt).reshape(a['count'], c)
@@ -105,7 +105,7 @@ def mesh(av, emboss=0.0012, parts=(0, 1), levels=2, body_emboss=None):
     for q, img in ((0, 'body'), (1, 'head')):
         s = C[:, 0, 2] == q
         if not s.any(): continue
-        im = Image.open(f'{ROOT}/assets/people/{av.name}/{img}.jpg').convert('L').resize((1024, 1024)); g = np.asarray(im, np.float32) / 255; h = np.clip(gaussian_filter(g, 1.2) - gaussian_filter(g, 14 if q else 10), -0.16, 0.16)
+        im = Image.open(f'{PEOPLE}/{av.name}/{img}.jpg').convert('L').resize((1024, 1024)); g = np.asarray(im, np.float32) / 255; h = np.clip(gaussian_filter(g, 1.2) - gaussian_filter(g, 14 if q else 10), -0.16, 0.16)
         uv = C[s][:, :, :2].reshape(-1, 2) % 1; d = map_coordinates(h, [uv[:, 1] * 1023, uv[:, 0] * 1023], order=1); k = F[s].ravel(); np.add.at(D, k, d * (emboss if q else (body_emboss if body_emboss is not None else emboss)) / 0.1); np.add.at(W, k, 1); part[k] = q
     P = P + N * (D / np.maximum(W, 1))[:, None]
     return P, F, part
