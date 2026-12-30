@@ -53,10 +53,10 @@ export function lantern(g, x, y, z, lod = 0) {
 
 // vertical oak boards with a V at every joint, cut to the arch; hole = [x0, x1, y0, y1] lined up with board edges
 function boards(K, x0, x1, n, top, z, y0, hole, lod) {
-  const g = K.wood, w = (x1 - x0) / n, t = 0.0045, cut = (a, b, ya, yb, i) => {
+  const g = K.wood, w = (x1 - x0) / n, t = lod > 1 ? 0 : 0.0045 /* 2: the closed back of a leaf that opens */, cut = (a, b, ya, yb, i) => {
     const m = lod ? 2 : 4, u = (x, y) => [x + i * 0.37, y + (i * 7 % 5) * 0.23], c = (0.82 + (i * 31 % 7) * 0.05) * (i === 0 || i === n - 1 ? 0.92 : 1), o = { c: [c, c, c] };
     for (let k = 0; k < m; k++) { const p = a + t + (b - a - 2 * t) * k / m, q = a + t + (b - a - 2 * t) * (k + 1) / m, yp = yb ?? top(p), yq = yb ?? top(q); g.quad([p, ya, z], [q, ya, z], [q, yq, z], [p, yp, z], { ...o, u: [u(p, ya), u(q, ya), u(q, yq), u(p, yp)] }); }
-    if (!lod) for (const [e, f, s] of [[a, a + t, 1], [b - t, b, 0]]) { const y = yb ?? top((a + b) / 2); g.quad([e, ya, z - s * t], [f, ya, z - (1 - s) * t], [f, y, z - (1 - s) * t], [e, y, z - s * t], { c: o.c.map((v) => v * 0.55), u: [u(e, ya), u(f, ya), u(f, y), u(e, y)] }); }
+    if (!lod) for (const [e, f, s] of [[a, a + t, 1], [b - t, b, 0]]) { const y = yb ?? Math.min(top(e), top(f)); g.quad([e, ya, z - s * t], [f, ya, z - (1 - s) * t], [f, y, z - (1 - s) * t], [e, y, z - s * t], { c: o.c.map((v) => v * 0.55), u: [u(e, ya), u(f, ya), u(f, y), u(e, y)] }); }
   };
   for (let i = 0; i < n; i++) { const a = x0 + w * i, b = a + w, mid = (a + b) / 2; if (hole && mid > hole[0] && mid < hole[1]) { cut(a, b, y0, hole[2], i); cut(a, b, hole[3], null, i); } else cut(a, b, y0, null, i); }
 }
@@ -66,7 +66,7 @@ function light(K, x0, x1, y0, y1, z, lod, pat = [2, 0.085, 0.12, 1]) {          
   K.glass.quad([x0 + 0.018, y0 + 0.018, z - 0.02], [x1 - 0.018, y0 + 0.018, z - 0.02], [x1 - 0.018, y1 - 0.018, z - 0.02], [x0 + 0.018, y1 - 0.018, z - 0.02], { c: [1, 1, 1], e: pat });
 }
 
-function gothic(grand, lod) {
+function gothic(grand, lod, open) {
   const K = { stone: new Geo(), wood: new Geo(), metal: new Geo(), glass: new Geo() }, S = K.stone, N = lod ? 1 : 1;
   const w = grand ? 1.05 : 0.62, ys = grand ? 1.98 : 1.92, rise = grand ? 0.68 : 0.56, Z = grand ? 0.46 : 0.30, seg = lod ? 5 : 14, path = archPath(w, -0.05, ys, rise, grand ? 0.4 : 0.25, grand ? 60 : 50, seg), top = (x) => archAt(path, Math.abs(x)), zd = 0.055;
   // jamb and arch mould in one sweep: plain reveal, bead, hollow, fillet, bead, hollow, face
@@ -120,32 +120,37 @@ function gothic(grand, lod) {
     lantern(K.metal, w + 0.98, 2.22, 0, lod);
   }
   // ---- doors
-  K.metal.quad([-w, -0.02, 0.012], [w, -0.02, 0.012], [w, ys + rise, 0.012], [-w, ys + rise, 0.012], void_); S.box(-w - 0.02, w + 0.02, -0.12, 0.012, 0, 0.16, shade(stone, 0.86), 0.01); // threshold
-  const leaf = (a, b, dir) => { // a..b left to right, dir +1: hinged at a
+  if (!open) K.metal.quad([-w, -0.02, 0.012], [w, -0.02, 0.012], [w, ys + rise, 0.012], [-w, ys + rise, 0.012], void_); S.box(-w - 0.02, w + 0.02, -0.12, 0.012, 0, 0.16, shade(stone, 0.86), 0.01); // threshold
+  const leaf = (a, b, dir, K) => { // a..b left to right, dir +1: hinged at a
     const g = 0.005, L = b - a, n = Math.round(L / 0.172), pw = (L - 2 * g) / n, c0 = Math.floor((n - 2) / 2), hx0 = a + g + pw * c0, hx1 = hx0 + pw * 2, hole = [hx0, hx1, 1.34, 1.88];
     boards(K, a + g, b - g, n, (x) => top(x) - 0.006, zd, 0.018, hole, lod); light(K, hx0 + 0.004, hx1 - 0.004, 1.344, 1.876, zd, lod);
     const h = dir > 0 ? a + 0.03 : b - 0.03, sl = Math.min(L * 0.66, 0.68); for (const y of [0.36, 1.15, Math.min(2.03, top(h) - 0.07)]) lod ? K.metal.box(Math.min(h, h + dir * sl), Math.max(h, h + dir * sl), y - 0.022, y + 0.022, zd, zd + 0.008, iron) : strap(K.metal, h, y, zd, dir, sl);
     if (!lod) { ring(K.metal, dir > 0 ? b - 0.12 : a + 0.12, 1.10, zd); K.metal.box(a + 0.03, b - 0.03, 0.03, 0.21, zd, zd + 0.004, { c: [0.16, 0.11, 0.06], e: [1, 0.38, 0, 0] }, 0.002); for (let i = 0; i < 6; i++) for (const y of [0.05, 0.19]) dome(K.metal, a + 0.06 + (L - 0.12) * i / 5, y, zd + 0.004, 0.006, { c: [0.2, 0.14, 0.08], e: [1, 0.3, 0, 0] });
       for (const y of [0.62, 0.90]) for (let i = 0; i < n; i++) dome(K.metal, a + g + pw * (i + 0.5), y, zd, 0.012, iron); }
   };
-  if (grand) { leaf(-w, 0, 1); leaf(0, w, -1); K.wood.box(-0.032, 0.032, 0.018, ys + rise - 0.03, zd, zd + 0.018, { c: [0.8, 0.8, 0.8] }, 0.008); } else leaf(-w, w, 1);
-  return K;
+  const A = open ? parts() : K, B = open && grand ? parts() : K;
+  if (grand) { leaf(-w, 0, 1, A); leaf(0, w, -1, B); A.wood.box(-0.032, 0.032, 0.018, ys + rise - 0.03, zd, zd + 0.018, { c: [0.8, 0.8, 0.8] }, 0.008); } else leaf(-w, w, 1, A);
+  return open ? opened(K, grand ? [A, B] : [A], w, ys + rise, zd - 0.045, top) : K;
 }
 const M_NONE = [0, 0, 0, 0];
+const parts = () => ({ stone: new Geo(), wood: new Geo(), metal: new Geo(), glass: new Geo() });
+// what a kit gives when its door is to open (doors/opening.js): the frame without leaves, each leaf by itself, and the opening: half its width, its height, its head over x, the plane of the leaves' backs
+const opened = (frame, leaves, half, high, z, top = () => high) => ({ frame, leaves, half, high, z, top });
+
 
 // Old College halls: brick era, round-shouldered stone head, panelled leaves under a transom light, painted frame
-function sash(lod) {
+function sash(lod, open) {
   const K = { stone: new Geo(), wood: new Geo(), metal: new Geo(), glass: new Geo() }, S = K.stone, w = 0.96, ys = 2.52, rise = 0.24, Z = 0.24, R = (w * w + rise * rise) / (2 * rise), th = Math.asin(w / R), n = lod ? 6 : 16;
   const A = Array.from({ length: n + 1 }, (_, i) => { const t = th - 2 * th * i / n; return [Math.sin(t) * R, ys + rise - R + Math.cos(t) * R]; }), path = [[w, -0.05], ...A, [-w, -0.05]], top = (x) => ys + rise - R + Math.sqrt(R * R - x * x);
   S.sweep(path, lod ? [[0, 0], [0, 0.2], [0.03, Z], [0.24, Z], [0.24, -0.02]] : [[0, 0], [0, 0.185], [0.012, 0.19], ...hollow(0.012, 0.19, 0.03, 4), [0.05, Z - 0.012], [0.06, Z], [0.225, Z], [0.24, Z - 0.012], [0.24, -0.02]], stone, { L: 0.40 });
   const kx = 0.13, ky = ys + rise; const kg = new THREE.Shape(); kg.moveTo(-kx * 0.72, -0.02); kg.lineTo(kx * 0.72, -0.02); kg.lineTo(kx, 0.36); kg.lineTo(-kx, 0.36); kg.closePath(); S.add(extrude(kg, Z + 0.055, 0.014, lod ? 1 : 2), stone, at(0, ky, 0));
   const hood = A.map(([x, y]) => [x * (R + 0.25) / R, (y - (ys + rise - R)) * (R + 0.25) / R + ys + rise - R]); S.sweep([[hood[0][0], ys + 0.12], ...hood, [-hood[0][0], ys + 0.12]].filter((p, i, a) => i === 0 || i === a.length - 1 || p[1] > ys + 0.1), lod ? [[0, 0], [0, 0.3], [0.06, 0.3], [0.09, 0]] : [[0, 0], [0.0, Z + 0.01], ...hollow(0.0, Z + 0.015, 0.03, 3), [0.036, Z + 0.06], [0.065, Z + 0.066], [0.10, 0]], stone, { L: 0.6 });
   for (const s of [1, -1]) S.box(s * (w + 0.12) - 0.15, s * (w + 0.12) + 0.15, -1.3, 0.34, -0.05, Z + 0.035, shade(stone, 0.95), 0.014, 'b');
-  S.box(-w - 0.02, w + 0.02, -0.12, 0.012, 0, 0.2, shade(stone, 0.84), 0.01); K.metal.quad([-w, 0, 0.006], [w, 0, 0.006], [w, ys + rise, 0.006], [-w, ys + rise, 0.006], void_);
+  S.box(-w - 0.02, w + 0.02, -0.12, 0.012, 0, 0.2, shade(stone, 0.84), 0.01); K.metal.quad([-w, open ? 2.16 : 0, 0.006], [w, open ? 2.16 : 0, 0.006], [w, ys + rise, 0.006], [-w, ys + rise, 0.006], void_);
   const fr = 0.085, ty = 2.16, z = 0.05; const fp = [[w, 0], ...A, [-w, 0]]; K.metal.sweep(fp, lod ? [[-fr, 0.02], [-fr, 0.09], [0, 0.09]] : [[-fr, 0.02], [-fr, 0.055], [-fr + 0.012, 0.062], [-fr + 0.022, 0.082], [-fr + 0.03, 0.095], [-0.01, 0.10], [0, 0.10]], paint); K.metal.box(-w + fr - 0.01, w - fr + 0.01, ty, ty + 0.09, 0, 0.10, paint, 0.008);
   { const pts = Array.from({ length: n + 1 }, (_, i) => -w + fr + (2 * w - 2 * fr) * i / n); for (let i = 0; i < n; i++) { const a = pts[i], b = pts[i + 1]; K.glass.quad([a, ty + 0.09, 0.045], [b, ty + 0.09, 0.045], [b, top(b) - fr + 0.012, 0.045], [a, top(a) - fr + 0.012, 0.045], { c: [1, 1, 1], e: [0, 1, 1, 1] }); } for (const x of [-0.29, 0.29]) K.metal.box(x - 0.012, x + 0.012, ty + 0.08, top(x) - fr + 0.02, 0.03, 0.065, paint, 0.005); }
-  const W = K.wood, dk = { c: [0.82, 0.8, 0.8] }, leaf = (a, b, dir) => {
-    const st = 0.115, g = 0.004; a += g; b -= g; const u = (x, y, r) => (r ? [y * 1, x + 0.31] : [x + a, y]);
+  const dk = { c: [0.82, 0.8, 0.8] }, leaf = (a, b, dir, K) => {
+    const W = K.wood, st = 0.115, g = 0.004; a += g; b -= g; const u = (x, y, r) => (r ? [y * 1, x + 0.31] : [x + a, y]);
     const slab = (x0, x1, y0, y1, r) => { const q = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; W.quad(...q.map((p) => [...p, z]), { ...dk, u: q.map((p) => u(p[0], p[1], r)) }); };
     slab(a, a + st, 0.015, ty); slab(b - st, b, 0.015, ty); const R2 = [[0.015, 0.25], [0.86, 0.98], [ty - 0.125, ty]]; for (const [p, q] of R2) slab(a + st, b - st, p, q, 1);
     // raised panel below, glazed panel above
@@ -154,33 +159,33 @@ function sash(lod) {
     if (lod) return; const hx = dir > 0 ? b - 0.058 : a + 0.058, br = { c: [0.42, 0.30, 0.13], e: [1, 0.33, 0, 0] }; K.metal.box(hx - 0.026, hx + 0.026, 0.86, 1.16, z, z + 0.005, br, 0.002); K.metal.tube([[hx, 0.92, z], [hx, 0.92, z + 0.045], [hx, 0.95, z + 0.055], [hx, 1.05, z + 0.055], [hx, 1.08, z + 0.045], [hx, 1.08, z]], 0.008, br, 8); K.metal.add(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 14).rotateX(Math.PI / 2), br, at(hx, 1.125, z + 0.008));
     for (const y of [0.3, 1.1, 1.95]) K.metal.tube([[dir > 0 ? a : b, y - 0.05, z + 0.004], [dir > 0 ? a : b, y + 0.05, z + 0.004]], 0.008, br, 6); K.metal.box(a + 0.02, b - 0.02, 0.03, 0.22, z, z + 0.003, br, 0.001);
   };
-  leaf(-w + fr, 0, 1); leaf(0, w - fr, -1); W.box(-0.022, 0.022, 0.015, ty, z, z + 0.012, dk, 0.005); lantern(K.metal, w + 0.72, 2.3, 0, lod);
-  return K;
+  const LA = open ? parts() : K, LB = open ? parts() : K; leaf(-w + fr, 0, 1, LA); leaf(0, w - fr, -1, LB); LA.wood.box(-0.022, 0.022, 0.015, ty, z, z + 0.012, dk, 0.005); lantern(K.metal, w + 0.72, 2.3, 0, lod);
+  return open ? opened(K, [LA, LB], w - fr, ty, z - 0.045) : K;
 }
 
 // Modern halls: limestone portal, bronze-anodised storefront, full-height glass
-function modern(grand, lod) {
+function modern(grand, lod, open) {
   const K = { stone: new Geo(), wood: new Geo(), metal: new Geo(), glass: new Geo() }, S = K.stone, M = K.metal, w = grand ? 1.62 : 0.98, hd = 2.34, H = grand ? 3.06 : 2.42, Z = 0.36, J = grand ? 0.46 : 0.34, b = lod ? 0 : 0.012;
   for (const s of [1, -1]) { const x0 = s > 0 ? w : -w - J, x1 = x0 + J; S.box(x0 - 0.03, x1 + 0.03, -1.3, 0.30, -0.05, Z + 0.03, shade(stone, 0.93), b, 'b'); for (let i = 0, k = grand ? 6 : 5, y0 = 0.30, y1 = H; i < k; i++) S.box(x0, x1, y0 + (y1 - y0) * i / k + (lod ? 0 : 0.002), y0 + (y1 - y0) * (i + 1) / k - (lod ? 0 : 0.002), -0.05, Z, shade(stone, 0.96 + (i * 5 + (s > 0 ? 2 : 0)) % 4 * 0.02), lod ? 0 : 0.006, 'b'); }
   const n = grand ? 4 : 3, LW = 2 * (w + J) + 0.04; for (let i = 0; i < n; i++) S.box(-LW / 2 + LW * i / n + 0.002, -LW / 2 + LW * (i + 1) / n - 0.002, H, H + 0.40, -0.05, Z + 0.02, shade(stone, 0.98 + (i * 3 % 4) * 0.015), lod ? 0 : 0.006, 'b'); course(S, -LW / 2 - 0.03, LW / 2 + 0.03, H + 0.44, [[-0.05, Z + 0.02], [-0.04, Z + 0.06], [0.015, Z + 0.07], [0.04, 0.0]]); S.box(-w - 0.02, w + 0.02, -0.12, 0.008, 0, 0.3, shade(STEPO, 0.95), 0.008);
-  M.quad([-w, 0, 0.01], [w, 0, 0.01], [w, H, 0.01], [-w, H, 0.01], void_);
-  const z = 0.10, t = 0.05, fr = (x0, x1, y0, y1, d = 0.05) => M.box(x0, x1, y0, y1, z - 0.06, z + d, bronze, lod ? 0 : 0.003, 'b'), pane = (x0, x1, y0, y1, zz = z) => { K.glass.quad([x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz], { c: [1, 1, 1], e: [0, 1, 1, 0.08] }); if (!lod) M.sweep(rectPath(x0, x1, y0, y1), [[0, zz + 0.012], [0.006, zz + 0.010], [0.007, zz]], { c: [0.02, 0.02, 0.02], e: M_FLAT }, { closed: true }); };
+  const hole = grand ? [0.98, 2.34] : [w - 0.05, H - 0.05], back = (x0, x1, y0, y1) => M.quad([x0, y0, 0.01], [x1, y0, 0.01], [x1, y1, 0.01], [x0, y1, 0.01], void_); if (!open) back(-w, w, 0, H); else { back(-w, -hole[0], 0, H); back(hole[0], w, 0, H); back(-hole[0], hole[0], hole[1], H); }
+  const z = 0.10, t = 0.05, fr = (x0, x1, y0, y1, d = 0.05) => M.box(x0, x1, y0, y1, z - 0.06, z + d, bronze, lod ? 0 : 0.003, 'b'), pane = (x0, x1, y0, y1, zz = z, G = K, M = G.metal) => { G.glass.quad([x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz], { c: [1, 1, 1], e: [0, 1, 1, 0.08] }); if (!lod) M.sweep(rectPath(x0, x1, y0, y1), [[0, zz + 0.012], [0.006, zz + 0.010], [0.007, zz]], { c: [0.02, 0.02, 0.02], e: M_FLAT }, { closed: true }); };
   fr(-w, -w + t, 0, H); fr(w - t, w, 0, H); fr(-w, w, H - t, H); const dw = grand ? 0.98 : w - t; if (grand) { for (const s of [1, -1]) { fr(s * (dw + t / 2) - t / 2, s * (dw + t / 2) + t / 2, 0, H); const a = s > 0 ? dw + t : -w + t, c = s > 0 ? w - t : -dw - t; fr(a, c, 0, 0.10); fr(a, c, 1.02, 1.06, 0.03); pane(a, c, 0.10, 1.02); pane(a, c, 1.06, hd); pane(a, c, hd + t, H - t); } fr(-w, w, hd, hd + t); pane(-dw, dw, hd + t, H - t); }
-  const top = grand ? hd : H - t; for (const s of [1, -1]) { const a = s > 0 ? 0.003 : -dw + 0.003, c = s > 0 ? dw - 0.003 : -0.003, st = 0.062, zf = 0.028; const f2 = (x0, x1, y0, y1) => M.box(x0, x1, y0, y1, z - 0.02, z + zf, bronze, lod ? 0 : 0.003); f2(a, a + st, 0.012, top - 0.004); f2(c - st, c, 0.012, top - 0.004); f2(a + st, c - st, 0.012, 0.20); f2(a + st, c - st, top - 0.085, top - 0.004); pane(a + st, c - st, 0.20, top - 0.085, z + 0.004);
+  const top = grand ? hd : H - t, pair = open ? [parts(), parts()] : [K, K]; for (const s of [1, -1]) { const G = pair[s > 0 ? 1 : 0], M = G.metal; const a = s > 0 ? 0.003 : -dw + 0.003, c = s > 0 ? dw - 0.003 : -0.003, st = 0.062, zf = 0.028; const f2 = (x0, x1, y0, y1) => M.box(x0, x1, y0, y1, z - 0.02, z + zf, bronze, lod ? 0 : 0.003); f2(a, a + st, 0.012, top - 0.004); f2(c - st, c, 0.012, top - 0.004); f2(a + st, c - st, 0.012, 0.20); f2(a + st, c - st, top - 0.085, top - 0.004); pane(a + st, c - st, 0.20, top - 0.085, z + 0.004, G);
     const px = s > 0 ? a + st / 2 : c - st / 2; if (!lod) { M.tube([[px, 0.72, z + 0.075], [px, 1.52, z + 0.075]], 0.0125, steel, 10); for (const y of [0.82, 1.42]) M.tube([[px, y, z + zf], [px, y, z + 0.075]], 0.008, steel, 8); M.add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.006, 16).rotateX(Math.PI / 2), steel, at(px, 1.62, z + zf + 0.002)); M.tube([[a + st, 1.0, z - 0.055], [c - st, 1.0, z - 0.055]], 0.016, steel, 6); for (const y of [0.15, 1.15, top - 0.16]) M.tube([[s > 0 ? c : a, y - 0.06, z + zf], [s > 0 ? c : a, y + 0.06, z + zf]], 0.009, bronze, 6); } else M.box(px - 0.012, px + 0.012, 0.72, 1.52, z + 0.06, z + 0.085, steel); }
   if (!lod) { M.box(-dw, dw, 0.008, 0.016, 0.02, 0.24, steel, 0.003); const cx = w + J * 0.5; M.box(cx - 0.04, cx + 0.04, 1.02, 1.15, Z, Z + 0.018, { c: [0.03, 0.03, 0.033], e: [0, 0.35, 0, 0] }, 0.004); dome(M, cx, 1.125, Z + 0.018, 0.004, { c: [0.9, 0.1, 0.05], e: [0, 0.5, 1.2, 0] }); } // card reader
   if (grand) { const y = H + 0.02, D = 1.55, W2 = w + J - 0.06; M.box(-W2, W2, y + 0.06, y + 0.20, Z, D, bronze, lod ? 0 : 0.01); for (let i = 0; i < 6; i++) { const x0 = -W2 + 0.06 + (2 * W2 - 0.12) * i / 6; M.quad([x0 + 0.01, y + 0.058, Z + 0.04], [x0 + (2 * W2 - 0.12) / 6 - 0.01, y + 0.058, Z + 0.04], [x0 + (2 * W2 - 0.12) / 6 - 0.01, y + 0.058, D - 0.05], [x0 + 0.01, y + 0.058, D - 0.05], { c: [0.17, 0.10, 0.05], e: M_PAINT }); }
     if (!lod) for (const x of [-1.05, 0, 1.05]) M.add(new THREE.CircleGeometry(0.055, 18).rotateX(Math.PI / 2), { c: [1, 0.8, 0.55], e: [0, 0.6, 2.2, 0] }, at(x, y + 0.055, 0.95)); for (const s of [1, -1]) M.tube([[s * (W2 - 0.25), y + 0.20, D - 0.2], [s * (W2 - 0.25), y + 0.75, 0.02]], 0.011, bronze, lod ? 4 : 8); }
-  return K;
+  return open ? opened(K, pair, dw, top, z - 0.02) : K;
 }
 const STEPO = { c: STEP, arris: 1.08 };
 
 // a rubber mat with bars before the leaves, on the landing (0.02 under the threshold)
 function mat(M, w, z0, z1) { const y = -0.02; M.box(-w, w, y, y + 0.014, z0, z1, { c: [0.035, 0.034, 0.033], e: [0, 0.9, 0, 0] }, 0.004, 'b'); for (let z = z0 + 0.05; z < z1 - 0.04; z += 0.055) M.quad([-w + 0.05, y + 0.016, z + 0.022], [w - 0.05, y + 0.016, z + 0.022], [w - 0.05, y + 0.016, z], [-w + 0.05, y + 0.016, z], { c: [0.068, 0.065, 0.062], e: [0, 0.75, 0, 0] }); }
 const MAT = { gothicGrand: [0.92, 0.62, 1.32], gothic: [0.56, 0.38, 1.02], sash: [0.78, 0.34, 1.0], modernGrand: [0.92, 0.42, 1.25], modern: [0.8, 0.42, 1.15] };
-export const KITS = { gothicGrand: { make: (l) => gothic(true, l), hw: 1.95, depth: 0.70, top: 4.45, half: 1.80, room: [5.5, 3.3, 7, 4] }, gothic: { make: (l) => gothic(false, l), hw: 1.25, depth: 0.30, right: 1.80, top: 3.2, half: 1.05, room: [4.2, 3.0, 6, 5] }, sash: { make: sash, hw: 1.25, depth: 0.28, right: 1.85, top: 3.2, half: 1.15, room: [4.6, 3.4, 7, 5] },
-  modernGrand: { make: (l) => modern(true, l), hw: 2.1, depth: 0.40, top: 3.6, half: 2.02, room: [10, 3.5, 8, 6] }, modern: { make: (l) => modern(false, l), hw: 1.35, depth: 0.40, top: 2.95, half: 1.28, room: [6, 3.0, 7, 6] } };
-for (const [k, [w, a, b]] of Object.entries(MAT)) { const make = KITS[k].make; KITS[k].make = (lod) => { const K = make(lod); if (!lod) mat(K.metal, w, a, b); return K; }; }
+export const KITS = { gothicGrand: { make: (l, o) => gothic(true, l, o), hw: 1.95, depth: 0.70, top: 4.45, half: 1.80, room: [5.5, 3.3, 7, 4] }, gothic: { make: (l, o) => gothic(false, l, o), hw: 1.25, depth: 0.30, right: 1.80, top: 3.2, half: 1.05, room: [4.2, 3.0, 6, 5] }, sash: { make: sash, hw: 1.25, depth: 0.28, right: 1.85, top: 3.2, half: 1.15, room: [4.6, 3.4, 7, 5] },
+  modernGrand: { make: (l, o) => modern(true, l, o), hw: 2.1, depth: 0.40, top: 3.6, half: 2.02, room: [10, 3.5, 8, 6] }, modern: { make: (l, o) => modern(false, l, o), hw: 1.35, depth: 0.40, top: 2.95, half: 1.28, room: [6, 3.0, 7, 6] } };
+for (const [k, [w, a, b]] of Object.entries(MAT)) { const make = KITS[k].make; KITS[k].make = (lod, open) => { const K = make(lod, open); if (!lod) mat((open ? K.frame : K).metal, w, a, b); return K; }; }
 
 // Landing and flight: top of the landing at y = -0.02, n risers of h down to the walk. Wrought-iron rails when there is something to fall off.
 export function stoop({ hw, land, n, h = 0.15, tread = 0.34, low, rails }) {

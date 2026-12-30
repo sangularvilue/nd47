@@ -5,6 +5,7 @@ import { W as WW } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { cage } from './hardware.js';
 import { nameOn } from './names.js';
+import { OPENINGS } from './openings.js';
 import { Face, LIME, LIME_D, U, block, prism, win, portal, turn, stoneBay, gable, arc, band } from './eastparts.js';
 import { MOTTLED } from '../halls.js';
 const DARK = [0.05, 0.048, 0.044], BLIND = [0.62, 0.59, 0.51], W = 1.35;
@@ -49,11 +50,16 @@ const shaft = (P, gbs, tint, pts, top, rows, o = {}) => prism(P, gbs, pts, -1.5,
 export const BAYS = { 726163744: [[-211.3, -611], [-209.9, -609.9], [-209.9, -607.7], [-211.3, -606.6]], baumerNorth: [[-216.1, -601.8], [-217.2, -600.5], [-219.4, -600.5], [-220.5, -601.8]], baumerBed: [[-190.3, -603.9], [-188.1, -606.3], [-183.2, -605], [-181.5, -602.7], [-183.4, -601.2], [-186, -600.9], [-188.2, -601.2], [-189.7, -602.2]], 986070416: [[600.3, 174.7], [599, 173.5], [599, 171.3], [600.3, 170.1]], south: [[603.2, 166.4], [604.5, 165], [607.9, 165], [609.2, 166.4]] };
 const OAK = [0.36, 0.125, 0.032], INK = [0.17, 0.15, 0.125];
 // Baumer's north front (the picture; which side it is: NAIP 2022): the porch stands to the right of the gable's middle, its name on the raised stone of the parapet; sloped stone shoulders at its foot; wall lanterns
+// its porch as the door needs it: m the middle of the gable, d the door, o the front of the porch, y the ground before the door over the foot of the hall
+const baumerPorch = (F, b) => { const m = F.L / 2, d = m + 1, o = 2.2; return { m, d, o, y: b.sillY ??= Math.max(...[-1, 0, 1].map((e) => TER.h(...F.xy(d + e, o + 0.2)))) - baseOf(b) + 0.06 }; };
+export function baumerOpening(b) { const P = turn(b.ax), F = new Face(P(-188.65 + 6.65, -615.1), P(-188.65 - 6.65, -615.1)), { d, o, y } = baumerPorch(F, b), [x, y2] = F.xy(d, o - 0.5); return { id: b.id, x, y: y2, nx: F.n[0], ny: F.n[1], t: [...F.d], half: 1.05, high: 2.25, up: y, own: true, name: 'Baumer Hall', wood: [0.13, 0.05, 0.018] }; }
+// the ground under the porch and the vestibule, which the survey lets rise a hand's breadth or two towards the house, level with the ground before the door
+export function baumerFloor(b) { if (!TER.t) return; const q = baumerOpening(b), P = (u, o) => [q.x + q.t[0] * u + q.nx * o, q.y + q.t[1] * u + q.ny * o]; TER.t.flatten([P(-3.6, 0), P(3.6, 0), P(3.6, -5), P(-3.6, -5)], baseOf(b) + q.up - 0.06); }
 export function baumerFront(P, gbs, tint, look, b) {
-  const F = look(P, 'N', -615.1, -188.65, 13.3), T = gbs.trim, N = gbs.fine || T, m = F.L / 2, d = m + 1, o = 2.2, a = m - 2.4, c = m + 3.7, y = Math.max(...[-1, 0, 1].map((e) => TER.h(...F.xy(d + e, o + 0.2)))) - baseOf(b) + 0.06, z = y + 2.85; // y, z: the ground before the door, which lies lower than the floor of the hall, and the foot of the arch
+  const F = look(P, 'N', -615.1, -188.65, 13.3), T = gbs.trim, N = gbs.fine || T, { m, d, o, y } = baumerPorch(F, b), a = m - 2.4, c = m + 3.7, z = y + 2.85; // y, z: the ground before the door, which lies lower than the floor of the hall, and the foot of the arch
   stoneBay(F, gbs, m, 3.6, 6, 13.3, [[6.3, 7.4], [10, 12.6]], 2, 0.3); for (const s of [-1, 1]) for (const q of [7.75, 8.75]) F.box(T, m + s * 0.75 - 0.6, m + s * 0.75 + 0.6, 0.45, 0.49, q, q + 0.85, LIME_D);
   block(F, gbs, a, c, 0, o, -1.5, 4.5, [{ a: d - 1.05, b: d + 1.05, y0: -1.5, y1: z, r: 1.3, pt: true }, win(a + 0.72, 0.7, 1.1, 3.4, { n: 1, ny: [2.7], ring: 0.12, frame: DARK, w: 0.06 })], { tint, cap: 0.25 }); for (const [x, X] of [[a - 0.04, d - 1.47], [d + 1.47, c + 0.04]]) F.box(T, x, X, o, o + 0.07, 0.42, 0.62, LIME);
-  portal(F, gbs, d, 2.1, o, { y0: y, spring: z, rise: 1.3, deep: 0.5, ring: 0.42, oak: OAK, board: true, head: 2.25 });
+  portal(F, gbs, d, 2.1, o, { y0: y, spring: z, rise: 1.3, deep: 0.5, ring: 0.42, oak: OAK, board: true, head: 2.25, opening: OPENINGS.find((q) => q.own && q.id === b.id) });
   F.box(T, d - 1.75, d + 1.75, o - 0.4, o + 0.16, 4.15, 4.9, LIME); for (const e of [-1, 1]) F.box(T, d + e * 1.55 - 0.3, d + e * 1.55 + 0.3, o - 0.45, o + 0.22, 4.9, 5.12, LIME); nameOn(N, F, 'BAUMER HALL', d, 4.41, o + 0.165, INK, { H: 0.2, W: 2.3 });
   for (const e of [-1, 1]) { cage(F, gbs, d + e * 1.72, o + 0.2, 2.35, { w: 0.09, h: 0.46, top: 2.9 }); const x = e < 0 ? a : c; F.box(T, x - 0.3, x + 0.3, o, o + 0.28, 2.35, 2.62, LIME); F.box(gbs.plain, x - 0.27, x + 0.27, o, o + 0.24, -1.5, 2.35, tint, true); }
   const C = look(P, 'N', -618.9, -203.6, 14); stoneBay(C, gbs, 7, 3.1, 0.6, 14.4, ROWS.map(([y, t]) => [y, y + t]), 3, 0.05); for (const s of [3.2, 7, 10.8]) C.box(T, s - 0.45, s + 0.45, -0.3, 0.07, 14.95, 15.75, LIME); // one column of stone between single windows, under a parapet
