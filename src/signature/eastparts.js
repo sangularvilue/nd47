@@ -64,7 +64,7 @@ export function block(F, gbs, s0, s1, o0, o1, y0, y1, holes, { stone, tint, cap 
   const end = (s, a, b) => g.quad(F.P(s, a, y0), F.P(s, b, y0), F.P(s, b, y1), F.P(s, a, y1), ...(br ? [uvb(0, y0), uvb(o1 - o0, y0), uvb(o1 - o0, y1), uvb(0, y1)] : U), col); end(s1, o1, o0); end(s0, o0, o1);
   if (cap) F.box(gbs.trim, s0 - 0.08, s1 + 0.08, o0, o1 + 0.1, y1, y1 + cap, LIME); if (merlon) merlons(F, gbs, s0, s1, o1, y1 + cap, tint);
 }
-export function merlons(F, gbs, s0, s1, o, y, tint, { w = 1.3, h = 0.55, d = 0.35 } = {}) { const L = s1 - s0, n = Math.max(2, Math.round((L + 0.8) / (w + 0.8))), p = (L - w) / (n - 1); for (let i = 0; i < n; i++) { const a = s0 + i * p; F.box(gbs.plain, a, a + w, o - d, o, y, y + h, tint, true, false); F.box(gbs.trim, a - 0.05, a + w + 0.05, o - d - 0.05, o + 0.05, y + h, y + h + 0.14, LIME); } }
+export function merlons(F, gbs, s0, s1, o, y, tint, { w = 1.3, h = 0.55, d = 0.35, lip = 0.05 } = {}) { const L = s1 - s0, n = Math.max(2, Math.round((L + 0.8) / (w + 0.8))), p = (L - w) / (n - 1); for (let i = 0; i < n; i++) { const a = s0 + i * p; F.box(gbs.plain, a, a + w, o - d, o, y, y + h, tint, true, false); F.box(gbs.trim, a - lip, a + w + lip, o - d - lip, o + lip, y + h, y + h + 0.14, LIME); } }
 // a tower or bay on any outline (building frame, counter-clockwise): wins(i, L) gives the windows of each side
 export function prism(P, gbs, pts, y0, y1, { tint, stone, wins = () => [], merlon, cap = 0.22, courses = [], roof = true, skip = [] }) {
   const n = pts.length, c = pts.reduce((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n], [0, 0]);

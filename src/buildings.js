@@ -31,7 +31,7 @@ export function facadeOf(b) {
 let slim = false; // phones: gutters, leaders and copings in their plain form (set by buildFitted from gbs.lite)
 // A box from p0 to p1 (plan), pushed `o0..o1` along the outward normal n, from y0 to y1.
 // drop: the top falls that much to the front, to shed the rain. bev: the upper front edge really cut round, for edges seen against the sky
-export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true, { drop = 0, bev = 0 } = {}) {
+export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true, { drop = 0, bev = 0, splay = 0 } = {}) { // splay: the underside slopes down to the wall by so much. Flat, it is a black line a quarter of a pixel high from across a lawn and runs along the wall as dots
   if (slim) bev = 0;
   const P = (p, o) => [p[0] + n[0] * o, p[1] + n[1] * o], a = P(p0, o1), b = P(p1, o1), c = P(p1, o0), d = P(p0, o0), dark = col.map((c2) => c2 * 0.9), k = o0 < -0.05 ? 1 : 0, yf = y1 - drop - bev, yt = y1 - drop;
   const f = gb.face ? (...q) => gb.face(...q) : (q, r, s, t, k2) => gb.quad(q, r, s, t, [0, 0], [1, 0], [1, 1], [0, 1], k2), a2 = bev ? P(p0, o1 - bev) : a, b2 = bev ? P(p1, o1 - bev) : b;
@@ -40,7 +40,8 @@ export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true, { drop = 
   if (o0 !== 0) f(W(c, y0), W(d, y0), W(d, y1), W(c, y1), dark, [1, 1, 1, k]);        // at 0 it lies against the wall
   f(W(b, y0), W(c, y0), W(c, y1), W(b, yf), dark, [1, k, 1, 1]); f(W(d, y0), W(a, y0), W(a, yf), W(d, y1), dark, [k, 1, 1, 1]);
   if (bev) { const F = [n[0], 0, -n[1]], T = [0, 1, 0]; gb.smooth([W(a, yf), W(b, yf), W(b2, yt), W(a2, yt)], [F, F, T, T], col); const u = [[0, 0], [1, 0], [0, 1]]; gb.tri(W(b, yf), W(c, y1), W(b2, yt), ...u, dark); gb.tri(W(d, y1), W(a, yf), W(a2, yt), ...u, dark); }
-  if (bottom) f(W(d, y0), W(c, y0), W(b, y0), W(a, y0), dark, [1, 1, k, 1]);
+  if (splay) { const D = P(p0, 0), C = P(p1, 0), u = [[0, 0], [1, 0], [0, 1]]; f(W(D, y0 - splay), W(C, y0 - splay), W(b, y0), W(a, y0), col, [1, 1, 1, 1]); gb.tri(W(D, y0 - splay), W(a, y0), W(D, y0), ...u, col); gb.tri(W(C, y0 - splay), W(C, y0), W(b, y0), ...u, col); }
+  else if (bottom) f(W(d, y0), W(c, y0), W(b, y0), W(a, y0), dark, [1, 1, k, 1]);
 }
 // A sloping coping along a gable: from a (low) to b (high), w wide centred on the wall, t thick. Drawn from both sides by its material.
 function rake(gb, a, ya, b, yb, n, w, t, col) {
@@ -181,8 +182,8 @@ export function buildFitted(b, gbs, tint) {
       if (par) {                                                                   // parapet: inner face + stone coping
         const q0 = [x0 - n[0] * 0.3, y0 - n[1] * 0.3], q1 = [x1 - n[0] * 0.3, y1 - n[1] * 0.3];
         trim.quad(W(q1, z1), W(q0, z1), W(q0, top), W(q1, top), [0, 0], [1, 0], [1, 1], [0, 1], LIME_D);
-        bar(trim, turn(0.06), p1, n, -0.34, 0.06, top, top + 0.12, campus ? LIME_D : METAL, true, campus ? (top < 7 ? { drop: 0.015, bev: 0.028 } : { drop: 0.006 }) : {}); // high up the bevel is half a pixel wide: in the sun over a shaded wall it broke into light dashes
-        if (campus && L > 2) bar(trim, turn(0.09), p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME, true, { drop: z1 < 7 ? 0.045 : 0.01 }); // cornice course
+        bar(trim, turn(0.06), p1, n, -0.34, 0.06, top, top + 0.12, campus ? LIME_D : METAL, true, campus ? (top < 7 ? { drop: 0.015, bev: 0.028 } : { drop: 0.006, splay: b.splay }) : {}); // high up the bevel is half a pixel wide: in the sun over a shaded wall it broke into light dashes
+        if (campus && L > 2) bar(trim, turn(0.09), p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME, true, { drop: z1 < 7 ? 0.045 : 0.01, splay: b.splay }); // cornice course
       }
       if (campus && !plan && z0 <= 0 && L > 0.6) {
         const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, s ? [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L] : turn(o), [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom, { drop: o * 0.55 }); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal

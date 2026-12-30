@@ -7,9 +7,14 @@ const { OPENINGS } = await src('signature/openings.js');
 const R = 0.35, SKIP = /Hesburgh Library|Basilica of the Sacred Heart|Corby Hall/;
 // known and left, each with its reason
 const LEFT = {
-  595099291: [[-65.04, -276.76]], // Knights of Columbus: the right-hand one of a pair; the surveyed outline cuts across the drawn porch there, the left-hand one is free
   986070427: [[743.2, 459.25]], // East plant: no walk of the survey comes near it
   76245825: [[-467, -348.8]], // Burke garage: its drive is there, but the edge of the campus, where a walker stops, runs along the fence before it
+};
+// doors of the survey that nothing draws, or that a file draws which builds no plain triangles here: known, each with its reason
+const UNDRAWN = {
+  'Notre Dame Stadium': 'the open gates of the bowl, drawn with it',
+  '#1185999646': 'inside the Library, under the tower', 'Hesburgh Library': 'the two ends of the south front: not drawn, belongs to libext.js',
+  'Loftus Sports Center': [850.74, -271.06, 'in the corner with the Guglielmino entrance, 2.6 m away: one walk ends there for both'],
 };
 const ELSEWHERE = new Set([16108956, 16075175, 16108939, 16058814, 16109833, 1185999646]); // drawn by files that build no plain triangles here: the student centre's three blocks, the soccer stadium, the Library's wing
 let bad = 0; const ok = (n, v, note = '') => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (note ? '  ' + note : '')); };
@@ -27,6 +32,13 @@ const rings = solids.filter((c) => c.o), held = (x, y) => rings.some((c) => inPo
 const by = new Map(data.buildings.map((b) => [b.id, b])), doors = data.doorKits.map((s) => ({ x: s.x, y: s.y, nx: s.nx, ny: s.ny, id: s.id, kit: s, out: Math.max(1.1, KITS[s.kit].depth + R + 0.05) }));
 for (const d of data.doors) { const b = by.get(d[5]); if (!b || data.doorKits.some((s) => s.id === d[5] && Math.hypot(s.x - d[0], s.y - d[1]) < 5 && s.nx * d[2] + s.ny * d[3] > 0.9 && !d.own)) continue; const own = d.own || ownsDoor(d, b); doors.push({ x: d[0], y: d[1], nx: d[2], ny: d[3], id: d[5], own, plain: !own, out: 1.1 }); }
 const list = doors.filter((d) => { d.b = by.get(d.id); d.n = d.b?.n || '#' + d.id; return !SKIP.test(d.n); });
+
+// ---- every door of the survey is drawn by somebody: a portal, a hall's own drawing (own, ownDoors), the baked halls or the plain doors of world.js, which needs fitted walls
+{ const { ownDoor } = await src('extras/crossroads/table.js'), lost = [], known = [], name = (b) => b.n || '#' + b.id;
+  for (const d of data.doors) { const b = by.get(d[5]); if (!b || b.gq || d.own || ownDoor(d, b) || (b.m && b.k !== 1 && !ownsDoor(d, b)) || data.doorKits.some((s) => s.nx * d[2] + s.ny * d[3] > 0.9 && Math.hypot(s.x - d[0], s.y - d[1]) < (s.id === d[5] ? 5 : 1))) continue; // a portal of a wing set before the hall counts too
+    const u = UNDRAWN[name(b)]; (u && (typeof u === 'string' || Math.hypot(u[0] - d[0], u[1] - d[1]) < 1) ? known : lost).push(d); }
+  for (const d of V ? [...lost, ...known] : lost) { const b = by.get(d[5]), u = UNDRAWN[name(b)]; console.log(`     ${lost.includes(d) ? '  ' : 'left'} survey door not drawn: ${name(b)} (${d[0].toFixed(1)}, ${d[1].toFixed(1)})${known.includes(d) ? ': ' + (typeof u === 'string' ? u : u[2]) : ''}`); }
+  ok('every door of the survey is drawn', !lost.length, `${data.doors.length} doors, ${known.length} known and left`); }
 
 // ---- triangles near a door
 const cell = new Map(), key = (x, y) => Math.floor(x / 4) * 100003 + Math.floor(y / 4); for (const d of list) { d.t = []; for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) { const k = key(d.x + i * 4, d.y + j * 4); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(d); } }
