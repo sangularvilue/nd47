@@ -23,6 +23,8 @@ import { drawMid } from './signature/midquad.js';
 import { stepanSolids, stepanRoof, stepanWalls } from './signature/stepan.js';
 import { brickTint } from './halls.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
+import { OPENINGS, around, doorHoles } from './signature/openings.js';
+import { levelDoors } from './extras/doors/doorlist.js';
 import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroads/table.js';
 import { doorCut } from './library.js';
 import { unseen } from './slim.js';
@@ -99,7 +101,7 @@ export function outskirts([x0, y0, x1, y1], n) {
 }
 
 export function buildWorld(data, T, scene, env) {
-  prepareSignature(data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
+  prepareSignature(data); if (!T.lite) levelDoors(TER); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
   smoothRoads(data); clearTrunks(data); // before anything is laid along a street
@@ -281,7 +283,8 @@ export function buildWorld(data, T, scene, env) {
           const bays = b.blankBrick ? L / 1.6 : Math.max(1, Math.round(L / bw));
           const v0 = mh / (b.blankBrick ? 1.6 : fh), v1 = h / (b.blankBrick ? 1.6 : fh);
           const cut = data.libDoor && (b.id === 16109833 || b.id === 1185999646) ? doorCut(data.libDoor, a, c) : null;
-          if (!cut) gbw.quad(W(a, mh), W(c, mh), W(c, h), W(a, h), [u, v0], [u + bays, v0], [u + bays, v1], [u, v1], tint);
+          const d = [(c[0] - a[0]) / (L || 1), (c[1] - a[1]) / (L || 1)], P = (s) => (s === 0 ? a : s === L ? c : [a[0] + d[0] * s, a[1] + d[1] * s]), V = (y) => v0 + (v1 - v0) * (y - mh) / (h - mh);
+          if (!cut) around(OPENINGS.length && L > 0.1 ? [...doorHoles(a, d, [d[1], -d[0]], 0, baseOf(b)), ...doorHoles(a, d, [-d[1], d[0]], 0, baseOf(b))] : [], 0, L, mh, h, (s, e, y0, y1) => gbw.quad(W(P(s), y0), W(P(e), y0), W(P(e), y1), W(P(s), y1), [u + bays * s / L, V(y0)], [u + bays * e / L, V(y0)], [u + bays * e / L, V(y1)], [u + bays * s / L, V(y1)], tint)); // round a door that opens
           else {
             const [s0, s1] = cut, at = (s) => [a[0] + (c[0] - a[0]) * s / L, a[1] + (c[1] - a[1]) * s / L], uu = (s) => u + bays * s / L, oh = data.libDoor.height + 0.45;
             const piece = (sa, sb, y0, y1) => { if (sb - sa < 0.01 || y1 <= y0) return; gbw.quad(W(at(sa), y0), W(at(sb), y0), W(at(sb), y1), W(at(sa), y1), [uu(sa), y0 / fh], [uu(sb), y0 / fh], [uu(sb), y1 / fh], [uu(sa), y1 / fh], tint); };
