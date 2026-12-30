@@ -2,6 +2,7 @@
 // On a front, t runs to the right as seen from outside, o is metres out of the wall plane and h is world height.
 import * as THREE from 'three';
 import { GeoBuilder } from '../../geo.js';
+import { OPENINGS } from '../../signature/openings.js';
 
 const PALE = [0.590, 0.548, 0.462], PALE2 = [0.51, 0.47, 0.392], DARK = [0.04, 0.036, 0.032], BRONZE = [0.075, 0.056, 0.038], OAK = [0.37, 0.14, 0.042], PULL = [0.40, 0.33, 0.22], ONE = [1, 1, 1], ROOM = [4.3, 4.1];
 
@@ -131,11 +132,14 @@ export class Front {
     this.box(p.stone, a - jamb, a, y0, y1, 0, 0.14, PALE, { top: false, bot: false }); this.box(p.stone, b, b + jamb, y0, y1, 0, 0.14, PALE, { top: false, bot: false }); this.box(p.stone, a - jamb - 0.12, b + jamb + 0.12, y1, y1 + lintel, 0, 0.2, PALE); this.box(p.stone, a - jamb - 0.2, b + jamb + 0.2, y1 + lintel, y1 + lintel + 0.16, 0, 0.3, PALE);
     const lw = w / lights, dh = y0 + 2.45;
     const z = -deep, FR = oak ? OAK : BRONZE, bar = (u0, u1, v0, v1, o0, o1, c, g = p.stone) => this.box(g, u0, u1, v0, v1, z + o0, z + o1, c);
-    for (let i = 0; i < lights; i++) for (const [v0, v1] of [[y0 + 0.03, dh], [dh, y1]]) { const x0 = a + lw * i, x1 = x0 + lw; this.glassPane(x0, x1, v0, v1, z); this.frameOf(x0, lw, v0, v1 - v0, [[x0, v0], [x1, v0], [x1, v1], [x0, v0], [x1, v1], [x0, v1]], true); }
-    for (let i = 0; i <= lights; i++) bar(a + lw * i - 0.05, a + lw * i + 0.05, y0, y1, 0, 0.12, FR); bar(a, b, dh - 0.05, dh + 0.08, 0, 0.12, FR);
+    // the two middle leaves open: what belongs to them goes into builders of their own, the post between them half with each
+    const M = this.P(t, z, 0), q = lights === 4 ? OPENINGS.find((k) => k.late && Math.hypot(k.x - M[0], k.y + M[2]) < 0.3) : null, own = q ? [1, 2].map(() => ({ trim: new GeoBuilder(true), glass: new GeoBuilder(), pane: [] })) : null, leafOf = (i) => (own && (i === 1 || i === 2) ? own[i - 1] : null);
+    if (q) q.parts = own;
+    for (let i = 0; i < lights; i++) for (const [v0, v1] of [[y0 + 0.03, dh], [dh, y1]]) { const x0 = a + lw * i, x1 = x0 + lw, L = v0 < dh ? leafOf(i) : null; if (L) { const v = dh - 0.05, at = this.p, u0 = i === 1 ? x0 + 0.05 : x0, u1 = i === 2 ? x1 - 0.05 : x1; this.p = L; this.glassPane(u0, u1, v0, v, z); this.frameOf(x0, lw, v0, v1 - v0, [[u0, v0], [u1, v0], [u1, v], [u0, v0], [u1, v], [u0, v]], true); this.p = at; continue; } this.glassPane(x0, x1, v0, v1, z); this.frameOf(x0, lw, v0, v1 - v0, [[x0, v0], [x1, v0], [x1, v1], [x0, v0], [x1, v1], [x0, v1]], true); }
+    for (let i = 0; i <= lights; i++) { const s = a + lw * i, up = own && i === 2 ? dh - 0.05 : y0; bar(s - 0.05, s + 0.05, up, y1, 0, 0.12, FR); if (up > y0) for (const e of [0, 1]) bar(s - 0.05 + 0.05 * e, s + 0.05 * e, y0 + 0.02, up, 0, 0.12, FR, own[e].trim); } bar(a, b, dh - 0.05, dh + 0.08, 0, 0.12, FR);
     for (let i = 0; i < lights; i++) { // each leaf: two stiles, a deep foot rail with its kick plate, a head rail, a pull on both sides of the meeting stile
-      const s = a + lw * i + 0.06, t = a + lw * (i + 1) - 0.06, k = oak ? 0.115 : 0.07, foot = y0 + (oak ? 0.3 : 0.24), top = dh - 0.06; for (const [u, v] of [[s, s + k], [t - k, t]]) bar(u, v, y0 + 0.02, top, 0, 0.06, FR, p.near); bar(s + k, t - k, y0 + 0.02, foot, 0, 0.055, FR, p.near); bar(s + k, t - k, top - 0.12, top, 0, 0.055, FR, p.near); bar(s + 0.05, t - 0.05, y0 + 0.04, y0 + 0.2, 0.055, 0.068, PULL, p.near);
-      const x = i % 2 ? s + k / 2 : t - k / 2; bar(x - 0.017, x + 0.017, y0 + 0.8, y0 + 1.45, 0.1, 0.135, PULL, p.near); for (const y of [0.86, 1.36]) bar(x - 0.012, x + 0.012, y0 + y, y0 + y + 0.03, 0.05, 0.11, PULL, p.near); }
+      const N = leafOf(i)?.trim || p.near, s = a + lw * i + 0.06, t = a + lw * (i + 1) - 0.06, k = oak ? 0.115 : 0.07, foot = y0 + (oak ? 0.3 : 0.24), top = dh - 0.06; for (const [u, v] of [[s, s + k], [t - k, t]]) bar(u, v, y0 + 0.02, top, 0, 0.06, FR, N); bar(s + k, t - k, y0 + 0.02, foot, 0, 0.055, FR, N); bar(s + k, t - k, top - 0.12, top, 0, 0.055, FR, N); bar(s + 0.05, t - 0.05, y0 + 0.04, y0 + 0.2, 0.055, 0.068, PULL, N);
+      const x = i % 2 ? s + k / 2 : t - k / 2; bar(x - 0.017, x + 0.017, y0 + 0.8, y0 + 1.45, 0.1, 0.135, PULL, N); for (const y of [0.86, 1.36]) bar(x - 0.012, x + 0.012, y0 + y, y0 + y + 0.03, 0.05, 0.11, PULL, N); }
   }
   // painted steel door of a plant room or a stair: frame, leaves with hinges and a lever, a light over a single leaf
   steelDoor(t, w, y0, h, leaves = 1) {
