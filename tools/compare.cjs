@@ -3,7 +3,7 @@
 //
 //   node tools/compare.cjs OUT_DIR [--rules speck,sight,mirror] [--views "name=x,h,y,tx,th,ty[,fov];..."] [--walk "x,h,y,tx,th,ty > x,h,y,tx,th,ty"] [--stills 8] [--tall 1800]
 //
-//   node tools/compare.cjs OUT_DIR --budget     before a release: counts only, no pictures, against tools/budget.json. Ends with 2 if a view is over, or if merged meshes fell apart
+//   node tools/compare.cjs OUT_DIR --budget [--quality high]     before a release: counts only, no pictures, against tools/budget.json. Ends with 2 if a view is over, or if merged meshes fell apart
 //
 // Rules: those of RULES, and fuse (the merged meshes of src/ranges.js).
 // NAME@speck=... switches only that rule off for this view (NAME@sight+mirror for two).
@@ -13,7 +13,7 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { instrument, attach, VIEWS } = require('./perf.cjs');
 const ROOT = process.env.ROOT || path.join(__dirname, '..'), CDN = process.env.CDN || path.join(os.tmpdir(), 'nd47-cdn'), args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; };
-const rules = opt('rules', 'speck,sight,mirror').split(','), tall = +opt('tall', 1800), stills = +opt('stills', 8), walk = opt('walk'), only = opt('views'), nums = (s) => s.split(',').map(Number);
+const rules = opt('rules', 'speck,sight,mirror').split(','), tall = +opt('tall', 1800), stills = +opt('stills', 8), walk = opt('walk'), only = opt('views'), quality = opt('quality', 'ultra'), nums = (s) => s.split(',').map(Number);
 const views = only ? only.split(';').map((s) => { const [n, v] = s.split('='); return [n, nums(v)]; }) : VIEWS;
 if (walk) { const [a, b] = walk.split('>').map(nums); for (let i = 0; i < stills; i++) views.push([`walk${i + 1}`, a.map((v, k) => v + (b[k] - v) * i / (stills - 1))]); }
 const check = args.includes('--budget'), limits = check ? JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/budget.json'), 'utf8')) : null; let over = 0;
@@ -26,7 +26,16 @@ const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive
   await pg.route(/^https:/, async (rt) => { const u = rt.request().url(), f = path.join(CDN, encodeURIComponent(u).slice(0, 200)); if (/fonts/.test(u) || !fs.existsSync(f)) return rt.abort(); rt.fulfill({ body: fs.readFileSync(f), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }); });
   await pg.addInitScript(instrument);
   await pg.addInitScript(() => { let s = 12345; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; Element.prototype.requestPointerLock = () => Promise.resolve(); const real = performance.now.bind(performance); window.__T = null; performance.now = () => (window.__T == null ? real() : window.__T); window.__adv = (d) => { window.__T += d; __step(); }; });
-  await pg.goto(`http://localhost:${srv.address().port}/?stage#ultra`); await pg.waitForFunction(() => window.__perf, null, { polling: 500, timeout: 1500000 }); await pg.evaluate(async () => { await __perf.refined; }); console.log('loaded');
+  await pg.goto(`http://localhost:${srv.address().port}/?stage#${quality}`); await pg.waitForFunction(() => window.__perf, null, { polling: 500, timeout: 1500000 }); await pg.evaluate(async () => { await __perf.refined; }); console.log('loaded'); const gpu = () => pg.evaluate(() => { // every texture and buffer on the card, with who uses it; what nobody in the scene uses is a pass, a bake or a leftover
+      const R = __nd.renderer, P = R.properties, MB = 1048576, user = new Map(), bufs = new Map(), progs = new Map(), key = (m) => (m.userData.key || m.name || m.type).slice(0, 40);
+      const name = (o) => { let p = o, n = ''; while (p && p.parent) { if (p.userData.tag || p.name) n = p.userData.tag || p.name; p = p.parent; } return n || key([].concat(o.material)[0]); };
+      const see = (t, m, slot, o) => { if (!t || !t.isTexture || !P.has(t)) return; const g = P.get(t).__webglTexture; if (!g) return; const e = user.get(g) || user.set(g, { u: new Set(), n: t.name || '' }).get(g); if (e.u.size < 4) e.u.add(`${name(o)}/${key(m)}.${slot}`); };
+      const box = new Map();
+      __nd.scene.traverse((o) => { for (const m of [].concat(o.material || [])) { for (const k in m) see(m[k], m, k, o); const u = P.has(m) ? P.get(m).uniforms : m.uniforms; for (const k in u || {}) for (const t of [].concat(u[k]?.value ?? [])) see(t, m, k, o); const pr = P.has(m) && P.get(m).programs; if (pr) for (const p of pr.values()) { const e = progs.get(p) || progs.set(p, new Set()).get(p); e.add(`${name(o)}/${key(m)}`); } }
+        if (o.geometry && !box.has(o.geometry)) { let b = 0; const g = o.geometry, S = new Set(); for (const a of [...Object.values(g.attributes), g.index, o.instanceMatrix, o.instanceColor]) if (a) { const q = a.isInterleavedBufferAttribute ? a.data : a; if (!S.has(q) && !bufs.has(q)) { S.add(q); bufs.set(q, 1); b += (q.array?.byteLength || q.count * (q.itemSize || q.stride || 1) * (q.array?.BYTES_PER_ELEMENT || 4)) || 0; } } box.set(g, [name(o), b]); } });
+      const own = {}; for (const [n, b] of box.values()) own[n] = (own[n] || 0) + b / MB; const sum = (m) => [...m.values()].reduce((a, t) => a + (t.bytes ?? t ?? 0), 0) / MB | 0;
+      const list = [...__gl.tex].map(([g, t]) => ({ mb: +((t.bytes || 0) / MB).toFixed(1), size: `${t.w}x${t.h}x${t.d || 1}`, fmt: (t.fmt || 0).toString(16), src: t.src, name: user.get(g)?.n, by: [...(user.get(g)?.u || [])] })).sort((a, b) => b.mb - a.mb);
+      return { textures: sum(__gl.tex), buffers: sum(__gl.buf), targets: sum(__gl.rb), programs: R.info.programs.length, tex: list.slice(0, 400), bufOwners: Object.entries(own).sort((a, b) => b[1] - a[1]).slice(0, 60).map(([n, b]) => [n, +b.toFixed(1)]), progOwners: R.info.programs.map((p) => [p.name, p.usedTimes, [...(progs.get(p) || [])].slice(0, 4)]), heap: performance.memory?.usedJSHeapSize / MB | 0 }; });
   await pg.evaluate(attach); await pg.evaluate(([rules, tall]) => {
     document.getElementById('hud').style.display = 'none'; __nd.setMode('drone'); window.__T = 1e6; __gl.nodraw = true; const C = __perf.cull, was = { ...C.rules };
     window.__rules = (on, only) => { __rules0(true, rules); if (!on) __rules0(false, only || rules); };
@@ -34,14 +43,14 @@ const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive
     window.__stand = (p) => { const N = __nd; N.camera.fov = p[6] || 50; N.camera.updateProjectionMatrix(); N.setView([p[0], p[1], p[2] + 50], p.slice(3, 6)); __adv(0); N.setView(p.slice(0, 3), p.slice(3, 6)); for (let i = 0; i < 8; i++) __adv(0); }; // from elsewhere, so that everything is placed anew
     const all = () => { for (const l of __nd.csm.lights) l.shadow.needsUpdate = true; for (const M of __perf.cull.mirrors) { M.seen = true; M.wait = false; } };
     window.__shot = () => { __gl.nodraw = false; all(); __adv(0); all(); __adv(0); const u = __nd.renderer.domElement.toDataURL('image/png'); __gl.nodraw = true; return u; };
-    window.__count = () => { C.lens.tall = tall; const sum = (n) => { const r = { draws: 0, tris: 0, main: [0, 0], shadow: [0, 0], mirror: [0, 0] }; for (const [p, q] of Object.entries(__c.pass)) { if (p === 'post') continue; const k = /shadow/.test(p) ? 'shadow' : p === 'main' ? 'main' : 'mirror'; r[k][0] += q.calls / n; r[k][1] += q.tris / n; r.draws += q.calls / n; r.tris += q.tris / n; } r.own = {}; for (const [o, w] of Object.entries(__c.own)) { const e = [0, 0]; for (const p in w) if (p !== 'post') { e[0] += w[p][0] / n; e[1] += w[p][1] / n; } r.own[o] = e; } return r; }, reset = () => Object.assign(__c, { pass: {}, own: {}, ms: {} });
+    window.__count = () => { C.lens.tall = tall; const sum = (n) => { const r = { draws: 0, tris: 0, main: [0, 0], shadow: [0, 0], mirror: [0, 0] }; for (const [p, q] of Object.entries(__c.pass)) { if (p === 'post') continue; const k = /shadow/.test(p) ? 'shadow' : p === 'main' ? 'main' : 'mirror'; r[k][0] += q.calls / n; r[k][1] += q.tris / n; r.draws += q.calls / n; r.tris += q.tris / n; } r.own = {}; for (const [o, w] of Object.entries(__c.own)) { const e = [0, 0]; for (const p in w) if (p !== 'post') { e[0] += w[p][0] / n; e[1] += w[p][1] / n; } for (const p in w) if (p !== 'post') e.push([p.replace('shadow ', 's').replace('mirror/other', 'mirror'), Math.round(w[p][0] / n * 10) / 10, Math.round(w[p][1] / n)]); r.own[o] = e; } return r; }, reset = () => Object.assign(__c, { pass: {}, own: {}, ms: {} });
       for (let i = 0; i < 6; i++) __adv(16); for (const M of C.mirrors) { M.seen = false; M.wait = false; } reset(); __c.on = true; for (let i = 0; i < 8; i++) { for (const M of C.mirrors) M.seen = false; __adv(16); } const usual = sum(8); reset(); all(); __adv(16); const worst = sum(1); __c.on = false; C.lens.tall = 0; return { usual, worst }; };
   }, [rules, tall]);
   const k = (n) => (n / 1e6).toFixed(2) + 'M', line = (q) => `${Math.round(q.draws)} draws ${k(q.tris)} (shadows ${k(q.shadow[1])}, mirror ${Math.round(q.mirror[0])}/${k(q.mirror[1])})`, res = {};
   for (const [full, v] of views) {
     const [name, some] = full.split('@'), these = some ? some.split('+') : null;
     const R = res[name] = {};
-    if (check) { const q = R.on = await pg.evaluate(([v]) => { __rules(true, null); __stand(v); return __count(); }, [v]), L = limits.views[name]; fs.writeFileSync(out + '/result.json', JSON.stringify(res));
+    if (check) { const q = R.on = await pg.evaluate(([v]) => { __rules(true, null); __stand(v); return __count(); }, [v]), L = quality === 'ultra' ? limits.views[name] : limits[quality]?.[name]; fs.writeFileSync(out + '/result.json', JSON.stringify(res));
       for (const w of ['usual', 'worst']) { const l = L?.[w], bad = l && (q[w].draws > l[0] || q[w].tris > l[1] * 1e6); if (bad) over++; console.log(`${name}\t${w}\t${line(q[w])}\t${l ? `limit ${l[0]} draws ${l[1]}M\t${bad ? 'OVER' : 'ok'}` : 'no limit set'}`); } continue; }
     for (const s of ['off', 'on', 'again']) { const u = await pg.evaluate(([v, on, only]) => { __rules(on, only); __stand(v); return __shot(); }, [v, s === 'on', these]); fs.writeFileSync(`${out}/${name}_${s}.png`, Buffer.from(u.split(',')[1], 'base64')); } // pictures first: counting lets the clock run on
     for (const s of ['off', 'on']) R[s] = await pg.evaluate(([v, on, only]) => { __rules(on, only); __stand(v); return __count(); }, [v, s === 'on', these]);
@@ -51,6 +60,7 @@ const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive
     console.log(`${name}${some ? ' (' + some + ')' : ''}\n  usual  ${line(R.off.usual)} -> ${line(R.on.usual)}\n  worst  ${line(R.off.worst)} -> ${line(R.on.worst)}\n  picture: mean ${R.diff.mean} of 255, ${R.diff.over8} % of the pixels differ by more than 8, ${R.diff.over24} % by more than 24, most ${R.diff.max}; two pictures without the rules differ in ${R.diff.self} %; only the rules explain ${R.diff.only} %`);
   }
   const ch = await pg.evaluate(() => { const F = __nd.scene.userData.fused; F?.check(); return F?.out || []; }); if (ch.length) console.log('NO LONGER MERGED', ch.length, ch.slice(0, 8).join('; '));
+  { const g = res.card = await gpu(), m = limits?.card?.[quality], all = g.textures + g.buffers + g.targets; if (m && all > m) { over++; console.log(`card ${all} MB, limit ${m}\tOVER`); } fs.writeFileSync(out + '/result.json', JSON.stringify(res)); console.log(`card, MB: textures and targets ${g.textures}, buffers ${g.buffers}, render buffers ${g.targets}; programs ${g.programs}; main memory ${g.heap}`); }
   if (check) console.log(over || ch.length ? `NOT WITHIN THE BUDGET: ${over} over, ${ch.length} no longer merged` : 'within the budget');
   await b.close(); srv.close(); process.exit(check && (over || ch.length) ? 2 : 0);
 })().catch((e) => { console.log('FAILED', e.message.slice(0, 600)); process.exit(1); });
