@@ -285,7 +285,7 @@ export function buildWorld(data, T, scene, env) {
           const v0 = mh / (b.blankBrick ? 1.6 : fh), v1 = h / (b.blankBrick ? 1.6 : fh);
           const cut = data.libDoor && (b.id === 16109833 || b.id === 1185999646) ? doorCut(data.libDoor, a, c) : null;
           const d = [(c[0] - a[0]) / (L || 1), (c[1] - a[1]) / (L || 1)], P = (s) => (s === 0 ? a : s === L ? c : [a[0] + d[0] * s, a[1] + d[1] * s]), V = (y) => v0 + (v1 - v0) * (y - mh) / (h - mh);
-          if (!cut) around(OPENINGS.length && L > 0.1 ? [...doorHoles(a, d, [d[1], -d[0]], 0, baseOf(b)), ...doorHoles(a, d, [-d[1], d[0]], 0, baseOf(b))] : [], 0, L, mh, h, (s, e, y0, y1) => gbw.quad(W(P(s), y0), W(P(e), y0), W(P(e), y1), W(P(s), y1), [u + bays * s / L, V(y0)], [u + bays * e / L, V(y0)], [u + bays * e / L, V(y1)], [u + bays * s / L, V(y1)], tint)); // round a door that opens
+          if (!cut) around(OPENINGS.length && L > 0.1 ? [...doorHoles(a, d, [d[1], -d[0]], 0, baseOf(b), L), ...doorHoles(a, d, [-d[1], d[0]], 0, baseOf(b), L)] : [], 0, L, mh, h, (s, e, y0, y1) => gbw.quad(W(P(s), y0), W(P(e), y0), W(P(e), y1), W(P(s), y1), [u + bays * s / L, V(y0)], [u + bays * e / L, V(y0)], [u + bays * e / L, V(y1)], [u + bays * s / L, V(y1)], tint)); // round a door that opens
           else {
             const [s0, s1] = cut, at = (s) => [a[0] + (c[0] - a[0]) * s / L, a[1] + (c[1] - a[1]) * s / L], uu = (s) => u + bays * s / L, oh = data.libDoor.height + 0.45;
             const piece = (sa, sb, y0, y1) => { if (sb - sa < 0.01 || y1 <= y0) return; gbw.quad(W(at(sa), y0), W(at(sb), y0), W(at(sb), y1), W(at(sa), y1), [uu(sa), y0 / fh], [uu(sb), y0 / fh], [uu(sb), y1 / fh], [uu(sa), y1 / fh], tint); };

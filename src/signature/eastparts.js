@@ -21,7 +21,7 @@ export class Face {
   }
   // a wall with holes in it: { a, b, y0, y1, r: rise of an arched head above y1 }
   wall(gb, s0, s1, y0, y1, holes, o, col, brick) {
-    if (OPENINGS.length) for (const [a, lo, b, hi] of doorHoles(this.p, this.d, this.n, o)) if (!holes.some((h) => h.a < a + 0.3 && h.b > b - 0.3 && h.y1 > hi - 0.6)) holes = [...holes, { a, b, y0: Math.max(lo, y0), y1: hi }];
+    if (OPENINGS.length) for (const [a, lo, b, hi] of doorHoles(this.p, this.d, this.n, o, null, this.L)) if (!holes.some((h) => h.a < a + 0.3 && h.b > b - 0.3 && h.y1 > hi - 0.6)) holes = [...holes, { a, b, y0: Math.max(lo, y0), y1: hi }];
     const top = (h) => h.y1 + (h.r || 0), ys = [...new Set([y0, y1, ...holes.flatMap((h) => [h.y0, top(h)])].filter((y) => y >= y0 && y <= y1))].sort((a, b) => a - b);
     for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1]; let s = s0; for (const h of holes.filter((h) => h.y0 < b - 1e-4 && top(h) > a + 1e-4).sort((p, q) => p.a - q.a)) { if (h.a > s + 1e-4) this.flat(gb, s, h.a, a, b, o, col, brick); s = Math.max(s, h.b); } if (s < s1 - 1e-4) this.flat(gb, s, s1, a, b, o, col, brick); }
     for (const h of holes) if (h.r) { const c = arc(h), t = top(h); for (let i = 0; i + 1 < c.length; i++) { const [p, q] = [c[i], c[i + 1]], v = [[p[0], p[1]], [q[0], q[1]], [q[0], t], [p[0], t]]; gb.quad(...v.map(([s, y]) => this.P(s, o, y)), ...v.map(([s, y]) => (brick ? [s / B, y / B] : [0, 0])), col); } }
