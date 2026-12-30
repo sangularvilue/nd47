@@ -218,7 +218,7 @@ export function buildWorld(data, T, scene, env) {
     };
     const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding, detail, gbs.blend, gbs.mixed, gbs.glass];
     let pend = null, here = null;
-    const flush = () => { if (!pend) return; const [marks, base] = pend; for (const q of OPENINGS) if (q.cut && q.id === here) liftLeaves(q, allB(), marks, gbs.glass); /* the leaves of doors that open */ allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
+    const flush = () => { if (!pend) return; const [marks, base] = pend; for (const q of OPENINGS) if (q.cut && q.id === here) liftLeaves(q, allB(), marks, gbs.glass, !!q.plain); /* the leaves of doors that open */ allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
       const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
       for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; for (const o of solids(b, [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]))) out.colliders.push({ o, n: b.n, id: b.id }); }
@@ -399,7 +399,9 @@ export function buildWorld(data, T, scene, env) {
     }
     flush(); outdoorParts(gbs, data, out); // src/signature/outdoors.js
     const doorB = { trim: new GeoBuilder(true), wood: new GeoBuilder(), glass: gbs.glass };
+    const at0 = [0, 0, gbs.glass.pos.length], lift = (d) => [doorB.trim, doorB.wood, doorB.glass].forEach((g, i) => { for (let k = at0[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += d; });
     buildDoors((data.doors || []).filter((d) => { const b = data.buildings.find((q) => q.id === d[5]); return !b?.gq && !d.own && !ownsDoor(d, b); }), new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
+    for (const q of OPENINGS) if (q.plain) { lift(-q.base); liftLeaves(q, [doorB.trim, doorB.wood, doorB.glass], at0, doorB.glass); lift(q.base); } // these stand at their heights already
     const mk = (gb, mat, cast = true, less = (g) => g) => { if (!gb.count) return; mat.shadowSide = THREE.DoubleSide; /* one-sided shells must stop the low sun on whichever face it meets, or it shines through to the window jambs */ for (const g of splitTiles(less(gb.build()), 520)) { const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); } };
     const sc = (id, hex, tile) => (S && S[id] ? { id, scan: S[id], tint: hex ? new THREE.Color(hex) : S[id].avg.clone(), tile } : null);
     // ND's blended buff brick; limestone trim

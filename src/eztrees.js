@@ -85,7 +85,7 @@ async function loadLitter(url) {
 }
 
 // ---------------- shaders ----------------
-const U = { eye: { value: new THREE.Vector3() }, lod: { value: new THREE.Vector4(15, 34, 95, 112) }, sun: { value: new THREE.Vector3(0, 1, 0) },
+const U = { eye: { value: new THREE.Vector3() }, lod: { value: new THREE.Vector4(15, 34, 95, 112) }, sun: { value: new THREE.Vector3(0, 1, 0) }, near: { value: 12 } /* so far reaches the fine form of a trunk */,
   sharp: { get value() { return Math.max(0.7, LENS.share); } } };       // how much of the screen's lines is worked out: see SHARP
 const share = (sh, extra) => { sh.uniforms.uEye = U.eye; sh.uniforms.uLod = U.lod; sh.uniforms.uSun = U.sun; sh.uniforms.uSharp = U.sharp; sh.uniforms.uTime = G.time; sh.uniforms.uWind = G.wind; Object.assign(sh.uniforms, extra); };
 // The whole tree leans and sways as one field, so leaves stay on their twigs. p is in the tree's own frame.
@@ -386,11 +386,18 @@ ${BAKED_MAP}
   return { m, d };
 }
 const skyK = (V) => V.con ? 1.2 : V.bark === 'smooth' ? 2.4 : 2.8; // light of the sky on bark
-function barkMaterial(tex, V) {
-  const uTop = { value: V.top }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uShell = { value: V.shell ? 1 : 0 }, uKind = { value: { sycamore: 1, birch: 2 }[V.sp] || 0 }, uRelief = { value: { oak: 0.017, maple: 0.022, pine: 0.018 }[V.bark] || 0.003 };
+function barkMaterial(tex, V, near = false) { // near: all but the phone. V.trunk has a finer form for the first metres (treegen.js, sleeve)
+  const uTop = { value: V.top }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uShell = { value: V.shell ? 1 : 0 }, uKind = { value: { sycamore: 1, birch: 2, beech: near ? 3 : 0 }[V.sp] || 0 }, uRelief = { value: { oak: 0.017, maple: 0.022, pine: 0.018 }[V.bark] || 0.003 };
   const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nor, roughness: 0.93, color: V.fine ? barkK(V).multiply(new THREE.Color(V.tint || 0xffffff)) : V.baked ? (V.tint ? new THREE.Color(V.tint).multiplyScalar(2.45) : new THREE.Color(1, 1, 1)).multiply(new THREE.Color(0.95, 1.35, 1.9)) : V.tint || 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.7 });
-  const vs = (sh) => { groundUniforms(sh); share(sh, { uTop, uCrown, uRelief, uShell, uKind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTop, uGrow; uniform vec3 uEye; uniform vec4 uLod, uCrown; ${SWAY} ${V.con ? '' : 'attribute float aHi;'} varying vec2 vBk; varying vec4 vBp; ${MAPS_GLSL} ${TERR_GLSL}`)
+  const uSl = { value: new THREE.Vector4(0, 0, 0, 0) } /* how many of the first instances have it, to what height, relief of the bark in metres, 1 / twice its spread in the picture */; if (V.trunk) uSl.value.set(0, V.trunk.userData.end, ({ oak: 0.023, maple: 0.02, pine: 0.018 }[V.bark] || { sycamore: 0.004 }[V.sp] || 0.002) * Math.min(1, V.rt / 0.22), { oak: 9.5, maple: 9.5, pine: 31 }[V.bark] || 6.7);
+  if (V.sp === 'beech' && near) m.normalScale.setScalar(0.45);
+  const vs = (sh, main) => { groundUniforms(sh); share(sh, { uTop, uCrown, uRelief, uShell, uKind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTop, uGrow; uniform vec3 uEye; uniform vec4 uLod, uCrown; ${SWAY} ${V.con && !(near && main) ? '' : 'attribute float aHi;'} ${near && main ? 'attribute vec4 aTo; attribute vec3 aNd; uniform vec4 uSl; uniform float uNear, uFlat; uniform sampler2D map; varying float vSc;' : ''} varying vec2 vBk; varying vec4 vBp; ${MAPS_GLSL} ${TERR_GLSL}`)
+    .replace('#include <beginnormal_vertex>', near && main ? `#include <beginnormal_vertex>
+      // without aTo the attribute reads 0, 0, 0, 1: the ordinary trunk. What the near trunk stands in for is folded away.
+      vSc = 0.0; float close = aTo.w < 0.95 ? 1.0 - smoothstep(0.7 * uNear, uNear, distance(uEye.xz, instanceMatrix[3].xz)) : 0.0; if (close > 0.0) objectNormal = normalize(mix(normal, aNd, close));` : '#include <beginnormal_vertex>')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${near && main ? `if (close > 0.0) { float h = clamp((textureLod(map, vMapUv, 4.3).g - uFlat) * uSl.w, -1.0, 1.0); transformed += close * (aTo.xyz + aNd * h * uSl.z * smoothstep(0.0, 0.6, uSl.y - position.y) * (1.0 - aTo.w)); vSc = aTo.w * close; }
+      if (aTo.w > 0.95 && aHi > 12.5 && float(gl_InstanceID) < uSl.x) transformed = vec3(0.0, -1.0, 0.0);` : ''}
       { vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), low = position.y * iS;
         if (low < 1.0) { // the foot follows the slope, and roots stop where a walk was laid
           vec3 w = (instanceMatrix * vec4(position, 1.0)).xyz; vec2 pl = vec2(w.x, -w.z); vec4 A, B; gMaps0((pl - uGBd.xy) / uGBd.zw, A, B) float in_ = (max(A.r, max(A.g, A.b)) - 0.5) * 4.0, off = distance(w.xz, iP.xz);
@@ -398,8 +405,8 @@ function barkMaterial(tex, V) {
         transformed += sway(position, iP, uTop); vBp = vec4(position * iS, normalize(mat3(instanceMatrix) * normal).z);
         vBk = vec2(${V.con ? '1.0' : 'aHi * iS - min(2.3, 0.23 * uTop * iS) - 0.15'}, 0.0); vec3 q = (position - vec3(0.0, uCrown.y, 0.0)) / uCrown.xzx;
         vBk.y = position.y * iS < 1.2 ? mix(0.55, 1.0, smoothstep(0.0, 1.0, position.y * iS)) : mix(0.72, 1.0, smoothstep(0.35, 1.05, length(q))); }`); };
-  patch(m, 'bark' + (V.con ? 'C' : ''), (sh) => { vs(sh); sh.uniforms.uAmb = { value: skyK(V) };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBk; varying vec4 vBp; uniform float uRelief, uShell, uKind, uAmb; ${DITHER}
+  patch(m, 'bark' + (V.con ? 'C' : '') + (near ? 'N' : ''), (sh) => { vs(sh, true); sh.uniforms.uAmb = { value: skyK(V) }; if (near) Object.assign(sh.uniforms, { uSl, uNear: U.near, uFlat: { value: { oak: 0.238, maple: 0.195, pine: 0.089 }[V.bark] || 0.3 } });
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBk; varying vec4 vBp; ${near ? 'varying float vSc;' : ''} uniform float uRelief, uShell, uKind, uAmb; ${DITHER}
         float bH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float bN(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
           return mix(mix(mix(bH(i), bH(i + e.yxx), f.x), mix(bH(i + e.xyx), bH(i + e.yyx), f.x), f.y), mix(mix(bH(i + e.xxy), bH(i + e.yxy), f.x), mix(bH(i + e.xyy), bH(i + 1.0), f.x), f.y), f.z); }`)
@@ -426,7 +433,11 @@ function barkMaterial(tex, V) {
             float cr = bN(w * vec3(26.0, 10.0, 26.0) + 3.0), scaly = 1.0 - smoothstep(0.7, 3.4, vBp.y + 2.2 * (broad - 0.5)); c = mix(c, vec3(0.16, 0.128, 0.098) * (0.7 + 0.6 * b) * mix(0.86, 1.0, smoothstep(0.02, 0.11, abs(cr - 0.5))), scaly);
             c = mix(c, bk * mix(vec3(0.62, 0.58, 0.52), vec3(0.85, 0.83, 0.76), up) * (0.75 + 0.5 * b), 0.72);          // up close the scan of a plane tree carries it
             diffuseColor.rgb = c * (0.75 + 0.4 * fine) * (0.8 + 0.25 * smoothstep(0.1, 0.4, bk.g)); }
-          else if (uKind > 1.5) { float dash = smoothstep(0.7, 0.78, bN(vBp.xyz * vec3(6.0, 42.0, 6.0))), scar = smoothstep(0.76, 0.84, bN(vBp.xyz * vec3(3.0, 5.0, 3.0) + 11.0)); diffuseColor.rgb *= mix(1.0, 0.3, max(dash * 0.8, scar)) * mix(0.45, 1.0, smoothstep(0.1, 1.3, vBp.y + fine)); }${V.con ? ' if (cone > 0.5) { vec2 s = vec2(vMapUv.x * 6.0 + 0.5 * floor(vMapUv.y * 9.0), vMapUv.y * 9.0); s = fract(s) - 0.5; diffuseColor.rgb = vec3(0.27, 0.155, 0.075) * (0.55 + 0.75 * smoothstep(0.62, 0.1, length(s))); }' : ''} }`)
+          else if (uKind > 2.5) { // beech: smooth and grey, faint level wrinkles, pale and greenish films, the scan only as a breath
+            float wr = bN(vBp.xyz * vec3(5.0, 70.0, 5.0)), film = smoothstep(0.42, 0.7, bN(vBp.xyz * vec3(3.1, 2.0, 3.1) + 21.0)), pale = smoothstep(0.55, 0.72, bN(vBp.xyz * vec3(6.0, 4.2, 6.0) + 40.0)); vec3 c = vec3(0.128, 0.126, 0.118) * (0.8 + 0.35 * broad) * mix(1.0, 0.86 + 0.28 * wr, near) * (0.9 + 0.2 * fine);
+            c = mix(c, c * vec3(1.32, 1.33, 1.3), 0.55 * pale); c = mix(c, c * vec3(0.88, 0.92, 0.76), 0.4 * film); c *= mix(1.0, clamp(bk.g / 0.3, 0.6, 1.4), 0.22); c *= mix(0.62, 1.0, smoothstep(0.0, 0.7, vBp.y + 0.4 * fine)); diffuseColor.rgb = mix(c, dot(c, vec3(0.33)) * vec3(0.9, 1.0, 0.62), 0.2 * moss); }
+          else if (uKind > 1.5) { float dash = smoothstep(0.7, 0.78, bN(vBp.xyz * vec3(6.0, 42.0, 6.0))), scar = smoothstep(0.76, 0.84, bN(vBp.xyz * vec3(3.0, 5.0, 3.0) + 11.0)); diffuseColor.rgb *= mix(1.0, 0.3, max(dash * 0.8, scar)) * mix(0.45, 1.0, smoothstep(0.1, 1.3, vBp.y + fine)); }${V.con ? ' if (cone > 0.5) { vec2 s = vec2(vMapUv.x * 6.0 + 0.5 * floor(vMapUv.y * 9.0), vMapUv.y * 9.0); s = fract(s) - 0.5; diffuseColor.rgb = vec3(0.27, 0.155, 0.075) * (0.55 + 0.75 * smoothstep(0.62, 0.1, length(s))); }' : ''} }${near ? `
+        if (vSc > 0.0) { float s = vSc + 0.16 * (bN(vBp.xyz * 26.0) - 0.5) + 0.07 * (bN(vBp.xyz * 70.0) - 0.5); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 1.1, 1.06), smoothstep(0.2, 0.36, s)) * mix(vec3(1.0), vec3(0.6, 0.57, 0.53), smoothstep(0.42, 0.72, s)) * (1.0 - 0.28 * smoothstep(0.09, 0.0, abs(s - 0.47))); } /* the lip of a healed scar and its hollow, a crease between them */` : ''}`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv', 'bUv'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
@@ -434,7 +445,7 @@ function barkMaterial(tex, V) {
         #endif`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vBk.y * (' + 'uAmb' + ' + 0.7 * smoothstep(2.5, 5.0, vBp.y)); reflectedLight.indirectSpecular *= vBk.y;'); });    // limbs catch what the leaves round them scatter
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (sh) => { vs(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBk;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vBk.x < 0.0) discard;'); }; d.customProgramCacheKey = () => 'barkDepth' + (V.con ? 'C' : '');
-  return { m, d };
+  return { m, d, near: uSl.value };
 }
 
 // Under a roof of leaves the light does not fade evenly: a leaf stands in the sun or in the shadow of another, and shadows the size of a leaf lie across it.
@@ -655,9 +666,9 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     for (const k of ['leaf0', 'leaf1', 'wood0', 'wood1']) { v[k].computeBoundingSphere(); v[k].computeBoundingBox(); }
     if (lite) for (const g of [v.leaf0, v.leaf1, v.wood0, v.wood1]) for (const a of [g.index, ...Object.values(g.attributes)]) if (a !== v.wood0.attributes.position && a !== v.wood1.attributes.position) a.onUpload(function () { release(this); }); // squirrels climb by the wood
     v.foot = footSun(v, lite ? 3 : 1 /* phones draw a third of the leaves, but shade as the whole crown does */); /* before the bake: phones let the arrays go once they are uploaded */ v.atlas = bakeImposter(renderer, v, tex, Math.round((v.imp ? v.imp / 176 * res : res * (v.top > 18 ? 1 : v.top > 9 ? 0.82 : 0.55)) / 16) * 16, frames);
-    const near = leafMaterial(tex, v), mid = lite ? near : leafMaterial(tex, v, { mid: true }) /* near does all that mid does, at a few more operations a vertex */, bk = barkMaterial(v.barkTex, v), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1 + 40);
+    const near = leafMaterial(tex, v), mid = lite ? near : leafMaterial(tex, v, { mid: true }) /* near does all that mid does, at a few more operations a vertex */, bk = barkMaterial(v.barkTex, v, !lite), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1 + 40);
     const pair = (lg, wg, mat, cap, sh) => { const l = mesh(attrs(lg, cap), mat.m, cap), w = mesh(wg, bk.m, cap, l); if (sh) { l.customDepthMaterial = mat.d; w.customDepthMaterial = bk.d; shadowOnly(l, true); shadowOnly(w, true); } if (lite) scene.add(l); /* behind the wood, whose points are still there to be read */ return slot(l, w, cap); };
-    v.L0 = pair(v.leaf0, v.wood0, near, cap0); v.L1 = pair(v.leaf1, v.wood1, mid, cap1); v.SH = pair(v.leaf1, v.wood1, mid, cap1, true);
+    v.L0 = pair(v.leaf0, v.wood0, near, cap0); if (v.trunk) { v.trunk.computeBoundingSphere(); v.N = mesh(v.trunk, bk.m, cap0, v.L0.leaf); v.N.name = 'trunk'; v.N.visible = false; v.nearN = bk.near; } v.L1 = pair(v.leaf1, v.wood1, mid, cap1); v.SH = pair(v.leaf1, v.wood1, mid, cap1, true);
     v.SH.leaf.geometry.setDrawRange(0, Math.round(v.leaf1.index.count / 6 * CAST / KEEP) * 6);          // sprays are stored in rank order
     const f = mesh(attrs(quad, v.n), im.m, v.n); f.customDepthMaterial = im.d; f.castShadow = true; f.onBeforeShadow = (r, o, c, sc2) => { f.count = !first || sc2 === first ? f.userData.n : 0; }; f.onAfterShadow = () => { f.count = f.userData.n; }; f.userData.n = 0; v.F = slot(f, null, v.n);
     if (first) { const a = shadowOnly(mesh(attrs(quad, v.n), im.m, v.n), false); a.customDepthMaterial = im.d; a.userData.n = v.n; v.A = slot(a, null, v.n); let k = 0; for (const t of trees) if (t.v === v) put(v.A, k++, t); send(v.A, v.n); }
@@ -691,8 +702,12 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   function cull(cam, camera) {
     for (const v of used) { v.L0.n = 0; v.L1.n = 0; }
     const e0 = U.lod.value.y ** 2, tan = camera ? Math.tan(Math.min(1.45, Math.atan(Math.tan(camera.fov * 0.00873) * Math.hypot(camera.aspect, 1)) + 0.12)) : 9, flat = Math.hypot(look.x, look.z), steep = !camera || Math.abs(look.y) > 0.75, lx = look.x / (flat || 1), lz = look.z / (flat || 1);
+    // the few trunks one can walk up to go first, in their fine form
+    let R = 12; const by = []; if (!lite) { for (const t of near) { if (!t.v.trunk) continue; const dx = t.x - cam.x, dz = t.z - cam.z, a = dx * lx + dz * lz; t.b = Math.hypot(dx, dz); if (t.b < R + 1.6 && (steep || (a > -2 && Math.abs(dx * lz - dz * lx) < Math.max(0, a) * tan + 3))) by.push(t); } by.sort((a, b) => a.b - b.b); let k = 0, sum = 0; while (k < by.length && (sum += by[k].v.trunk.index.count) < 180000) k++; if (k < by.length) { R = Math.min(R, by[k].b - 1.6); by.length = k; } /* 60,000 triangles in all */ U.near.value = Math.max(1, R); }
+    for (const t of by) if (t.d < e0 && t.v.L0.n < t.v.L0.cap) { t.mb = t.v.L0; t.mi = t.mb.n; put(t.mb, t.mb.n++, t); } else t.mb = null;
+    for (const v of used) if (v.N) { v.N.count = v.nearN.x = v.L0.n; v.N.visible = v.L0.n > 0; }
     for (const t of near) {
-      t.mb = null; const dx = t.x - cam.x, dz = t.z - cam.z, a = dx * lx + dz * lz, s = Math.abs(dx * lz - dz * lx), pad = t.cr * 1.6 + 1.5; if (!steep && (a < -pad || s > Math.max(0, a) * tan + pad * (1 + tan * 0.4))) continue;
+      if (by.includes(t) && t.mb) continue; t.mb = null; const dx = t.x - cam.x, dz = t.z - cam.z, a = dx * lx + dz * lz, s = Math.abs(dx * lz - dz * lx), pad = t.cr * 1.6 + 1.5; if (!steep && (a < -pad || s > Math.max(0, a) * tan + pad * (1 + tan * 0.4))) continue;
       const b = t.d < e0 ? t.v.L0 : t.v.L1; if (b.n < b.cap) { t.mb = b; t.mi = b.n; put(b, b.n++, t); }
     }
     for (const v of used) for (const b of [v.L0, v.L1]) { b.leaf.count = b.wood.count = b.n; b.leaf.visible = b.wood.visible = b.n > 0; send(b, b.n); }

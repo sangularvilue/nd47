@@ -165,3 +165,19 @@ export function respoke(g, v = 0) {
 }
 export const railPost = (l) => join([part(cyl(0.021, 0.021, 0.98, l ? 5 : 12), black, { y: 0.45, ...IRON }), l ? null : [part(cyl(0.05, 0.055, 0.012, 14), black, { y: 0.008, ...IRON }), part(new THREE.SphereGeometry(0.021, 12, 6, 0, 6.283, 0, 1.571), black, { y: 0.94, ...IRON })]]);
 export const railBar = (l) => join([part(rod([-0.5, 0, 0], [0.5, 0, 0], 0.021, l ? 5 : 16), black, l ? IRON : { ...IRON, f: FIN.hand }), part(rod([-0.5, -0.40, 0], [0.5, -0.40, 0], 0.014, l ? 5 : 10), black, IRON)]);
+
+// ---- what is added close by, not on phones. Mortar under a lamp post, the frame of a hall sign, the casting of a bollard: how they are made is assumed, their outline stays
+export const lampFoot = () => join([part(lathe([[0.352, -0.05], [0.350, 0.008], [0.338, 0.017], [0.316, 0.020], [0.296, 0.026]], 32), '#8d877b', { r: 0.94, f: FIN.concrete }), part(lathe([[0.3035, 0.022], [0.3065, 0.024], [0.3065, 0.034], [0.3035, 0.036], [0.27, 0.036]], 8).rotateY(Math.PI / 8), '#3c3a36', { r: 0.6, m: 0.4, f: FIN.paint, flat: true })]);
+export function hallSignFine() {
+  const w = '#573a25', rim = [], n = 16; rim.push([-0.572, 0.708, 0], [0.572, 0.708, 0]); for (let k = 0; k <= n; k++) { const t = k / n; rim.push([0.572 * (1 - 2 * t), 0.68 + 0.532 + 0.24 * t * (1 - t), 0]); }
+  const run = (z) => rim.map((a, i) => { const b = rim[(i + 1) % rim.length], p = (q) => [q[0], q[1], z]; return part(rod(p(a), p(b), 0.0062, 6), '#3f2917', { r: 0.6, f: FIN.woodX }); });
+  return join([hallSign(0), run(0.0285), run(-0.0285), [0.806, 1.105].map((y) => part(box(1.13, 0.0032, 0.0576), '#1d120a', { y, r: 0.9 })),
+    [-0.68, 0.68].flatMap((x) => [part(new THREE.ConeGeometry(0.106, 0.045, 4, 1).rotateY(Math.PI / 4), '#4d3422', { x, y: 1.513, r: 0.66, f: FIN.woodX, flat: true }), part(lathe([[0.150, -0.06], [0.148, 0.010], [0.135, 0.022], [0.06, 0.030]], 20), '#8d877b', { x, r: 0.94, f: FIN.concrete }),
+      [-1, 1].map((q) => part(cbox(0.012, 0.075, 0.062, 0.002), '#2b2622', { x: x - Math.sign(x) * 0.076, y: 0.98 + q * 0.17, r: 0.5, m: 0.4 }))])]);
+}
+export function bollardFine() {
+  const rows = [[0.146, -0.03], [0.146, 0.020], [0.140, 0.028], [0.124, 0.031], [0.119, 0.036], [0.121, 0.050], [0.115, 0.062], [0.108, 0.068], [0.106, 0.090], [0.1035, 0.300], [0.0985, 0.755], [0.0965, 0.765], [0.1005, 0.773], [0.1005, 0.781], [0.0960, 0.787], [0.1085, 0.800], [0.1135, 0.811], [0.1145, 0.824], [0.1120, 0.838], [0.0985, 0.846], [0.0935, 0.853], [0.0945, 0.880], [0.0925, 0.915], [0.0860, 0.950], [0.0730, 0.981], [0.0560, 1.004], [0.0330, 1.018], [0.0220, 1.021], [0.0200, 1.026], [0.0150, 1.032], [0, 1.034]], N = 40;
+  const g = lathe(rows, N), high = new Set([1, 2, 5, 12, 13, 16, 17, 18, 27, 28]), low = new Set([4, 7, 11, 14, 20, 26]); g.userData.arris = Uint8Array.from({ length: g.attributes.position.count }, (_, i) => { const k = i % rows.length; return high.has(k) ? 165 : low.has(k) ? 60 : 36; });
+  return join([part(g, '#1b1c1e', { r: 0.42, m: 0.4, f: FIN.cast }), part(lathe([[0.215, -0.06], [0.212, 0.004], [0.200, 0.012], [0.14, 0.014]], 28), '#8d877b', { r: 0.94, f: FIN.concrete }),
+    [0, 1, 2, 3].map((k) => { const a = (k + 0.5) * Math.PI / 2; return part(cyl(0.0085, 0.0085, 0.010, 6), '#2a2b2d', { x: Math.cos(a) * 0.132, y: 0.034, z: Math.sin(a) * 0.132, r: 0.45, m: 0.5 }); })]);
+}

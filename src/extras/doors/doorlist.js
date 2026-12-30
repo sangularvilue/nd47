@@ -1,7 +1,7 @@
 import { baseOf } from '../../terrain.js';
 // The portals of doors.js that open as somebody comes near, one line each: building, place (plan metres, within 1.5 m), then what is out of the ordinary.
 //   level, out: height of the threshold and the way the door looks; the ground behind the wall is taken down under it before anything is laid (levelDoors below)
-//   shut: why the door stays shut     side: how far the vestibule reaches beyond the opening (0.35)     porch: piers of the hall's own stand close before it
+//   shut: why the door stays shut     side: how far the vestibule reaches beyond the opening (0.35), and deep: how far back it runs (2.8)     porch: piers of the hall's own stand close before it
 export const DOORS = [
   [3184210, -22.8, 146.4], // Lewis Hall, modern
   [16058808, 802.2, -451.5, { level: 2.081, out: [0.002, -1.000] }], // Irish Athletic Center, modernGrand
@@ -10,15 +10,15 @@ export const DOORS = [
   [16075454, 472.5, 66.1], // Knott Hall, modernGrand
   [16075454, 482.3, -1.1], // Knott Hall, modern
   [16108939, 384.9, -636.8, { shut: 'a wall runs 1.1 m behind it' }], // O'Neill Hall, gothic
-  [16109833, 375.3, -54.4, { shut: 'the furnished Library lies behind it' }], // Hesburgh Library, modern
-  [16109833, 376.8, -86.2, { shut: 'the furnished Library lies behind it' }], // Hesburgh Library, modern
-  [16109833, 416.2, -20.8, { shut: 'the furnished Library lies behind it' }], // Hesburgh Library, modern
-  [16109833, 421.6, -20.6, { shut: 'the furnished Library lies behind it' }], // Hesburgh Library, modern
-  [16109833, 465.2, -34.1, { shut: 'the furnished Library lies behind it' }], // Hesburgh Library, modern
-  [16109833, 467.3, -79.2, { shut: 'the furnished Library lies behind it' }], // Hesburgh Library, modern
-  [16109833, 467.6, -85.6, { shut: 'the furnished Library lies behind it' }], // Hesburgh Library, modern
-  [16131680, -13.8, 16.0, { shut: 'the great hall lies behind it' }], // Main Building, sash
-  [16131680, 66.2, 6.8, { shut: 'the great hall lies behind it' }], // Main Building, sash
+  [16109833, 375.3, -54.4, { shut: 'a stair of the Library lies behind it' }], // Hesburgh Library, modern
+  [16109833, 376.8, -86.2], // Hesburgh Library, modern
+  [16109833, 416.2, -20.8], // Hesburgh Library, modern
+  [16109833, 421.6, -20.6], // Hesburgh Library, modern
+  [16109833, 465.2, -34.1], // Hesburgh Library, modern
+  [16109833, 467.3, -79.2], // Hesburgh Library, modern
+  [16109833, 467.6, -85.6], // Hesburgh Library, modern
+  [16131680, -13.8, 16.0, { side: 0.2, level: 0.82, out: [-0.041, 0.999] }], // Main Building, sash
+  [16131680, 66.2, 6.8, { level: 1.09, out: [0.999, 0.041] }], // Main Building, sash
   [16135449, 128.3, -98.0, { shut: 'its corner is too close, and its wall is drawn elsewhere' }], // LaFortune Student Center, sash
   [16135456, 122.2, -185.1, { shut: 'its wall is drawn by godquad.js' }], // Crowley Hall of Music, sash
   [16148836, 309.2, -27.5, { level: 1.393, out: [-0.999, -0.049] }], // Geddes Hall, gothicGrand
@@ -57,7 +57,7 @@ export const DOORS = [
   [76158395, 353.8, -738.5, { level: 1.976, out: [-0.011, 1.000] }], // Legends of Notre Dame, modernGrand
   [76158404, -15.9, -714.3, { level: 1.475, out: [-0.999, -0.038] }], // Eck Visitors Center, gothic
   [76158404, -11.9, -702.5, { level: 1.480, out: [-0.999, -0.038] }], // Eck Visitors Center, gothic
-  [76158404, 8.4, -683.6, { shut: 'the wing is only 2.4 m deep there' }], // Eck Visitors Center, gothic
+  [76158404, 8.4, -683.6, { deep: 1.9, level: 1.483, out: [0.999, 0.038] }], // Eck Visitors Center, gothic
   [76235091, 132.9, -521.0], // McKenna Hall, modern
   [76235091, 137.9, -546.0], // McKenna Hall, modern
   [76235097, 157.3, -905.2], // DeBartolo Performing Arts Center, gothicGrand
@@ -73,7 +73,7 @@ export const DOORS = [
   [76245857, -16.0, -380.8], // Alumni Hall, gothic
   [76245857, -10.2, -347.8, { level: 0.491, out: [-0.036, 0.999] }], // Alumni Hall, gothic
   [147380432, 874.3, -1099.8], // Innovation Park, modern
-  [152169657, 117.3, -240.9, { shut: 'an inner corner of the walls stands 2 m behind it' }], // Hurley Hall, gothic
+  [152169657, 117.3, -240.9, { shut: 'it looks at the wall of Hayes-Healy 2.6 m away, and no walk goes there' }], // Hurley Hall, gothic
   [152169657, 171.3, -259.4], // Hurley Hall, gothicGrand
   [152170412, 239.3, 186.0], // North Dining Hall, modern
   [152170412, 241.0, 149.8], // North Dining Hall, modernGrand
@@ -104,7 +104,7 @@ export const DOORS = [
   [177182281, 1060.8, -352.0], // Eck Tennis Pavilion, modern
   [198929102, 727.1, -1054.6, { level: 2.345, out: [0.017, -1.000] }], // Compton Family Ice Arena, modern
   [198929102, 745.3, -987.4, { level: 2.414, out: [1.000, 0.017] }], // Compton Family Ice Arena, modern
-  [198929103, 802.3, -334.4, { shut: 'the wing is only 2.3 m deep there' }], // Guglielmino Athletics Complex, gothicGrand
+  [198929103, 802.3, -334.4, { deep: 1.9 }], // Guglielmino Athletics Complex, gothicGrand
   [198929103, 849.6, -273.4], // Guglielmino Athletics Complex, gothicGrand
   [198929106, 892.7, -282.1, { level: 2.000, out: [0.009, -1.000] }], // Loftus Sports Center, modern
   [198929106, 920.1, -281.8, { level: 2.000, out: [0.009, -1.000] }], // Loftus Sports Center, modern
@@ -124,7 +124,6 @@ export const DOORS = [
   [448525478, 665.5, -22.3], // McCourtney Hall West, gothicGrand
   [448525478, 680.0, -18.5], // McCourtney Hall West, gothicGrand
   [594304555, -505.3, -293.0, { level: -5.357, out: [-0.998, -0.056] }], // West Lake Hall, modern
-  [665964202, 392.7, -884.8], // Walsh Family Hall of Architecture, sash
   [1210825305, 667.5, 79.3], // McCourtney Hall East, gothic
   [1210825305, 677.1, 59.3], // McCourtney Hall East, gothic
   [1210825305, 689.1, -18.5], // McCourtney Hall East, gothicGrand
@@ -144,12 +143,13 @@ export const find = (id, x, y) => DOORS.find((q) => q[0] === id && Math.hypot(q[
 export const opens = (id, x, y) => { const q = find(id, x, y); return !!q && !q[3]?.shut; };
 // The survey has the ground go on under a hall, here and there higher than its threshold: lowered under the vestibule. Before the ground is drawn; not on phones, where these doors stay shut.
 export function levelDoors(TER, data) {
-  if (TER.t && data) for (const q of ownOpenings(data, baseOf)) { const P = (u, d) => [q.x + q.t[0] * u + q.nx * d, q.y + q.t[1] * u + q.ny * d]; TER.t.flatten([P(-q.half - 1.6, 0), P(q.half + 1.6, 0), P(q.half + 1.6, -4.6), P(-q.half - 1.6, -4.6)], q.base + q.up - 0.12); }
+  if (TER.t && data) for (const q of ownOpenings(data, baseOf)) { const P = (u, d) => [q.x + q.t[0] * u + q.nx * d, q.y + q.t[1] * u + q.ny * d]; TER.t.flatten([P(-q.half - 1.6, q.late ? 0.8 : 0), P(q.half + 1.6, q.late ? 0.8 : 0), P(q.half + 1.6, -4.6), P(-q.half - 1.6, -4.6)], q.base + q.up - 0.12); }
   if (TER.t) for (const [, x, y, o] of DOORS) if (o?.level != null) { const [nx, ny] = o.out, P = (u, d) => [x - ny * u + nx * d, y + nx * u + ny * d]; TER.t.flatten([P(-3.4, 0), P(3.4, 0), P(3.4, -5), P(-3.4, -5)], o.level - 0.08); }
 }
 // The doors that halls draw for themselves and that open (cut out of the finished drawing, cutout.js): building, place as in the list of doors, then in the wall's own metres from there
 //   the leaves from .. to along the wall, from .. to over the foot of the hall, their plane before (+) or behind the place; the lower edge lies above the sill and the ground outside
 //   n: number of leaves (2)     back: how deep behind the leaves the room begins (0.06), where the wall stands behind them     clear: a band drawn across the leaves by mistake goes, from this far before them
+//   plain: a front of world.js' own, drawn after all halls     late: drawn by extras/crossroads.js, which leaves the leaves out itself
 //   front: a landing of the hall's own ends at its wall, the floor before the leaves reaches out to it     recess: how far outlines across the way are cut before the leaves
 export const OWN = [
   [594247407, 535.19, 158.19, -0.8, 0.8, 0.72, 2.62, -0.4], [594247410, 526.54, 33.63, -0.95, 0.95, 0.4, 2.42, -0.52], // Dunne, Flaherty
@@ -180,6 +180,19 @@ export const OWN = [
   [43666502, 223.01, -665.23, -1.45, 0.45, 0.1, 2.4, 0], // Mendoza
   [76245829, -365.62, -331.09, -2.13, -0.53, 3.77, 6.24, -0.9], [76245829, -365.62, -331.09, 0.53, 2.13, 3.77, 6.24, -0.9], // Rockne Memorial
   [594304557, -270.87, -161.10, -0.47, 0.46, 0.93, 2.95, 0.16, { n: 1, back: 0.3 }], // Log Chapel
+  [152173969, 368.70, -353.66, -0.76, 0.76, 0.18, 2.42, 0.105, { plain: true }], // the plain glazed fronts of world.js: Decio,
+  [16058814, 924.66, -548.62, -0.76, 0.76, 0.22, 2.42, 0.105, { plain: true }], // the soccer stadium,
+  [198929102, 609.77, -1047.00, -0.76, 0.76, 0.18, 2.42, 0.105, { plain: true }], [76235099, 769.51, -530.73, -0.76, 0.76, 0.14, 2.42, 0.105, { plain: true }], [76235099, 769.60, -452.20, -0.76, 0.76, 0.14, 2.42, 0.105, { plain: true }], // Compton, Rolfs Aquatic Center
+  [595094160, 107.49, -744.52, -0.7, 0.82, 0.16, 2.48, 0], [595094160, 153.89, -721.90, -0.7, 0.82, 0.14, 2.48, 0], // Hesburgh Center
+  [986070416, 590.35, 235.27, -0.87, 0.87, 0.12, 2.08, 0], // Johnson Family
+  [1458122198, 866.70, -379.90, -1.16, 1.16, -0.08, 2.64, -1.05, { recess: 1.1, back: 0.34 }], // Shields Family
+  [76245789, -342.02, -369.87, -1.26, 1.26, 0.08, 2.4, 0, { recess: 0.95 }], // Grojean
+  [448525478, 597.07, -8.87, -1.7, 0.54, 0.07, 2.38, -0.01], // McCourtney Hall West: two of its three leaves
+  [16109829, 340.76, -204.39, -0.32, 1.16, 0.62, 3.1, 0], [16109829, 330.12, -204.95, -0.72, 0.76, 0.16, 2.56, 0], [16109829, 338.58, -179.61, -0.2, 1.28, 0.62, 3.1, 0], // Radiation Research
+  [76158404, 10.71, -711.40, 0.12, 1.14, 0.22, 2.36, -0.01], // Eck Visitors Center: one of its four pairs
+  [16108956, 303.15, -490.79, -0.95, 0.95, 0.18, 2.56, -1.4, { late: true, recess: 1.75 }], [16108956, 303.39, -528.89, -0.95, 0.95, 0.18, 2.56, -1.4, { late: true, recess: 1.4 }], [16108956, 313.58, -586.03, -0.95, 0.95, 0.18, 2.56, -1.4, { late: true, recess: 1.4 }], [16108956, 306.85, -440.92, -0.95, 0.95, 0.18, 2.56, -1.4, { late: true, recess: 1.4 }], [16108956, 312.66, -434.33, -0.95, 0.95, 0.18, 2.56, -1.4, { late: true, recess: 1.4 }], [16108956, 307.70, -579.81, -0.95, 0.95, 0.2, 2.56, -1.4, { late: true, recess: 1.4 }], // Duncan Student Center
+  [16075175, 561.81, -545.85, -0.85, 0.85, 0.18, 2.56, -1.5, { late: true, recess: 1.5 }], [16075175, 561.37, -469.05, -0.85, 0.85, 0.18, 2.56, -1.5, { late: true, recess: 1.5 }], // Corbett
+  [16108939, 422.17, -662.65, -0.95, 0.95, 0.18, 2.56, -1.7, { late: true, recess: 1.7 }], [16108939, 459.17, -662.20, -0.95, 0.95, 0.18, 2.56, -1.7, { late: true, recess: 1.7 }], // O'Neill, both ends of its south front
 ];
 // what src/signature/openings.js wants to know of them
 export function ownOpenings(data, baseOf) {

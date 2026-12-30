@@ -6,7 +6,7 @@ export const OPENINGS = [], DEEP = 2.8, SIDE = 0.35;
 // len: how long the wall is; the door of another hall that stands in the same line is none of its own
 export function doorHoles(p, d, n, o = 0, base = null, len = Infinity) {
   const l = []; for (const q of OPENINGS) { if (q.cut) continue; // cut out of the finished drawing (extras/doors/cutout.js)
-    const dx = q.x - p[0], dy = q.y - p[1]; if (dx * dx + dy * dy > 10000 || q.nx * n[0] + q.ny * n[1] < 0.95) continue; const behind = dx * n[0] + dy * n[1] - o, s = dx * d[0] + dy * d[1]; if (behind < -0.06 || behind > DEEP) continue;
+    const dx = q.x - p[0], dy = q.y - p[1]; if (dx * dx + dy * dy > 10000 || q.nx * n[0] + q.ny * n[1] < 0.95) continue; const behind = dx * n[0] + dy * n[1] - o, s = dx * d[0] + dy * d[1]; if (behind < -0.06 || behind > (q.deep ?? DEEP)) continue;
     const here = behind < 0.12, w = here ? q.half : q.half + (q.side ?? SIDE) + 0.1; if (s + w <= 0 || s - w >= len) continue; const h = here ? 0 : 0.26, up = q.up + (base == null || q.base == null ? 0 : q.base - base); l.push([s - w, up - (h ? 0.02 : 0), s + w, up + q.high + h]); }
   return l;
 }
