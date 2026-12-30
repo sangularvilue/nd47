@@ -10,7 +10,7 @@ import { crate, layBoxes, shift } from './massing.js';
 import { LINKS, links } from './westquad.js';
 import { drawPasquerilla, pasqSolids, preparePasquerilla } from './pasquerilla.js';
 import { stinson, stinsonTower, mccourtney, mccourtneyPorch, jordan, jordanGable, jordanHead, gabledDormer, wingEnd } from './eastfacades.js';
-import { newDorm, baumerFront, dunneEntrance, flahertyEntrance, johnsonBays, chapelFront, crossBand, NEW, BAYS, spread } from './newdorms.js';
+import { newDorm, baumerFloor, baumerFront, dunneEntrance, flahertyEntrance, johnsonBays, chapelFront, crossBand, NEW, BAYS, spread } from './newdorms.js';
 import { oakDoor, courtNet, STONE_FRAME, lantern, diaper, Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U, greatArch, oriel, pier, front } from './eastparts.js';
 
 const JORDAN = 16379762, STINSON = 76235096, SNITE = 198932580, CAVANAUGH = 152170415, HAGGAR = 235217115, LIAM = 16412015, KEENAN = 152170433, STANFORD = 152170427, COLUMBA = 206874642, GRACE = 152170414, ONEILL = 76245842, DPAC = 76235097, MCCOURTNEY = 448525478, MENDOZA = 43666502, SLATE = '70777d';
@@ -106,10 +106,11 @@ export function prepareHalls(data) {
     k.drop((p, q) => near(p[0], -214, 0.1) && near(q[0], -214, 0.1)); for (const m of k.b.m) { if (near(m[2], 8, 0.05)) { m[5] = 10.2; m[7] = 5.7; } if (near(m[2], 3.6, 0.05)) m[5] = 4.6; }
     for (const w of k.b.w) { const [a, c] = [back(k.b.ax)(w[0], w[1]), back(k.b.ax)(w[2], w[3])]; if (Math.min(a[0], c[0]) < -182.1 || Math.max(a[1], c[1]) > -648.6 || near(a[0], c[0], 0.1) && near(a[0], -182, 0.1)) continue; if (near(w[5], 9)) w[5] = 4.6; else { w[5] = 10.2; if (w[6]) { w[6] = 5.7; w[4] = 4.3; } } }
     k.wall(-182, -660.5, -182, -648.7, 13.5, 0, 10.1);
-    k.b.rf = []; newDorm(k.b); ownDoor(k, -189.65, -612.9, 0, 1, [[-189.65, -612.6], [-189.7, -609.8]]); });
+    k.b.rf = []; newDorm(k.b); ownDoor(k, -189.65, -612.9, 0, 1, [[-189.65, -612.6], [-189.7, -609.8]]); baumerFloor(k.b); });
   on(JOHNSON, (k) => { k.dropWing(([u, v], m) => near(u, 564.7) && m[5] > 8); k.drop((p, q, w) => near(w[5], 9) && Math.max(p[1], q[1]) < 204.6); open(JOHNSON, k); k.wing(564.7, 201.2, 7.2, 3, 5.2); k.wall(557.6, 198.2, 571.9, 198.2, 5.2); k.wall(571.9, 198.2, 571.9, 204.2, 5.2); k.wall(557.6, 204.2, 557.6, 198.2, 5.2); k.ridge(564.7, 200.3, 3.9, 3.9, 5.2, 4.8); k.b.rf = []; lower(k); newDorm(k.b); k.b.par = 0; k.door(599.9, 209.9, 4); data.roads?.push({ t: 'footway', f: 1, w: 3, br: 0, n: '', p: [turn(k.b.ax)(597.1, 198.5), turn(k.b.ax)(598.6, 204), turn(k.b.ax)(599.9, 209.2)] }); k.wall(560.5, 204.2, 571.9, 204.2, 7, 0, 5); k.wall(557.6, 204.2, 560.5, 204.2, 9, 0, 5); for (const v of [187.5, 190.7, 193.9, 203, 206]) k.dormer(v, 4.4, 1.7, 14.2, 0); });
   on(DUNCAN, (k) => { k.door(-368, -537, 5); });
   on(JENKINS, (k) => {
+    k.b.noUnit = (r) => r[0] > 157; // the aerial shows bare low roofs over the two east doors
     k.dropWing(([u, v]) => near(u, 90.7, 1) && near(v, -771.3, 1)); k.cut('u', 70.8, -827.9, -808.2); k.drop((p, q, w) => near(w[5], 16.2) && Math.min(p[1], q[1]) > -777.5); k.wing(91.1, -771.3, 20.3, 5.5, 13.6, 1, 4.9); k.wing(85.2, -774.2, 10.1, 2.7, 17.6, 0, 0, 0); k.wall(75.2, -776.9, 95.3, -776.9, 17.6); for (const m of k.b.m) if (m[6] === 2 && near(m[5], 14.6, 0.1)) m[6] = 1; k.wall(111.4, -776.8, 111.4, -765.9, 13.6, 4.9); k.wall(111.4, -765.9, 106.5, -765.9, 13.6); k.wall(95.3, -765.9, 75.2, -765.9, 13.6);
     // lidar: the tower is 12.8 m wide, not 8; the north cross roof runs through to its gable; between its two gables the south front stands 1.4 m back; a glass roof rises over the inner court
     k.drop((p, q, w) => near(w[5], 23.9, 0.1) || near(w[5], 13.8) && Math.min(p[1], q[1]) > -766.5 && Math.min(p[0], q[0]) > 95); k.dropWing((p, m) => near(m[5], 23.9, 0.1) || near(p[1], -764.9, 0.3) && p[0] > 95);

@@ -3,12 +3,13 @@
 import { campus, src, json } from './nodeworld.mjs';
 const V = process.argv.includes('-v'), C = await campus(), { data, SURF, world, tris } = C, { Solid, Ground, findPath } = await src('engine/solid.js'), { baseOf } = await src('terrain.js'), { KITS } = await src('extras/doors/kits.js'), D = await src('extras/doors.js');
 const { inPoly } = C.geo, { ownsDoor } = await src('buildings.js').then((m) => (m.ownsDoor ? m : src('extras/doors.js'))), { bedPlan } = await src('extras/planting.js'), { DRAWN } = await src('signature/drawndoors.js'), place = await src('extras/streetscape/place.js'), room = await src('extras/streetscape/solid.js');
+const { OPENINGS } = await src('signature/openings.js');
 const R = 0.35, SKIP = /Hesburgh Library|Basilica of the Sacred Heart|Corby Hall/;
 // known and left, each with its reason
 const LEFT = {
   595099291: [[-65.04, -276.76]], // Knights of Columbus: the right-hand one of a pair; the surveyed outline cuts across the drawn porch there, the left-hand one is free
   986070427: [[743.2, 459.25]], // East plant: no walk of the survey comes near it
-  16075176: [[607.6, -485.7]], // Joyce Center: a drawn pier stands before half of a plain door
+  76245825: [[-467, -348.8]], // Burke garage: its drive is there, but the edge of the campus, where a walker stops, runs along the fence before it
 };
 const ELSEWHERE = new Set([16108956, 16075175, 16108939, 16058814, 16109833, 1185999646]); // drawn by files that build no plain triangles here: the student centre's three blocks, the soccer stadium, the Library's wing
 let bad = 0; const ok = (n, v, note = '') => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (note ? '  ' + note : '')); };
@@ -58,11 +59,23 @@ for (const d of list) {
   const top = Math.max(-1e9, ...over(d.t, ...E).filter((h) => h > z - 0.5 && h < z + 1.3)); if (!d.kit && !d.b.gq && top > z + 0.13) why.push(`feet ${(top - z).toFixed(2)} m under the drawn floor`);
   if (!d.kit && !d.b.gq && z > SURF.h(...E) + 0.1 && top < z - 0.13) why.push('stands on air');
   const hit = d.b.gq || ELSEWHERE.has(d.id) || d.n === 'Notre Dame Stadium' ? [] : [0.7, 1.2, 1.7].map((h) => [-0.3, 0.3].map((s) => along(d, s, z + h))).flat(); // the baked halls are not among the builders
-  if (hit.length) { if (!d.kit && hit.filter((l) => l.some((o) => o > -1.9 && o < 0.3)).length < 3) why.push('no leaf drawn here'); const f = [0.7, 1.2, 1.7].every((h) => { const [a, b, c, e, g] = [-0.6, -0.3, 0, 0.3, 0.6].map((s) => along(d, s, z + h).some((o) => o > 0.36 && o < 2.4)); return c || (a && b) || (e && g); }); if (f) why.push('something drawn before the leaf, ' + Math.min(...hit.flat().filter((o) => o > 0.36)).toFixed(2) + ' m'); }
+  if (hit.length) { if (!d.kit && hit.filter((l) => l.some((o) => o > -1.9 && o < 0.3)).length < 3 && !OPENINGS.some((q) => q.id === d.id && q.parts?.every((p) => p.trim.count > 60) && Math.hypot(q.x - d.x, q.y - d.y) < 1)) why.push('no leaf drawn here'); /* a leaf that opens stands in builders of its own */ const f = [0.7, 1.2, 1.7].every((h) => { const [a, b, c, e, g] = [-0.6, -0.3, 0, 0.3, 0.6].map((s) => along(d, s, z + h).some((o) => o > 0.36 && o < 2.4)); return c || (a && b) || (e && g); }); if (f) why.push('something drawn before the leaf, ' + Math.min(...hit.flat().filter((o) => o > 0.36)).toFixed(2) + ' m'); }
 }
 const id = (d) => `${d.n.slice(0, 40)} (${d.x.toFixed(1)}, ${d.y.toFixed(1)})`, left = (d) => LEFT[d.id]?.some(([x, y]) => Math.hypot(x - d.x, y - d.y) < 1.5), wrong = list.filter((d) => d.why.length);
 for (const d of wrong) if (V || !left(d)) console.log(`     ${left(d) ? 'left' : '  '} ${d.kit ? 'portal' : d.plain ? 'plain ' : 'drawn '} ${id(d)} n ${d.nx.toFixed(2)},${d.ny.toFixed(2)}: ${d.why.join('; ')}`);
 ok('every door can be walked to', !wrong.some((d) => !left(d)), `${list.length - wrong.length} of ${list.length} doors, ${wrong.filter(left).length} known and left`);
+// ---- the doors that open: nothing of the hall is drawn in the doorway or in the vestibule, no ground comes up through its floor, and a visitor walks in as far as the inner door and out again over the real steps and walls
+{ const { DEEP, SIDE } = await src('signature/openings.js'), { createEngine } = await src('engine.js'), { Opening, CLEAR, vestibule, pocketGround } = await src('extras/doors/opening.js');
+  let col = null; const e = createEngine({ base: (x, y) => SURF.h(x, y), walls: () => col }); for (const g of D.porchGrounds(data)) e.addGround(g); for (const s of data.doorKits) if (s.n) e.addSteps(D.portalSteps(s));
+  const all = OPENINGS.map((q) => { const s = data.doorKits.find((k) => k.opens && k.id === q.id), z = s ? CLEAR[s.kit][2] : 0, b = by.get(q.id), floor = baseOf(b) + q.up, at = { ...q, floor }; e.addGround(pocketGround(at, q.half, z)); return { q, z, floor, n: b.n, d: e.registerDoor({ x: q.x + q.nx * z, y: q.y + q.ny * z, out: [q.nx, q.ny], width: q.half * 2, height: q.high, leaves: s?.kit === 'gothic' ? 1 : 2, swing: 'in', max: 90, hold: 1.4, pocket: DEEP + 0.05 }) }; });
+  col = { polys: e.cutWalls(solids) }; ok('doors that open: three halls', all.length === 3, all.map((a) => a.n).join(', '));
+  for (const { q, floor, n, d } of all) {
+    let drawn = 0, up = -9; const X = q.half + SIDE; tris((t) => { if (Math.abs(t[0] - q.x) > 90 || Math.abs(t[1] - q.y) > 90) return; const f = (i) => { const dx = t[i] - q.x, dy = t[i + 1] - q.y; return [dx * q.t[0] + dy * q.t[1], dx * q.nx + dy * q.ny, t[i + 2] - floor]; }; let l = [f(0), f(3), f(6)]; // clipped against the box of the vestibule
+      for (const [k, s, m] of [[0, 1, X - 0.03], [0, -1, X - 0.03], [1, 1, -0.07], [1, -1, DEEP - 0.05], [2, 1, q.high + 0.2], [2, -1, -0.02]]) { const r = []; l.forEach((a, i) => { const c = l[(i + 1) % l.length], u = s * a[k] - m, v = s * c[k] - m; if (u <= 0) r.push(a); if (u * v < 0) { const g = u / (u - v); r.push(a.map((w, j) => w + (c[j] - w) * g)); } }); l = r; if (l.length < 3) return; } drawn++; });
+    for (let o = 0.1; o < DEEP; o += 0.2) for (let s = -X; s <= X; s += 0.2) up = Math.max(up, SURF.h(q.x + q.t[0] * s - q.nx * o, q.y + q.t[1] * s - q.ny * o) - floor); ok(`${n}: nothing drawn in the vestibule, floor over the ground`, drawn === 0 && up < 0, `${drawn} pieces, ground ${up.toFixed(2)} m`);
+    const P = { x: 0, y: 0, h: 0, speed: 0, level: null }, off = () => (P.x - d.x) * q.nx + (P.y - d.y) * q.ny, side = () => (P.x - d.x) * q.t[0] + (P.y - d.y) * q.t[1], go = (sec, v) => { for (let t = 0; t < sec; t += 1 / 60) { const c = -side(); e.move(q.nx * v + q.t[0] * c, q.ny * v + q.t[1] * c); e.update(1 / 60, P, {}); } };
+    P.x = d.x + q.nx * 5; P.y = d.y + q.ny * 5; go(0.1, 0); go(8, -1.4); const a = off(), z = P.z - floor; go(5, 0); const shut = d.state; go(8, 1.4); const b = off(); ok(`${n}: in as far as the inner door, and out`, a < -DEEP + 0.55 && a > -DEEP && Math.abs(z) < 0.04 && shut === 'closed' && b > 3.5, `in to ${a.toFixed(2)} m, feet ${z.toFixed(2)} m over the floor, ${shut} behind, out to ${b.toFixed(1)} m`); }
+  const V = vestibule({ w: 0.98, high: 2.34 }); console.log(`     a vestibule has ${V.metal.tris + V.glass.tris} triangles`); void Opening; }
 const halls = data.buildings.filter((b) => b.n && !b.part && !SKIP.test(b.n)), can = (f) => halls.filter((b) => list.some((d) => d.id === b.id && !d.why.length && f(d))).length, late = (d) => DRAWN.some((q) => q[0] === d.id && Math.hypot(q[2] - d.x, q[3] - d.y) < 0.3);
 ok('the doors of src/signature/drawndoors.js are all in the list', DRAWN.every((q) => data.doors.some((d) => d[5] === q[0] && Math.hypot(d[0] - q[2], d[1] - q[3]) < 1.7)), `${DRAWN.length} doors`);
 console.log(`     named halls with a door that can be reached: ${can(() => true)} of ${halls.length}; without the drawn doors ${can((d) => !late(d))}`);

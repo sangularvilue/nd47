@@ -10,8 +10,9 @@ import { W, area, inPoly } from '../geo.js';
 import { look, box, porch, reworker } from './easthalls.js';
 import { layBoxes } from './massing.js';
 import { boxes } from './odds.js';
+import { PLANT, preparePlant, drawPlant } from './geoplant.js';
 
-const RYAN = 152173957, KNOTT = 16075454, SIEGFRIED = 16435558, INNOVATION = 147380432, JOYCE = 16075176, PAVILION = JOYCE + 2 ** 32, DOMES = [1186049720, 1186049721], LOBBY = [4294967313, 4294967314];
+const LEGENDS = 76158395, RYAN = 152173957, KNOTT = 16075454, SIEGFRIED = 16435558, INNOVATION = 147380432, JOYCE = 16075176, PAVILION = JOYCE + 2 ** 32, DOMES = [1186049720, 1186049721], LOBBY = [4294967313, 4294967314];
 const near = (a, b, e = 0.4) => Math.abs(a - b) < e, BRONZE = [0.082, 0.054, 0.032], OAK = [0.34, 0.17, 0.07], IRON = [0.03, 0.028, 0.026];
 // the front with the entrance of the twin halls, looking west on one and east on the other: line u, stretch v, middle of the entrance, middles of the oriel columns
 const TWIN = { [KNOTT]: { d: 'E', at: 489.4, v0: 36.07, v1: 52.86, door: 49.8, bays: [44.9, 41.8, 38.7], sign: 1 }, [SIEGFRIED]: { d: 'W', at: 348.2, v0: 12.42, v1: 37.97, door: 34.9, bays: [30, 26.9, 21, 17.9], sign: -1 } };
@@ -35,8 +36,9 @@ export function prepareMore(data) {
     // the lobbies on both sides stand out of the round and are lower than it (lidar 7.4 m, a strip of 3.5 m along the front; the small block south of the west one 4.9 m); the aerial has a pale green roof at both ends of each
     const cut = (r) => j.o.filter((p) => !r.some(([x, y]) => p[0] === x && p[1] === y)), TILE = 'cbb79d', GREEN = 'a3c4b8'; j.o = cut([[601.4, -543.5], [600.6, -543.5], [600.1, -543.9], [599.2, -547.3], [598.4, -552.1], [597.7, -556.4], [597.1, -559.7], [597.3, -560.7], [597.9, -561.2], [599, -570], [597, -578.6]]); j.o = cut([[720.7, -560.1], [721.5, -559.7], [721.7, -558.8], [719.9, -550.1], [719, -543.3], [718.4, -542.7], [717.7, -542.7]]);
     data.buildings.push(boxes({ ...j, par: 0.3 }, LOBBY[0], j.g - 223, -0.164, [[680.5, 684, -456, -438.1, 4.35, TILE], [684, 691.6, -451.6, -442.6, 8.2, TILE], [684, 691.6, -456, -451.6, 8.2, GREEN], [684, 691.6, -442.6, -438.1, 8.2, GREEN], [683.7, 692, -474, -464.7, 5.6, TILE]], { blankBrick: 1 }), boxes({ ...j, par: 0.3 }, LOBBY[1], j.g - 223, 0.204, [[589.5, 593.5, -694.4, -676.7, 4.3, TILE], [583, 589.5, -689.6, -681, 8.1, TILE], [583, 589.5, -694.4, -689.6, 8.1, GREEN], [583, 589.5, -681, -676.7, 8.1, GREEN]], { blankBrick: 1 }));
-    j.blankBrick = 1; j.par = 0.25; for (const id of BEDS) { const b = get(id); if (b) b.blankBrick = 1; } // plain brick all round, a thin pale coping
+    preparePlant(data, j); j.blankBrick = 1; j.par = 0.25; for (const id of BEDS) { const b = get(id); if (b) b.blankBrick = 1; } // plain brick all round, a thin pale coping
     if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === JOYCE && d[1] < -636)); // drawn with the front
+    for (const d of data.doors || []) if (d[5] === JOYCE && Math.hypot(d[0] - 607.65, d[1] + 485.74) < 0.1) { d[0] = 607.45; d[1] = -485.9; } // the middle of its piece of wall; the two fins beside it stand at the ends of that piece (roundParts)
     ROOF.ring = j.o; ROOF.beds = BEDS.map(get).filter(Boolean); data.buildings.push({ ...j, id: PAVILION, n: '', part: 1, h: 16, src: 'box', par: 0.25, ax: 0, o: [[621, -636], [699, -636], [699, -615], [621, -615]], hl: [], c: [660, -625.5], a: 1638, built: 1, err: 0, w, m });
   }
 }
@@ -86,7 +88,15 @@ const MORE = {
     for (const [G, s] of [[F, L - 0.55], [F, 0.55], [N, 0.55], [S, S.L - 0.55]]) for (const [o, a, b] of [[0.85, G === N ? 5.3 : -1.5, 7.2], [0.5, 7.2, 12.4]]) { G.box(gbs.plain, s - 0.5, s + 0.5, 0, o, a, b, tint, true); const q = (x, d, y) => G.P(x, d, y), i = o === 0.85 ? 0.45 : 0; T.quad(q(s - 0.56, o + 0.06, b), q(s + 0.56, o + 0.06, b), q(s + 0.56, i, b + 0.75), q(s - 0.56, i, b + 0.75), ...U, LIME); for (const e of [-0.56, 0.56]) T.tri(...(e < 0 ? [q(s + e, i, b), q(s + e, o + 0.06, b), q(s + e, i, b + 0.75)] : [q(s + e, o + 0.06, b), q(s + e, i, b), q(s + e, i, b + 0.75)]), ...U.slice(0, 3), LIME); }
     for (const [m, w, pk, at, e] of [[-634.9, 8.6, 15.45, -79.95, 10.05], [-661.22, 11.85, 16.65, -82.2, 9.9]]) { const G = look(P, 'E', at, m, w); gable(G, gbs, 0, w, -0.4, 0, -1.5, e, pk, [-2, 2].flatMap((s) => [1.1, 5.2].map((y) => win(w / 2 + s, 1.7, y, y + 2.2, { ny: [y + 1.4] }))), tint, { slit: [1.4, 1.9, 2] }); }
   },
-  [KNOTT]: twin, [SIEGFRIED]: twin,
+  [KNOTT]: twin, [SIEGFRIED]: twin, [PLANT]: drawPlant,
+  // Legends (legendsofnotredame.org): over the entrance a buff frieze stands out with a dark red cornice, a long blue board with a gold edge and four copper lamps on bent arms; the lettering is left out. Which wall it is and its width: the aerial's projecting roof
+  [LEGENDS](P, gbs) {
+    const T = gbs.trim, D = gbs.fine || gbs.detail || T, BUFF = [0.50, 0.345, 0.16], RED = [0.075, 0.018, 0.016], BLUE = [0.012, 0.022, 0.085], GOLD = [0.47, 0.33, 0.10], COPPER = [0.34, 0.15, 0.085], F = look(P, 'N', -742.2, 342.25, 12.9), o = 0.95, m = F.L / 2;
+    F.box(T, 0.6, F.L - 0.6, 0, o, 3.3, 4.72, BUFF); F.box(T, 0.45, F.L - 0.45, -0.3, o + 0.14, 4.72, 4.9, RED); F.box(T, 0.35, F.L - 0.35, -0.3, o + 0.26, 4.9, 5.12, RED); F.box(T, 0.55, F.L - 0.55, 0, o + 0.05, 3.22, 3.34, RED); F.box(T, 0.62, F.L - 0.62, 0, 0.05, 2.92, 3.22, BLUE);
+    F.box(T, m - 3.05, m + 3.05, o, o + 0.08, 3.5, 4.52, RED); F.box(T, m - 2.97, m + 2.97, o, o + 0.1, 3.58, 4.44, GOLD); F.box(T, m - 2.91, m + 2.91, o, o + 0.11, 3.64, 4.38, BLUE);
+    for (const s of [-2.3, -0.77, 0.77, 2.3]) { const x = m + s; F.box(D, x - 0.05, x + 0.05, o + 0.1, o + 0.16, 4.58, 4.7, COPPER); for (const [a, b, c, d] of [[o + 0.16, o + 0.3, 4.62, 4.65], [o + 0.27, o + 0.3, 4.62, 5.02], [o + 0.27, o + 0.68, 4.99, 5.02], [o + 0.65, o + 0.68, 4.88, 5.02]]) F.box(D, x - 0.015, x + 0.015, a, b, c, d, COPPER);
+      const q = (i, r, y) => { const t = i / 8 * 6.2832; return F.P(x + Math.cos(t) * r, o + 0.665 - Math.sin(t) * r, y); }; for (let i = 0; i < 8; i++) { D.quad(q(i, 0.17, 4.7), q(i + 1, 0.17, 4.7), q(i + 1, 0.05, 4.9), q(i, 0.05, 4.9), ...U, COPPER); D.quad(q(i + 1, 0.165, 4.7), q(i, 0.165, 4.7), q(i, 0.045, 4.89), q(i + 1, 0.045, 4.89), ...U, [0.5, 0.47, 0.4]); } }
+  },
   // the planted roof of the concourse: lawn, a pale edge, rings round the domes, the walks of the aerial picture (NAIP 2022); lidar: 9.9 m, the four corner beds 11.3 m
   [JOYCE](P, gbs) { // called with the pavilion: the round concourse and its beds are not fitted buildings
     const T = gbs.trim, y = 10.05, D = [[657.2, -451.7], [657.5, -562.3]], at = (q, h) => W(q, h), ring = ROOF.ring, s = area(ring) > 0 ? 1 : -1;
@@ -133,7 +143,7 @@ const MORE = {
 // the round of the Joyce Center below its planted roof: upright fins on the hollow of the west side, the loading doors in the hollow of the east side and under the bed at the south-east
 function roundParts(gbs, tint) {
   const T = gbs.trim, o = ROOF.ring, dark = [0.07, 0.065, 0.06];
-  for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; if (!(x > 583 && x < 611.5 && ((y > -537 && y < -526.5) || (y > -490.5 && y < -481)))) continue; const F = new Face(p, q), n = Math.max(1, Math.round(F.L / 1.5)); for (let k = 0; k < n; k++) { const s = (k + 0.5) * F.L / n; F.box(gbs.plain, s - 0.2, s + 0.2, 0, 0.45, -1.5, 9.6, tint, true, false); } }
+  for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; if (!(x > 583 && x < 611.5 && ((y > -537 && y < -526.5) || (y > -490.5 && y < -481)))) continue; const F = new Face(p, q), n = Math.max(1, Math.round(F.L / 1.5)); for (let k = 0; k < n; k++) { const s = Math.hypot(x - 607.45, y + 485.9) < 0.3 ? (k ? F.L - 0.2 : 0.2) : (k + 0.5) * F.L / n; F.box(gbs.plain, s - 0.2, s + 0.2, 0, 0.45, -1.5, 9.6, tint, true, false); } }
   { const F = new Face([712.6, -528.4], [715.6, -527.3]), G = new Face([715.6, -527.3], [730.5, -526.8]); void F; G.flat(T, 1.2, 7.4, -1.5, 5.2, 0.03, dark); G.box(T, 0.9, 1.2, 0, 0.3, -1.5, 5.5, LIME_D); G.box(T, 7.4, 7.7, 0, 0.3, -1.5, 5.5, LIME_D); G.box(T, 0.9, 7.7, 0, 0.35, 5.2, 5.6, LIME_D); }
   { const F = new Face([701.2, -614.3], [719.7, -592.2]); F.flat(T, 1, F.L - 1, -1.5, 3.3, 0.03, dark); F.box(T, 0.8, F.L - 0.8, 0, 0.3, 3.3, 3.6, LIME_D); for (let i = 0; i <= 6; i++) { const s = 1 + (F.L - 2) * i / 6; F.box(gbs.plain, s - 0.35, s + 0.35, 0, 0.28, -1.5, 3.3, tint, true, false); if (i < 6) for (let y = 0.5; y < 3.2; y += 0.55) F.box(gbs.fine || T, s + 0.4, s + (F.L - 2) / 6 - 0.4, 0.03, 0.07, y, y + 0.04, [0.16, 0.15, 0.14]); } }
 }

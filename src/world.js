@@ -207,7 +207,7 @@ export function buildWorld(data, T, scene, env) {
     const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder(), detail = new GeoBuilder(true);
     setTrees(data.trees); setHomes(data.buildings); const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), mixed: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
     settleCrossroads(data); // the student centre's three blocks are drawn in src/extras/crossroads.js
-    data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
+    data.doorKits = placeDoors(data, TER, !!T.lite); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
     for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !d.own && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
     const kindOf = (b) => {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
@@ -413,7 +413,7 @@ export function buildWorld(data, T, scene, env) {
     outdoorGround(scene, data, out, { stone: trimM, tiles: splitTiles, lite: T.lite, earth: S?.rock_boulder_dry && tintOf('rock_boulder_dry', 0xffffff) ? decal(addDetail(new THREE.MeshStandardMaterial(S.set('rock_boulder_dry', 0.5, { color: 0xffffff, vertexColors: true, roughness: 1, roughnessMap: null, normalScale: new THREE.Vector2(0.35, 0.35) })), 5.3, 0.6, tintOf('rock_boulder_dry', 0xffffff))) : null, mat: decal(S?.concrete_pavement ? addDetail(new THREE.MeshStandardMaterial(S.set('concrete_pavement', 1, { color: 0xffffff, vertexColors: true })), 4.3, 0.3, tintOf('concrete_pavement', 0xffffff)) : new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })) });
     scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70), ...nearOnly(detail, trimM, T.lite ? 96 : 64, T.lite ? 80 : 120, less)); // detail: thin parts of the signature halls
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
-    mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })), true, furnishPanes);
+    const paneM = plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })); mk(doorB.glass, paneM, true, furnishPanes); out.leafMats = { trim: trimM, glass: paneM }; // for the loose leaves of doors that open
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));
   }
 
