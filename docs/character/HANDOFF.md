@@ -1805,3 +1805,31 @@ Run `bash tools/character/reflection-proof.sh "$work/chamber"` after §98. I ran
 These wall times sum the logged Cycles frame loops on two Cloud CPU threads, excluding setup and resolve. Runs occurred at different times with variable load. Brightness uses the mean of four bright pixels in display space on a 0–255 scale. The dark patch can shift beneath a moving glint and cannot establish true gaze. An agent narrowly preferred the bottom row in three unlabeled poses. Paired reflections were steadier than the single glass pass but the original coat remains competitive at lower cost. Keep both chamber options experimental. Prioritize the upper lid, lower lid and cheek deformation together in a full face view. No change to the browser renderer, campus or sustained film.
 
 Python passed 50 with one skip. ZIP integrity and byte comparisons passed for the cast page, evidence and served copies. Packaged Playwright checks passed for the 384 × 576 replay, 768 × 768 still, player controls, ten cast links and narrow layout.
+
+## 100 · Smile around eyes (9ba1fc9)
+
+[Adjust Reed at 136](../../character.html?take=flow&actor=Reed&frame=136&warmth=100&attention=100&edit=eyeSmile) · [Compare in motion](cast.html#orbit) · [Paired frames](evidence/orbit.jpg) · [Age-cast audit](evidence/orbit.json)
+
+The Face slider eyeSmile scales an extra response around the eye on the film and studio meshes. It leaves the original cheek and mouth controls alone. It reads the left and right cheek raiser, cheek squint and smile curves separately. The upper cheek bunches under the lower lid, the tissue above the upper crease descends, and the outer corner compresses. Closure fades the additional displacement. The UV chart fixes these regions to the same skin across actors. No changes to contact landmarks, vocal timing, shader or light. Game and mobile keep the underlying performance. The new recipe field spans 0–100. Missing values resolve to zero. I started the two cast lists at each actor’s existing cheekDetail value. Both fields can then change independently. Moving the slider reuses the head and body rig.
+
+Use §96 dependencies, the checkout server on 4173 and the same HDR. Keep Blender separate from the browser audits on this CPU host. The following script uses fresh exports and requires a new path.
+
+```sh
+bash tools/character/orbit-proof.sh "$work/orbit"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+node tools/character/cast-page.cjs
+```
+
+This run used the individual commands. The enabled Reed cache came from the first wiring of the response to cheekDetail at 95 before it became a separate field. For the zero response control I substituted the first 25 head poses of the §95 cache, including frame zero for calibration, under the exact same new textures and camera. Both renders use coated eyes, the same 384 px lens framing, five samples and filament settings. Frames 121–144 play at 24 fps with the licensed Anders Lankford voice, followed by a silent replay at one-third speed. The estimated facial cues and added smile remain authored. The clip is a one-second diagnostic. The sustained movie remains §95.
+
+The real editor at 9ba1fc9 changed Reed, Imani and Soren in place and restored the original coordinates exactly with Undo. Reed’s download kept cheekDetail when eyeSmile went to zero. At 136 both editor states match the corresponding Cycles input vertex for vertex. At 123 the two Cycles images match byte for byte. The separate geometry audit uses ages.json (including child Reed, distinct from the adult in the movie). Across ten actors × two tiers × six frames, no previously oriented skin triangle reversed or collapsed relative to baseline, positions stayed finite and a forced bilateral blink removed the extra response exactly. This does not test self-intersections.
+
+At movie size the response is hard to spot. Reed’s cheeks and mouth still look posed together. The control is usable but this does not demonstrate natural acting. The saved WebGL portraits predate §101. Running the same script on the newer checkout uses strand lashes instead.
+
+## 101 · WebGL film lashes (b479787)
+
+[Compare the blink](cast.html#lashes) · [Guide agreement](evidence/lash-parity.json)
+
+Run `bash tools/character/lash-proof.sh "$work/orbit"` after §100 with the same server. Here I ran the component commands with the original enabled cache at /workspace/orbit100, the attention track and /workspace/lash101 as the screenshot directory. The generator writes assets/character/lash-guides.json from the film attachments. The browser loads it and lashes.mjs only on the film mesh. Bind once at time zero, keep segment lengths and move 336 tapered line strips with the head. Hiding the previous material keeps the export indices stable. Other tiers retain their existing geometry.
+
+The Python and JS paths agreed to within 7.46e-9 metres per coordinate over 50,400 points in 25 poses on Reed. This tests the paths, not shading. The matched WebGL views at 123, 128 and 136 show the broad dark bands disappearing on closure and reopening. Lower lashes are too regular, and a single pixel line has camera-dependent thickness. Cycles already used the guides. Its image is unchanged by this patch. No human viewer evaluation yet.
