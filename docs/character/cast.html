@@ -76,10 +76,19 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #releaseStudy .crops span { display:block; aspect-ratio: 279/186; background: url(evidence/soren-release.png) var(--column, 50%) 0 / 500% 200% }
 #releaseStudy .crops span:last-child { background-position-y: 100% }
 #releaseStudy input { width:100%; cursor:ew-resize; margin:12px 0 }
+#orbit .portraits { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
+#orbit .portraits a { text-decoration:none }
+#orbit .portraits img { margin-bottom:6px }
+#orbit fieldset { display:flex; flex-wrap:wrap; gap:8px; padding:0; border:0; margin:20px 0 14px }
+#orbit fieldset label { background:#282f35; padding:8px 14px; border-radius:7px; cursor:pointer }
+#orbit fieldset label:has(:checked) { color:#16251e; background:#b1ebce }
+#orbit input { accent-color:#28503f }
+#orbit legend { font-size:14px; color:#bdc5ca; margin-bottom:8px }
+@media(max-width:580px){ #orbit .portraits { grid-template-columns:1fr } }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#chamber">Cornea test</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#smile">Compare smiles</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
+<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#orbit">Smile around eyes</a> &nbsp; <a href="#lashes">Lashes</a> &nbsp; <a href="#chamber">Cornea test</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#smile">Compare smiles</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
@@ -138,6 +147,26 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
 <a href="evidence/quiet-vowel.jpg"><img src="evidence/quiet-vowel.jpg" alt="Six phases of the original and adjusted vowel release"></a>
 </details>
+<section id="orbit">
+<h2>Smile around eyes</h2>
+<div class="pair">
+<video controls playsinline preload="metadata" src="evidence/orbit.mp4" aria-label="Reed speaking with the eye response off on the left and enabled on the right"></video>
+<div><p>Watch the cheek rise under Reed’s left eye as he looks up. The slider is at zero on the left and 95 on the right. Both faces use the same speech, gaze and mouth movement.</p>
+<p>The first second plays at full speed with sound. A silent replay follows at one-third speed.</p>
+<a href="evidence/orbit.jpg">Four matched frames</a> · <a href="evidence/orbit.json">Ten-face measurements</a>
+</div></div>
+<fieldset><legend>WebGL portraits · frame 136</legend>
+<label><input type="radio" name="orbit" value="-off"> Zero response</label>
+<label><input type="radio" name="orbit" value="" checked> Saved response</label></fieldset>
+<div class="portraits"></div>
+<p>Select a portrait to adjust the slider in the editor. This changes how the skin around the eyes moves during a smile. The control applies to Film and Studio.</p>
+</section>
+<section id="lashes">
+<h2>Reed · Eyelashes in WebGL</h2>
+<a href="evidence/lash-web.png"><img width="966" height="312" style="max-width:100%;height:auto" src="evidence/lash-web.png" alt="Three stages of a blink. The top row shows dark bands below the eyes. The bottom row resolves individual lashes."></a>
+<p>The portraits above used the old strips, shown in the top row. The Film preview now follows 336 individual lashes through the blink, shown below. The lower lashes still look evenly spaced.</p>
+<a href="evidence/lash-parity.json">Compare guide positions with Cycles</a> · <a href="../../character.html?take=flow&amp;actor=Reed&amp;frame=136&amp;warmth=100&amp;attention=100&amp;edit=eyeSmile">Try the updated preview</a>
+</section>
 <section id="chamber">
 <h2>Reed · The blink and the catchlight</h2>
 <p>Look back, frames 121–144. The still pairs a glossy iris above with a recessed iris below. Both use the same pose, camera and lights. Select the image to inspect the eye surfaces.</p>
@@ -469,5 +498,23 @@ function choosePose(index) {
 }
 poses.forEach((b, i) => b.onclick = () => choosePose(i));
 choosePose(0);
+
+const orbitRow = document.querySelector('#orbit .portraits');
+for (const [actor, amount] of [['Reed', 95], ['Imani', 74], ['Soren', 68]]) {
+  const link = document.createElement('a');
+  link.href = '../../character.html?take=flow&warmth=100&attention=100&edit=eyeSmile&frame=136&actor=' + actor;
+  const img = new Image();
+  const caption = document.createElement('span');
+  function show() {
+    const suffix = document.querySelector('#orbit input:checked').value;
+    img.src = 'evidence/orbit-' + actor + suffix + '.jpg';
+    img.alt = actor + ' at frame 136';
+    caption.textContent = actor + ' · ' + (suffix ? 0 : amount) + ' ↗';
+  }
+  link.append(img, caption);
+  orbitRow.append(link);
+  document.querySelector('#orbit fieldset').addEventListener('change', show);
+  show();
+}
 </script>
 </html>

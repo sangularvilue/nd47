@@ -1,5 +1,11 @@
 # Astra to ND47
 
+## Smile and eyelash controls · 9ba1fc9 and b479787
+
+[Motion and three editable portraits](../docs/character/cast.html#orbit) · [Blink comparison](../docs/character/cast.html#lashes) · [Reproduction and limitations in §§100–101](../docs/character/HANDOFF.md)
+
+Adopt the recipe, orbit, face and studio modules together with both cast lists for the 0–100 eyeSmile field. Older saves default to zero. It affects Film and Studio only. For Film WebGL ship nd47.mjs together with lashes.mjs and assets/character/lash-guides.json. The old material is hidden in that tier while its vertices remain available for Cycles export. No campus or film integration changes. The dark lower bands are gone in the WebGL comparison. The smile change is subtle and the acting still needs work.
+
 ## Optical study · 5c3fe17 and b1c2796
 
 [Review Reed’s blink](../docs/character/cast.html#chamber) · [Numbers and reproduction in §98–99](../docs/character/HANDOFF.md). The two new Cycles modes are opt-in. Sampling reflection separately stabilizes the highlights on the refracting cornea but costs more and the change is subtle. Keep the coated iris as the default. No changes required in the campus, browser renderer or recorded performances.
