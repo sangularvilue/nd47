@@ -1,4 +1,4 @@
-// node tools/test_doors.mjs [-v] : every door of the campus can be walked to. From the nearest walk to a step before the leaf: no wall, post, tree, planted bed or piece of furniture in the way, no step
+// node tools/test_doors.mjs [-v why, -d what stands there, -l where to stand] : every door of the campus can be walked to. From the nearest walk to a step before the leaf: no wall, post, tree, planted bed or piece of furniture in the way, no step
 // too high; the end lies on the drawn ground, the leaf is drawn there and nothing is drawn before it. About fifteen seconds. Left out: the Library, the Basilica and Corby Hall, whose doors have walls of their own.
 import { campus, src, json } from './nodeworld.mjs';
 const V = process.argv.includes('-v'), C = await campus(), { data, SURF, world, tris } = C, { Solid, Ground, findPath } = await src('engine/solid.js'), { baseOf } = await src('terrain.js'), { KITS } = await src('extras/doors/kits.js'), D = await src('extras/doors.js');
@@ -72,5 +72,6 @@ if (process.argv.includes('-d')) for (const d of wrong) { // what stands there: 
   if (!d.kit) for (const s of [0, -1.2, 1.2]) console.log('      height drawn/walked, # solid; s ' + s + ': ' + prof(s));
   if (/before/.test(d.why)) for (const h of [0.7, 1.2, 1.7]) console.log('      drawn at height ' + h + ': ' + [-0.6, -0.3, 0, 0.3, 0.6].map((s) => along(d, s, d.z + h).filter((o) => o > -1.5 && o < 2.5).map((o) => o.toFixed(2)).sort().join(',')).join(' | '));
   console.log('  ? ' + id(d), 'free from', free.toFixed(1), '| z', d.z.toFixed(2), 'ground', SURF.h(...d.end).toFixed(2), 'base', baseOf(d.b).toFixed(2), 'drawn', over(d.t, ...d.end).map((h) => h.toFixed(2)).slice(0, 5).join(' '), '|', near.join(' ; ')); }
+if (process.argv.includes('-l')) for (const d of list) if (late(d) || d.id === 16075175) console.log('  @ ' + [d.n, ...d.end.map((v) => v.toFixed(1)), d.z.toFixed(2)].join('|')); // where a walk test may stand
 if (V) console.log('     without a door: ' + halls.filter((b) => !list.some((d) => d.id === b.id)).map((b) => b.n).join(', '));
 process.exit(bad ? 1 : 0);
