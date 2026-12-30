@@ -111,7 +111,7 @@ export class Ground {
   // straight flight: foot centre (x, y), climbing along dir, n steps of rise x run, then a landing
   addSteps({ x, y, dir, width, rise = 0.16, run = 0.34, n, landing = 1.2, z, level = null }) {
     const L = n * run + landing, cx = [x - dir[1] * width / 2, x + dir[1] * width / 2, x + dir[0] * L - dir[1] * width / 2, x + dir[0] * L + dir[1] * width / 2], cy = [y + dir[0] * width / 2, y - dir[0] * width / 2, y + dir[1] * L + dir[0] * width / 2, y + dir[1] * L - dir[0] * width / 2];
-    this.add({ level, x0: Math.min(...cx), x1: Math.max(...cx), y0: Math.min(...cy), y1: Math.max(...cy), h: (px, py) => { const u = (px - x) * dir[0] + (py - y) * dir[1], v = (px - x) * -dir[1] + (py - y) * dir[0]; if (u < 0 || u > L || Math.abs(v) > width / 2) return null; return z + rise * Math.min(n, Math.floor(u / run) + 1); } });
+    this.add({ level, climb: true, x0: Math.min(...cx), x1: Math.max(...cx), y0: Math.min(...cy), y1: Math.max(...cy), h: (px, py) => { const u = (px - x) * dir[0] + (py - y) * dir[1], v = (px - x) * -dir[1] + (py - y) * dir[0]; if (u < 0 || u > L || Math.abs(v) > width / 2) return null; return z + rise * Math.min(n, Math.floor(u / run) + 1); } });
   }
   // the surface a body whose feet are at z stands on; .wall is set when something too tall is in the way
   // climb: also the flights marked so, however high (passers-by, who keep no height of their own)

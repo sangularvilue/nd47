@@ -70,25 +70,25 @@ export function baumerFront(P, gbs, tint, look, b) {
 }
 // Dunne's way in (the picture): a canted oriel of two storeys with a parapet over a pointed door in a narrow stone porch, lanterns beside the arch
 export function dunneEntrance(P, gbs, look) {
-  const T = gbs.trim, N = gbs.fine || T, v = 140.5, F = look(P, 'E', 539.6, v, 5), m = F.L / 2, o = 0.5, bay = (w, f, d, k = 0) => [[539.4, v - w / 2], [539.6 + d, v - f / 2], [539.6 + d, v + f / 2], [539.4, v + w / 2]];
+  const T = gbs.trim, N = gbs.fine || T, v = 140.5, F = look(P, 'E', 539.6, v, 5), m = F.L / 2, o = 0.5, y = Math.max(0, TER.h(...F.xy(m, o + 0.6)) - (gbs.base || 0) + 0.02) /* the picture has the foot of the door level with the walk; the hall's own foot lies lower */, bay = (w, f, d, k = 0) => [[539.4, v - w / 2], [539.6 + d, v - f / 2], [539.6 + d, v + f / 2], [539.4, v + w / 2]];
   prism(P, gbs, bay(2.9, 1.55, 1.2), 4, 13.3, { stone: LIME, skip: [3], cap: 0.26, wins: (i, L) => [[5.2, 2.05], [9.1, 2.35]].map(([y, t]) => win(L / 2, i === 1 ? 1.05 : 0.55, y, y + t, { n: i === 1 ? 2 : 1, ny: [y + t * 0.68], ring: 0, frame: DARK, w: 0.06 })) });
   for (const [w, f, d, y0, y1] of [[2.6, 1.4, 1, 3.8, 4], [2.1, 1.1, 0.72, 3.62, 3.8]]) { const q = bay(w, f, d); prism(P, gbs, q, y0, y1, { stone: LIME_D, skip: [3], cap: 0, roof: false }); T.quad(...q.map(([x, y]) => WW(P(x, y), y0)), ...U, LIME_D); } T.quad(...bay(2.9, 1.55, 1.2).map(([x, y]) => WW(P(x, y), 4)), ...U, LIME_D);
   const G = look(P, 'E', 540.8, v, 1.55); for (const [y0, y1] of [[4.72, 5.0], [7.6, 8.75], [11.8, 12.9]]) G.box(T, 0.16, 1.39, 0, 0.035, y0, y1, LIME_D); nameOn(N, G, 'DUNNE HALL', 0.775, 4.3, 0.004, INK, { H: 0.13, W: 1.36 });
-  block(F, gbs, m - 1.4, m + 1.4, 0, o, -1.5, 3.62, [{ a: m - 0.8, b: m + 0.8, y0: -1.5, y1: 2.05, r: 1, pt: true }], { stone: LIME, cap: 0 }); portal(F, gbs, m, 1.6, o, { y0: 0, spring: 2.05, rise: 1, deep: 0.4, ring: 0.3, oak: OAK, board: true, head: 1.95 });
+  block(F, gbs, m - 1.4, m + 1.4, 0, o, -1.5, 3.62, [{ a: m - 0.8, b: m + 0.8, y0: -1.5, y1: Math.max(2.05, y + 1.97), r: 3.3 - Math.max(2.3, y + 1.97), pt: true }], { stone: LIME, cap: 0 }); portal(F, gbs, m, 1.6, o, { y0: y, spring: Math.max(2.05, y + 1.97), rise: 3.3 - Math.max(2.3, y + 1.97), deep: 0.4, ring: 0.3, oak: OAK, board: true, head: 1.95 });
   for (const e of [-1, 1]) cage(F, gbs, m + e * 1.66, 0.36, 2.75, { w: 0.12, h: 0.44, top: 3.35 });
   const D = look(P, 'E', 539.6, 124, 2); D.box(T, 0.2, 1.8, 0, 0.12, -1, 2.5, LIME); D.flat(T, 0.42, 1.58, 0, 2.2, 0.13, OAK); D.flat(gbs.glass || T, 0.8, 1.2, 1.35, 1.95, 0.14, [1, 1, 1]);
 }
 // Flaherty's way in from the court (the picture): a brick gable standing a little forward, a stone panel of four casements in it, a deep stone doorway between brick shoulders that step down
 export function flahertyEntrance(P, gbs, tint, look) {
-  const F = look(P, 'E', 523.3, 16.5, 6), T = gbs.trim, N = gbs.fine || T, m = 3, o = 0.5, q = 4; // the porch's depth, width and height: lidar 2017
+  const F = look(P, 'E', 523.3, 16.5, 6), T = gbs.trim, N = gbs.fine || T, m = 3, o = 0.5, q = 4, y = Math.max(0, TER.h(...F.xy(m, q + 0.6)) - (gbs.base || 0) + 0.02); // the porch's depth, width and height: lidar 2017
   gable(F, gbs, 0.2, 5.8, -0.4, o, -1.5, 10.7, 14, [], tint, { back: 4.6 }); crossBand(F, gbs, m, 2.8, 10.7, 3.3, o);
   stoneBay(F, gbs, m, 2.5, 5.1, 9.75, [[5.45, 6.1], [7.4, 9.35]], 2, o); for (const e of [-1, 1]) F.box(T, m + e * 0.52 - 0.4, m + e * 0.52 + 0.4, o + 0.16, o + 0.2, 6.38, 7.05, LIME_D);
-  const h = { a: m - 0.95, b: m + 0.95, y0: -1.5, y1: 2.25, r: 1.15, pt: true }; block(F, gbs, m - 2.75, m + 2.75, 0, q, -1.5, 5.05, [{ ...h, a: m - 1.55, b: m + 1.55, y1: 5.05, r: 0, pt: false }], { tint, cap: 0 });
-  F.box(T, m - 2.7, m + 2.7, 0, q, 4.95, 5.05, [0.3, 0.29, 0.27]); F.wall(T, m - 1.55, m + 1.55, -1.5, 5.05, [h], q + 0.03, LIME); portal(F, gbs, m, 1.9, q + 0.03, { y0: 0, spring: 2.25, rise: 1.15, deep: 0.5, ring: 0.36, oak: OAK, board: true, head: 2.05 });
+  const h = { a: m - 0.95, b: m + 0.95, y0: -1.5, y1: 2.25 + y, r: 1.15, pt: true }; block(F, gbs, m - 2.75, m + 2.75, 0, q, -1.5, 5.05, [{ ...h, a: m - 1.55, b: m + 1.55, y1: 5.05, r: 0, pt: false }], { tint, cap: 0 });
+  F.box(T, m - 2.7, m + 2.7, 0, q, 4.95, 5.05, [0.3, 0.29, 0.27]); F.wall(T, m - 1.55, m + 1.55, -1.5, 5.05, [h], q + 0.03, LIME); portal(F, gbs, m, 1.9, q + 0.03, { y0: y, spring: 2.25 + y, rise: 1.15, deep: 0.5, ring: 0.36, oak: OAK, board: true, head: 2.05 });
   for (const e of [-1, 1]) { const at = (x, w) => [m + e * x - w / 2, m + e * x + w / 2]; for (let i = 0; i < 7; i++) F.box(T, ...at(1.55 + (i % 2 ? 0.08 : 0.15), i % 2 ? 0.16 : 0.3), q - 0.02, q + 0.04, 0.62 + i * 0.63, 1.25 + i * 0.63, LIME);
     F.box(T, ...at(2.12, 1.36), 0.4, q + 0.08, 5.05, 5.2, LIME); F.box(gbs.plain, ...at(2.4, 0.7), q - 0.7, q, 5.2, 5.62, tint, true); F.box(T, ...at(2.4, 0.8), q - 0.75, q + 0.08, 5.62, 5.78, LIME); // shoulders of the parapet
     F.box(gbs.plain, ...at(2.78, 0.5), q - 0.9, q + 0.02, -1.5, 2.4, tint, true); F.box(T, ...at(2.8, 0.56), q - 0.95, q + 0.08, 2.4, 2.62, LIME); F.box(T, ...at(2.8, 0.42), q - 0.9, q + 0.02, 2.62, 2.84, LIME); F.box(T, ...at(2.16, 1.3), q, q + 0.07, 0.42, 0.62, LIME);
-    cage(F, gbs, m + e * 2.05, q + 0.24, 2.75, { w: 0.12, h: 0.5, top: 3.4 }); }
+    cage(F, gbs, m + e * 2.05, q + 0.24, 2.75 + y, { w: 0.12, h: 0.5, top: 3.4 + y }); }
   F.box(T, m - 1.5, m + 1.5, 0.4, q + 0.1, 5.05, 5.22, LIME); nameOn(N, F, 'FLAHERTY HALL', m, 4.52, q + 0.035, [0.45, 0.33, 0.12], { H: 0.2, W: 2.7 });
 }
 export function johnsonBays(P, gbs, tint, look) {

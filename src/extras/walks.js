@@ -50,7 +50,7 @@ export async function build(ctx) {
   const cutter = out.front && new Cutter(scene, out.front.clear, out.front.walks); cutter?.update(Infinity);
   if (!out.store) { const l = out.lines, laid = [l.mesh, out.floor].filter(Boolean); scene.add(...laid); stage?.finish(laid.map((m) => m.material)); return { stats: out.stats, flush: (cam) => l.update(cam), update(dt, cam) { cutter?.update(); l.update(cam); } }; } // phones keep the ground shader's walks and get the joints as lines
   const S = out.store, fade = new Float32Array(SLOTS), mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), far, fade);
-  SURF.add((x, y) => S.rest(x, y)); SURF.add(stepHeight); ctx.footing = (x, y) => { const h = SURF.h(x, y); return h > TER.h(x, y) ? h : null; }; // where a shoe rests on something laid
+  SURF.laid = SURF.add((x, y) => S.rest(x, y)); /* by name for tools/audit_people.js */ SURF.add(stepHeight); ctx.footing = (x, y) => { const h = SURF.h(x, y); return h > TER.h(x, y) ? h : null; }; // where a shoe rests on something laid
   const stream = new Stream(S, group, mat, fade, { far, near }), trim = near ? await dress(ctx, S, group) : null; const set = out.front && near ? new Furnish(ctx, group) : null; scene.add(group); stage?.finish([mat, ...(trim?.mats || [])]);
   // flush(): finish everything round this eye at once, for stills and for a cut behind a black screen
   return { stats: out.stats, group, stream, flush(cam) { cutter?.update(Infinity); set?.update(cam); stream.update(0, cam, true); trim?.update(cam, Infinity); }, update(dt, cam) { const all = stream.first; stream.update(dt, cam); trim?.update(cam, all ? Infinity : 0.8); cutter?.update(); set?.update(cam); stage?.update(); } };
