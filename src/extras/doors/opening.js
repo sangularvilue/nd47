@@ -13,7 +13,7 @@ export const CLEAR = { gothicGrand: [1.05, 2.66, 0.01], gothic: [0.62, 2.48, 0.0
 
 const E = (rough, glow = 0, metal = 0) => [metal, rough, glow, 0], WALL = [0.60, 0.52, 0.40], CEIL = [0.62, 0.56, 0.46], FLOOR = [0.21, 0.185, 0.15], SKIRT = [0.12, 0.085, 0.055], MAT = [0.035, 0.034, 0.033], RIB = [0.068, 0.065, 0.062];
 // The room behind an opening, in the frame of the entrance (x right seen from outside, y up from the threshold, z out). w: half the opening, top(x): its head, back: the wall it is cut into, from: how far the room begins behind z = 0
-export function vestibule({ w, high, top = () => high, z = -0.005, foot = 0, side = SIDE, wood = [0.13, 0.07, 0.035], metal = 0 }) {
+export function vestibule({ w, high, top = () => high, z = -0.005, foot = 0, side = SIDE, frame = null, reach = null, wood = [0.13, 0.07, 0.035], metal = 0 }) {
   const M = new Geo(), G = new Geo(), X = w + side, B = z - DEEP, H = high + 0.24, n = 10, K = 0.10;
   // light falls off from the lamp under the ceiling: brighter at the top and in the middle of the depth
   const lit = (x, y, d) => 0.05 + 0.30 / (1 + 0.55 * ((x * x) + (H - y) ** 2 + (d - (z + B) / 2) ** 2)), wall = (a, b, c, d, col = WALL, rough = 0.95) => M.quad(a, b, c, d, { c: col, e: [a, b, c, d].map((p) => E(rough, lit(...p))) });
@@ -24,6 +24,9 @@ export function vestibule({ w, high, top = () => high, z = -0.005, foot = 0, sid
   // the side towards the street, seen on the way out: plaster round the opening
   for (const s of [-1, 1]) { const a = s < 0 ? -X : w, b = s < 0 ? -w : X; wall([b, 0, z], [a, 0, z], [a, H, z], [b, H, z]); }
   for (let i = 0; i < n; i++) { const a = -w + 2 * w * i / n, b = a + 2 * w / n; wall([b, top(b), z], [a, top(a), z], [a, H, z], [b, H, z]); }
+  // a surround drawn for the street only: plaster up to its frame, reach metres out, and round a plain one ([half its width, its height, how far out]) a one-sided back that nobody outside sees
+  if (reach != null) { wall([-w, 0, reach], [w, 0, reach], [w, 0, z], [-w, 0, z], FLOOR, 0.55); wall([-w, high, z], [w, high, z], [w, high, reach], [-w, high, reach]); wall([-w, 0, reach], [-w, 0, z], [-w, high, z], [-w, high, reach]); wall([w, 0, z], [w, 0, reach], [w, high, reach], [w, high, z]); }
+  if (frame) { const [q, t, o] = frame; wall([w, high, o], [-w, high, o], [-w, t, o], [w, t, o]); for (const s of [-1, 1]) { const a = s < 0 ? -q : w, b = s < 0 ? -w : q; wall([b, 0, o], [a, 0, o], [a, t, o], [b, t, o]); } }
   // the mat, and the lamp: a shallow bowl of glass in a metal ring
   if (foot) wall([-X, 0, z], [X, 0, z], [X, foot, z], [-X, foot, z], FLOOR, 0.55);
   const y = foot + 0.012, m0 = z - 0.45, m1 = B + 0.75, mw = Math.min(w, 0.9); M.box(-mw, mw, foot, y, m1, m0, { c: MAT, e: E(0.95, 0.02) }, 0, 'b'); for (let q = m1 + 0.05; q < m0 - 0.03; q += 0.06) M.quad([-mw + 0.04, y + 0.002, q + 0.024], [mw - 0.04, y + 0.002, q + 0.024], [mw - 0.04, y + 0.002, q], [-mw + 0.04, y + 0.002, q], { c: RIB, e: E(0.8, 0.04) });
@@ -67,7 +70,7 @@ export class Opening {
     this.meshes = []; const root = this.root = new THREE.Group(); root.name = 'opening'; let O = null;
     if (this.make) { O = this.make(0, true); const far = this.make(2, true); for (const p of P4) if (O.frame[p].p.length) this.part(O.frame[p], p === 'glass' ? this.glass : this.mats[p], root, p === 'stone' || p === 'metal');
       this.loose = O.leaves.map((_, i) => { const g = new THREE.Group(); g.position.copy(this.hinges[i]).negate(); this.pivots[i].add(g); const L = backed(O, i, far); for (const p of ['wood', 'metal', 'glass']) if (L[p].p.length) { const q = this.part(L[p], p === 'glass' ? this.glass : this.mats[p], g, p === 'metal'); if (p === 'glass') this.panes.push(q); if (p === 'wood') this.boards.push(q); } return g; }); for (const p of this.pivots) root.add(p); }
-    const s0 = this.s, bronze = /^modern/.test(this.s.kit || ''), V = vestibule({ w: O ? O.half : this.hw, high: O ? O.high : this.own.high, top: O?.top, z: O ? -0.005 : -0.06, foot: this.s.foot, side: (s0.side ?? SIDE) / this.wide, wood: bronze ? [0.036, 0.029, 0.023] : this.own?.wood, metal: bronze ? 0.75 : 0 }); this.part(V.metal, this.mats.metal, root, false); this.part(V.glass, this.inner, root, false);
+    const s0 = this.s, bronze = /^modern/.test(this.s.kit || ''), V = vestibule({ w: O ? O.half : this.hw, high: O ? O.high : this.own.high, top: O?.top, z: O ? (bronze ? -0.056 : -0.005) : -0.06, reach: O && bronze ? 0.041 : null, frame: s0.kit === 'modern' ? [KITS.modern.hw - 0.03, KITS.modern.top - 0.1, 0.16] : null, foot: this.s.foot, side: (s0.side ?? SIDE) / this.wide, wood: bronze ? [0.036, 0.029, 0.023] : this.own?.wood, metal: bronze ? 0.75 : 0 }); this.part(V.metal, this.mats.metal, root, false); this.part(V.glass, this.inner, root, false);
     this.group.add(root); this.tris = this.meshes.reduce((n, q) => n + q.geometry.attributes.position.count / 3, 0);
   }
   drop() { for (const q of this.meshes) { q.geometry.dispose(); q.dispose(); } for (const g of this.loose || []) g.removeFromParent(); this.group.remove(this.root); this.root = this.loose = null; this.meshes = []; this.boards = []; if (!this.own) this.panes = []; this.shown = false; }
