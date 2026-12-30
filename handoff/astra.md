@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Optical study · 5c3fe17 and b1c2796
+
+[Review Reed’s blink](../docs/character/cast.html#chamber) · [Numbers and reproduction in §98–99](../docs/character/HANDOFF.md). The two new Cycles modes are opt-in. Sampling reflection separately stabilizes the highlights on the refracting cornea but costs more and the change is subtle. Keep the coated iris as the default. No changes required in the campus, browser renderer or recorded performances.
+
 ## Eye material and lashes · c0f0da9 and e88ad5e
 
 [Matched film crops](../docs/character/evidence/iris97.png) · [Three WebGL actors](../docs/character/evidence/iris97-web.jpg). Include src/character/{face,iris,sclera}.mjs together. Regenerate film caches to pick up the new eye UVs and maps. Cycles uses the updated eyelids.py. No schema or campus edits. The differences are small and the existing Look back movie predates them. See [§96–97](../docs/character/HANDOFF.md) for tests and limits.

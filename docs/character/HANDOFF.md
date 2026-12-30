@@ -1787,3 +1787,21 @@ The upper crop uses §97. The lower one uses the optional Cycles chamber flag wi
 Run `bash tools/character/chamber-proof.sh "$work/chamber"` with the §96 setup and a new work directory. For this run I used the individual commands, reusing §97 frame 136 and its cache for the 1920 sensor stills. Motion used §95’s 41-frame cache with §97 meshes and maps. I verified the recipe and matching frame matrices, face and garment buffers at 0, 123, 128 and 136 before rendering indices 1–24. Keep the large jobs serial. The stills use 24 samples. Motion uses eight and a 960 px sensor. Both use the same AgX look and guided resolve with 5% raw signal. The silent movie plays 121–144 at 24 fps, then repeats at one-third speed.
 
 On 20 well-exposed poses the median error between the dark patch and the projected original cap centre fell from 1.48 to 1.08 px. The change in the four brightest pixels near that centre rose at the 95th percentile from 13.5 to 62.56 display levels. It reached 84 in the chamber. The measures include lashes, moving lids and sampling noise. They do not establish perceived gaze. An agent preferred the refracted still. The motion has intermittently weak or sparkling highlights. Keep this mode experimental. Python passed 48 with one skip. No human screening or new sustained speech film.
+
+## 99 · Sampling the reflection separately (b1c2796)
+
+[Three readings of the same blink](cast.html#chamber) · [Silent movie](evidence/paired.mp4) · [Coated and two-pass measurements](evidence/paired.json) · [Earlier two-row movie](evidence/chamber.mp4)
+
+The top row uses the §97 coated iris. The middle uses §98 glass. The bottom samples reflection and transmission in separate renders. Both use the same 8 samples per pixel, camera and shutter, so this costs 16 camera samples in total. Fresnel weighting is applied once per lobe. The reflection pass uses black camera-facing surfaces elsewhere, while secondary rays can still see the scene. Eyelids and lashes occlude the glint. The resolve checks the reflected energy against the visible eye pass and adds the two linear images before AgX and denoising. It requires matching poses and camera sampling. The new mode disables adaptive sampling for paired renders to preserve coverage.
+
+Run `bash tools/character/reflection-proof.sh "$work/chamber"` after §98. I ran the two Blender commands on the same §98 motion cache and invoked reflection-review.sh directly with those PNG and EXR directories. Keep the reflection and transmission inputs separate. Frame 1 is source 121, frame 24 is 144. The reflection layer was black at 123 and 124. The two rows in the high resolution still remain §97 and §98.
+
+| 24 cropped frames | Peak brightness step, p95 / max | Dark centre error, median / p95 | Cloud render loop |
+|---|---|---|---|
+| Coated | 13.50 / 16.50 | 1.48 / 4.04 px | 169 s |
+| Glass | 62.56 / 84.00 | 1.08 / 2.00 px | 158 s |
+| Paired | 17.81 / 20.25 | 1.34 / 4.65 px | 90 + 206 s |
+
+These wall times sum the logged Cycles frame loops on two Cloud CPU threads, excluding setup and resolve. Runs occurred at different times with variable load. Brightness uses the mean of four bright pixels in display space on a 0–255 scale. The dark patch can shift beneath a moving glint and cannot establish true gaze. An agent narrowly preferred the bottom row in three unlabeled poses. Paired reflections were steadier than the single glass pass but the original coat remains competitive at lower cost. Keep both chamber options experimental. Prioritize the upper lid, lower lid and cheek deformation together in a full face view. No change to the browser renderer, campus or sustained film.
+
+Python passed 50 with one skip. ZIP integrity and byte comparisons passed for the cast page, evidence and served copies. Packaged Playwright checks passed for the 384 × 576 replay, 768 × 768 still, player controls, ten cast links and narrow layout.
