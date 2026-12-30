@@ -24,6 +24,7 @@ export function liftLeaves(q, builders, marks, glass) {
   const parts = q.parts = Array.from({ length: n }, () => ({ trim: new GeoBuilder(true), glass: new GeoBuilder() })), leaves = parts.map((_, i) => box(-q.half + w * i, -q.half + w * (i + 1), y0, y1, -BACK, FRONT));
   const foot = parts.map((_, i) => box(-q.half + w * i, -q.half + w * (i + 1), y0 - 0.06, y0, -BACK, 0.07)); // what is left of a leaf's upright faces under the threshold goes with it, or it lies there as a strip of wood when the door is open
   const drop = [box(-q.half, q.half, y0, y1, -DEEP - 0.1, -BACK), box(-X, X, y0 - 0.02, y1 + 0.26, -DEEP - 0.1, -back)]; if (q.clear) drop.push(box(-q.half, q.half, y0, y1, q.clear, 0.6));
+  const sheet = box(-q.half, q.half, y0, y1, -BACK, -T - 0.003); // a wall drawn close behind the leaves would show on their backs
   const band = box(-q.half, q.half, y0 + 0.02, y1 - 0.02, -BACK, 0.6); // top and underside of a band that ran across the leaves
   builders.forEach((g, b) => { const from = marks[b] / 3, end = g.count, keep = []; let hit = false;
     for (let t = from; t < end; t += 3) { const l = [], P = g.pos.a; let near = false;
@@ -31,7 +32,7 @@ export function liftLeaves(q, builders, marks, glass) {
       near = !(l.every((p) => p[0] < -X) || l.every((p) => p[0] > X) || l.every((p) => p[1] <= y0 - 0.06) || l.every((p) => p[1] >= y1 + 0.26) || l.every((p) => p[2] < -DEEP - 0.1) || l.every((p) => p[2] > 0.6)); if (!near) { keep.push(t); continue; }
       l.forEach((p, i) => { for (const [n, z] of SIZE) for (let k = 0; k < z; k++) p.push(g[n] && (t + i) * z + k < g[n].length ? g[n].a[(t + i) * z + k] : 0); });
       let rest = [l], cut = false; const go = (planes, to) => { rest = rest.flatMap((r) => { const c = part(r, planes); if (!c) return [r]; cut = true; if (to) put(to, c.in); return c.out; }); };
-      if (q.clear) go(drop[2]); const lies = Math.max(...l.map((p) => p[1])) - Math.min(...l.map((p) => p[1])) < 1e-3; if (q.clear && lies) go(band); if (!lies) foot.forEach((p, i) => go(p, g === glass ? parts[i].glass : g.edges ? parts[i].trim : null)); leaves.forEach((p, i) => go(p, g === glass ? parts[i].glass : g.edges ? parts[i].trim : null)); go(drop[0]); go(drop[1]); if (cut) { hit = true; keep.push(rest); } else keep.push(t); }
+      if (q.clear) go(drop[2]); const lies = Math.max(...l.map((p) => p[1])) - Math.min(...l.map((p) => p[1])) < 1e-3; if (q.clear && lies) go(band); if (!lies) foot.forEach((p, i) => go(p, g === glass ? parts[i].glass : g.edges ? parts[i].trim : null)); go(sheet); leaves.forEach((p, i) => go(p, g === glass ? parts[i].glass : g.edges ? parts[i].trim : null)); go(drop[0]); go(drop[1]); if (cut) { hit = true; keep.push(rest); } else keep.push(t); }
     if (!hit) return; const old = {}; for (const [n, z] of SIZE) if (g[n] && (n !== 'ed' || g.edges)) { g[n].pad(end * z); old[n] = g[n].a.slice(from * z, end * z); g[n].length = from * z; }
     for (const k of keep) if (typeof k === 'number') { for (const [n, z] of SIZE) if (old[n]) { g[n].room(z * 3); g[n].a.set(old[n].subarray((k - from) * z, (k - from + 3) * z), g[n].length); g[n].length += z * 3; } } else for (const r of k) put(g, r); });
   parts.forEach((p, i) => behind(q, p, -q.half + w * i, -q.half + w * (i + 1), y0, y1));
