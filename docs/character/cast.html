@@ -88,17 +88,18 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#orbit">Smile around eyes</a> &nbsp; <a href="#lashes">Lashes</a> &nbsp; <a href="#chamber">Cornea test</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#smile">Compare smiles</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
+<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#diction">Jaw and lip</a> &nbsp; <a href="#orbit">Smile around eyes</a> &nbsp; <a href="#lashes">Lashes</a> &nbsp; <a href="#chamber">Cornea test</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#smile">Compare smiles</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Six readings, one voice</h2>
-<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Switch between Smile and Look back at “Return” to compare the turn toward the listener.</p>
+<h2>Reed · Seven readings, one voice</h2>
+<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. At “Queen”, switch between Look back and Upper lip to compare the jaw opening and tooth reveal.</p>
 <div class="marks">
 <button data-reading="flow" aria-pressed="true">Flow</button>
 <button data-reading="warmth" aria-pressed="false">Smile</button>
 <button data-reading="attention" aria-pressed="false">Look back</button>
+<button data-reading="diction" aria-pressed="false">Upper lip</button>
 <button data-reading="story" aria-pressed="false">Story</button>
 <button data-reading="quiet" aria-pressed="false">Quieter</button>
 <button data-reading="mature" aria-pressed="false">Earlier</button>
@@ -147,6 +148,15 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
 <a href="evidence/quiet-vowel.jpg"><img src="evidence/quiet-vowel.jpg" alt="Six phases of the original and adjusted vowel release"></a>
 </details>
+<section id="diction">
+<h2>Queen Guinevere · Jaw and upper lip</h2>
+<div class="pair">
+<video controls playsinline preload="metadata" src="evidence/diction.mp4" aria-label="Reed before and after the jaw and upper lip change"></video>
+<div><p>Left shows the earlier delivery. On the right the jaw starts opening ahead of the upper lip on “Queen”. One second of speech plays first, then a silent replay at one-third speed.</p>
+<p>Both sides use the same eyes, head turn, voice and camera as the longer reading.</p>
+<a href="?reading=diction#reading">Watch the sustained reading</a> · <a href="evidence/diction.jpg">Three matched pairs</a> · <a href="evidence/diction.json">Ten actors’ lip measurements</a>
+</div></div>
+</section>
 <section id="orbit">
 <h2>Smile around eyes</h2>
 <div class="pair">
@@ -385,6 +395,7 @@ async function source(file) {
   return sources.get(file);
 }
 const readings = {
+  diction: ['evidence/diction-reading.mp4', 'Upper lip take', 'flow&warmth=100&attention=100&diction=100&eyeSmile=0'],
   attention: ['evidence/attention-reading.mp4', 'Look back take', 'flow&warmth=100&attention=100'],
   warmth: ['evidence/warmth-reading.mp4', 'Smile take', 'flow&warmth=100'],
   flow: [take.dataset.file, 'Flow take'],

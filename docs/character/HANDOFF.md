@@ -1835,3 +1835,26 @@ Run `bash tools/character/lash-proof.sh "$work/orbit"` after §100 with the same
 The Python and JS paths agreed to within 7.46e-9 metres per coordinate over 50,400 points in 25 poses on Reed. This tests the paths, not shading. The matched WebGL views at 123, 128 and 136 show the broad dark bands disappearing on closure and reopening. Lower lashes are too regular, and a single pixel line has camera-dependent thickness. Cycles already used the guides. Its image is unchanged by this patch. No human viewer evaluation yet.
 
 All 105 JavaScript tests passed. The packaged cast page passed Playwright playback, image decoding, response switching, cast links and narrow layout checks. ZIP integrity and byte comparisons against the served files passed for all changed runtime and review files.
+
+## 102 · A jaw lead on “Queen” (810d2d2)
+
+[Watch Reed](cast.html?reading=diction#reading) · [Compare one second and its silent slow replay](cast.html#diction) · [Edit the vowel](../../character.html?take=flow&warmth=100&attention=100&diction=100&eyeSmile=0&actor=Reed&frame=134) · [Ten adults](evidence/diction.json) · [Retake checks](evidence/diction-assembly.json)
+
+Use Upper lip under Story accents on the Flow reading. At zero the original track is recovered, including the original number of sparse jaw keys. At 100 the jaw starts to open ahead of the upper lip, with a smaller second lip movement and a slightly later release on the right. The mixer rebuilds this layer after Smile and word edits because Smile also drives the upper lip. Save tracks bakes the result into ordinary human.v1 channels. The optional eyeSmile=0 URL parameter matches the eye settings from §95. Actor recipes remain unchanged on disk. No changes to campus or automatic lip sync.
+
+A stronger test with nose movement bared the teeth and pinched the nose. I discarded it after still review, including a second agent's review. The next attempt edited only existing keys. The actual Flow jaw curve has 38 keys and ends before “Queen”, so there was no jaw motion added. The editor test caught this. The new layer appends twelve keys on the 48 Hz timebase with neutral endpoints. The tests now check sampled jaw angle control values and a downloaded key by time. Those values are normalized controls, not degrees.
+
+Use the §95 attention directory with original EXR passes and light/frames, the checkout server on 4173, the same HDR and §96 dependencies. Keep the renderer separate from tests on this 8 GiB host. The assembly checks the actor, transforms, hair motion, outfit coordinates, frame indices, changed face poses and Reed’s sampled central incisor patch. It recomputes temporal hair lighting within two frames of each replacement. On this host I ran the component commands with /workspace/diction102/film and /dev/shm/acting/show102 as separate scratch locations.
+
+```sh
+bash tools/character/diction-proof.sh "$work/attention" "$work/diction"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+READING_TAKE=flow node tools/character/story-ui.cjs
+node tools/character/cast-page.cjs
+```
+
+The audition cast audit compares 24 times per person. At frame 134 Reed’s vertical lip gap changes from 5.6465 to 8.6408 mm. At 135 the change in upper lip height relative to the incisor tips ranges from 1.36 to 1.39 mm across ten adults. The exposure number is a vertical landmark offset. It does not measure visible enamel in the camera image. The dialogue remains the licensed reading by Anders Lankford. The performance timings are estimated. All 106 JavaScript tests passed.
+
+The new reading replaces frames 131–138 and 140–142. Both movies run 186 frames over 7.75 seconds at 24 fps. The AAC payload hashes match. No sampled central incisor crossings on the 24 Reed poses. The live editor passed seek, slider edits, switching cast links, track download including the 134 jaw key, and reset. The packaged review passed all take switches, playback and phone layout. ZIP integrity passed and 11 updated files matched the served copies.
+
+The revised opening is clearer in the three matched poses. A separate agent reviewing those and the twelve decoded consecutive mouth crops slightly preferred the new sequence. The teeth still form an even strip and the upper lip and cheeks linger while the jaw moves. This does not establish convincing timing or live-action quality. Human evaluation remains open.

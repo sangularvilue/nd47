@@ -1,0 +1,5587 @@
+{
+  "takes": [
+    "attention.json",
+    "show.json"
+  ],
+  "fps": 24,
+  "sourceIds": {
+    "upperLip": 5533,
+    "incisors": [
+      18074,
+      18150
+    ],
+    "lowerLip": 5517
+  },
+  "actors": [
+    {
+      "name": "Reed",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              4.0428,
+              4.0822
+            ],
+            [
+              4.0428,
+              4.0822
+            ]
+          ],
+          "centralLipGapMm": [
+            3.3947,
+            3.3947
+          ],
+          "upperToothExposureMm": [
+            4.0822,
+            4.0822
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.7174,
+              3.7568
+            ],
+            [
+              3.7174,
+              3.7568
+            ]
+          ],
+          "centralLipGapMm": [
+            2.7515,
+            2.7515
+          ],
+          "upperToothExposureMm": [
+            3.7568,
+            3.7568
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.3725,
+              3.4119
+            ],
+            [
+              3.3725,
+              3.4119
+            ]
+          ],
+          "centralLipGapMm": [
+            2.0067,
+            2.0067
+          ],
+          "upperToothExposureMm": [
+            3.4119,
+            3.4119
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.0989,
+              3.1383
+            ],
+            [
+              3.0989,
+              3.1383
+            ]
+          ],
+          "centralLipGapMm": [
+            1.3113,
+            1.3113
+          ],
+          "upperToothExposureMm": [
+            3.1383,
+            3.1383
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.0248,
+              3.0642
+            ],
+            [
+              3.0248,
+              3.0642
+            ]
+          ],
+          "centralLipGapMm": [
+            1.2534,
+            1.2534
+          ],
+          "upperToothExposureMm": [
+            3.0642,
+            3.0642
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.0546,
+              3.094
+            ],
+            [
+              3.0546,
+              3.094
+            ]
+          ],
+          "centralLipGapMm": [
+            1.392,
+            1.392
+          ],
+          "upperToothExposureMm": [
+            3.094,
+            3.094
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.1238,
+              3.1632
+            ],
+            [
+              3.1238,
+              3.1632
+            ]
+          ],
+          "centralLipGapMm": [
+            2.2746,
+            2.2746
+          ],
+          "upperToothExposureMm": [
+            3.1632,
+            3.1632
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2784,
+              3.3178
+            ],
+            [
+              3.2784,
+              3.3178
+            ]
+          ],
+          "centralLipGapMm": [
+            2.9122,
+            2.9122
+          ],
+          "upperToothExposureMm": [
+            3.3178,
+            3.3178
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.5067,
+              3.546
+            ],
+            [
+              3.5067,
+              3.546
+            ]
+          ],
+          "centralLipGapMm": [
+            3.9892,
+            3.9892
+          ],
+          "upperToothExposureMm": [
+            3.546,
+            3.546
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.8707,
+              3.91
+            ],
+            [
+              3.8707,
+              3.91
+            ]
+          ],
+          "centralLipGapMm": [
+            5.1171,
+            5.1171
+          ],
+          "upperToothExposureMm": [
+            3.91,
+            3.91
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.3458,
+              4.3852
+            ],
+            [
+              4.4413,
+              4.4807
+            ]
+          ],
+          "centralLipGapMm": [
+            5.4546,
+            5.5431
+          ],
+          "upperToothExposureMm": [
+            4.3852,
+            4.4807
+          ],
+          "deltaExposureMm": 0.0955
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.7928,
+              4.8322
+            ],
+            [
+              5.097,
+              5.1364
+            ]
+          ],
+          "centralLipGapMm": [
+            6.0376,
+            7.0177
+          ],
+          "upperToothExposureMm": [
+            4.8322,
+            5.1364
+          ],
+          "deltaExposureMm": 0.3043
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.256,
+              5.2954
+            ],
+            [
+              5.895,
+              5.9344
+            ]
+          ],
+          "centralLipGapMm": [
+            5.9757,
+            8.3451
+          ],
+          "upperToothExposureMm": [
+            5.2954,
+            5.9344
+          ],
+          "deltaExposureMm": 0.639
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.5389,
+              5.5783
+            ],
+            [
+              6.6297,
+              6.669
+            ]
+          ],
+          "centralLipGapMm": [
+            5.6465,
+            8.6408
+          ],
+          "upperToothExposureMm": [
+            5.5783,
+            6.669
+          ],
+          "deltaExposureMm": 1.0907
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.5759,
+              5.6153
+            ],
+            [
+              6.9459,
+              6.9853
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2041,
+            7.759
+          ],
+          "upperToothExposureMm": [
+            5.6153,
+            6.9853
+          ],
+          "deltaExposureMm": 1.37
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.354,
+              5.3934
+            ],
+            [
+              6.6833,
+              6.7226
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3008,
+            6.7387
+          ],
+          "upperToothExposureMm": [
+            5.3934,
+            6.7226
+          ],
+          "deltaExposureMm": 1.3292
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.1281,
+              5.1675
+            ],
+            [
+              5.8957,
+              5.935
+            ]
+          ],
+          "centralLipGapMm": [
+            6.3323,
+            7.0434
+          ],
+          "upperToothExposureMm": [
+            5.1675,
+            5.935
+          ],
+          "deltaExposureMm": 0.7675
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.0985,
+              5.1379
+            ],
+            [
+              5.2998,
+              5.3392
+            ]
+          ],
+          "centralLipGapMm": [
+            6.7013,
+            6.8878
+          ],
+          "upperToothExposureMm": [
+            5.1379,
+            5.3392
+          ],
+          "deltaExposureMm": 0.2013
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.0861,
+              5.1255
+            ],
+            [
+              5.0861,
+              5.1255
+            ]
+          ],
+          "centralLipGapMm": [
+            7.1142,
+            7.1142
+          ],
+          "upperToothExposureMm": [
+            5.1255,
+            5.1255
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.0759,
+              5.1153
+            ],
+            [
+              5.1913,
+              5.2307
+            ]
+          ],
+          "centralLipGapMm": [
+            6.6383,
+            6.7453
+          ],
+          "upperToothExposureMm": [
+            5.1153,
+            5.2307
+          ],
+          "deltaExposureMm": 0.1154
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.9183,
+              4.9577
+            ],
+            [
+              5.2815,
+              5.3209
+            ]
+          ],
+          "centralLipGapMm": [
+            6.5261,
+            6.8624
+          ],
+          "upperToothExposureMm": [
+            4.9577,
+            5.3209
+          ],
+          "deltaExposureMm": 0.3631
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.6607,
+              4.7001
+            ],
+            [
+              5.0133,
+              5.0527
+            ]
+          ],
+          "centralLipGapMm": [
+            5.47,
+            5.7966
+          ],
+          "upperToothExposureMm": [
+            4.7001,
+            5.0527
+          ],
+          "deltaExposureMm": 0.3526
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2915,
+              4.3309
+            ],
+            [
+              4.2915,
+              4.3309
+            ]
+          ],
+          "centralLipGapMm": [
+            4.0736,
+            4.0736
+          ],
+          "upperToothExposureMm": [
+            4.3309,
+            4.3309
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.9328,
+              3.9722
+            ],
+            [
+              3.9328,
+              3.9722
+            ]
+          ],
+          "centralLipGapMm": [
+            4.2422,
+            4.2422
+          ],
+          "upperToothExposureMm": [
+            3.9722,
+            3.9722
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Ellis",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.7658,
+              3.738
+            ],
+            [
+              3.7658,
+              3.738
+            ]
+          ],
+          "centralLipGapMm": [
+            3.4874,
+            3.4874
+          ],
+          "upperToothExposureMm": [
+            3.7658,
+            3.7658
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.4404,
+              3.4126
+            ],
+            [
+              3.4404,
+              3.4126
+            ]
+          ],
+          "centralLipGapMm": [
+            2.8442,
+            2.8442
+          ],
+          "upperToothExposureMm": [
+            3.4404,
+            3.4404
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.0955,
+              3.0677
+            ],
+            [
+              3.0955,
+              3.0677
+            ]
+          ],
+          "centralLipGapMm": [
+            2.0994,
+            2.0994
+          ],
+          "upperToothExposureMm": [
+            3.0955,
+            3.0955
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.8219,
+              2.7941
+            ],
+            [
+              2.8219,
+              2.7941
+            ]
+          ],
+          "centralLipGapMm": [
+            1.404,
+            1.404
+          ],
+          "upperToothExposureMm": [
+            2.8219,
+            2.8219
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.7478,
+              2.72
+            ],
+            [
+              2.7478,
+              2.72
+            ]
+          ],
+          "centralLipGapMm": [
+            1.3461,
+            1.3461
+          ],
+          "upperToothExposureMm": [
+            2.7478,
+            2.7478
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.7776,
+              2.7498
+            ],
+            [
+              2.7776,
+              2.7498
+            ]
+          ],
+          "centralLipGapMm": [
+            1.4847,
+            1.4847
+          ],
+          "upperToothExposureMm": [
+            2.7776,
+            2.7776
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.8468,
+              2.8189
+            ],
+            [
+              2.8468,
+              2.8189
+            ]
+          ],
+          "centralLipGapMm": [
+            2.3673,
+            2.3673
+          ],
+          "upperToothExposureMm": [
+            2.8468,
+            2.8468
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.0014,
+              2.9736
+            ],
+            [
+              3.0014,
+              2.9736
+            ]
+          ],
+          "centralLipGapMm": [
+            3.0049,
+            3.0049
+          ],
+          "upperToothExposureMm": [
+            3.0014,
+            3.0014
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2297,
+              3.2018
+            ],
+            [
+              3.2297,
+              3.2018
+            ]
+          ],
+          "centralLipGapMm": [
+            4.0819,
+            4.0819
+          ],
+          "upperToothExposureMm": [
+            3.2297,
+            3.2297
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.5936,
+              3.5658
+            ],
+            [
+              3.5936,
+              3.5658
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2098,
+            5.2098
+          ],
+          "upperToothExposureMm": [
+            3.5936,
+            3.5936
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.0688,
+              4.041
+            ],
+            [
+              4.1643,
+              4.1365
+            ]
+          ],
+          "centralLipGapMm": [
+            5.5473,
+            5.6358
+          ],
+          "upperToothExposureMm": [
+            4.0688,
+            4.1643
+          ],
+          "deltaExposureMm": 0.0955
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.5158,
+              4.488
+            ],
+            [
+              4.82,
+              4.7922
+            ]
+          ],
+          "centralLipGapMm": [
+            6.1303,
+            7.1104
+          ],
+          "upperToothExposureMm": [
+            4.5158,
+            4.82
+          ],
+          "deltaExposureMm": 0.3043
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.979,
+              4.9511
+            ],
+            [
+              5.618,
+              5.5902
+            ]
+          ],
+          "centralLipGapMm": [
+            6.0684,
+            8.4377
+          ],
+          "upperToothExposureMm": [
+            4.979,
+            5.618
+          ],
+          "deltaExposureMm": 0.639
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2619,
+              5.2341
+            ],
+            [
+              6.3527,
+              6.3248
+            ]
+          ],
+          "centralLipGapMm": [
+            5.7392,
+            8.7335
+          ],
+          "upperToothExposureMm": [
+            5.2619,
+            6.3527
+          ],
+          "deltaExposureMm": 1.0907
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2989,
+              5.2711
+            ],
+            [
+              6.6689,
+              6.6411
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2968,
+            7.8517
+          ],
+          "upperToothExposureMm": [
+            5.2989,
+            6.6689
+          ],
+          "deltaExposureMm": 1.37
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.077,
+              5.0492
+            ],
+            [
+              6.4063,
+              6.3784
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3935,
+            6.8313
+          ],
+          "upperToothExposureMm": [
+            5.077,
+            6.4063
+          ],
+          "deltaExposureMm": 1.3292
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.8511,
+              4.8233
+            ],
+            [
+              5.6187,
+              5.5908
+            ]
+          ],
+          "centralLipGapMm": [
+            6.425,
+            7.136
+          ],
+          "upperToothExposureMm": [
+            4.8511,
+            5.6187
+          ],
+          "deltaExposureMm": 0.7675
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.8215,
+              4.7937
+            ],
+            [
+              5.0228,
+              4.995
+            ]
+          ],
+          "centralLipGapMm": [
+            6.794,
+            6.9805
+          ],
+          "upperToothExposureMm": [
+            4.8215,
+            5.0228
+          ],
+          "deltaExposureMm": 0.2013
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.8091,
+              4.7813
+            ],
+            [
+              4.8091,
+              4.7813
+            ]
+          ],
+          "centralLipGapMm": [
+            7.2069,
+            7.2069
+          ],
+          "upperToothExposureMm": [
+            4.8091,
+            4.8091
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.7989,
+              4.7711
+            ],
+            [
+              4.9143,
+              4.8865
+            ]
+          ],
+          "centralLipGapMm": [
+            6.731,
+            6.8379
+          ],
+          "upperToothExposureMm": [
+            4.7989,
+            4.9143
+          ],
+          "deltaExposureMm": 0.1154
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.6413,
+              4.6135
+            ],
+            [
+              5.0045,
+              4.9766
+            ]
+          ],
+          "centralLipGapMm": [
+            6.6187,
+            6.9551
+          ],
+          "upperToothExposureMm": [
+            4.6413,
+            5.0045
+          ],
+          "deltaExposureMm": 0.3631
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.3837,
+              4.3559
+            ],
+            [
+              4.7363,
+              4.7085
+            ]
+          ],
+          "centralLipGapMm": [
+            5.5627,
+            5.8893
+          ],
+          "upperToothExposureMm": [
+            4.3837,
+            4.7363
+          ],
+          "deltaExposureMm": 0.3526
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.0145,
+              3.9866
+            ],
+            [
+              4.0145,
+              3.9866
+            ]
+          ],
+          "centralLipGapMm": [
+            4.2845,
+            4.2845
+          ],
+          "upperToothExposureMm": [
+            4.0145,
+            4.0145
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.6558,
+              3.628
+            ],
+            [
+              3.6558,
+              3.628
+            ]
+          ],
+          "centralLipGapMm": [
+            3.9258,
+            3.9258
+          ],
+          "upperToothExposureMm": [
+            3.6558,
+            3.6558
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Lane",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.9902,
+              3.0062
+            ],
+            [
+              2.9902,
+              3.0062
+            ]
+          ],
+          "centralLipGapMm": [
+            3.3129,
+            3.3129
+          ],
+          "upperToothExposureMm": [
+            3.0062,
+            3.0062
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.6647,
+              2.6807
+            ],
+            [
+              2.6647,
+              2.6807
+            ]
+          ],
+          "centralLipGapMm": [
+            2.6697,
+            2.6697
+          ],
+          "upperToothExposureMm": [
+            2.6807,
+            2.6807
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.3199,
+              2.3359
+            ],
+            [
+              2.3199,
+              2.3359
+            ]
+          ],
+          "centralLipGapMm": [
+            1.9249,
+            1.9249
+          ],
+          "upperToothExposureMm": [
+            2.3359,
+            2.3359
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.0463,
+              2.0623
+            ],
+            [
+              2.0463,
+              2.0623
+            ]
+          ],
+          "centralLipGapMm": [
+            1.2296,
+            1.2296
+          ],
+          "upperToothExposureMm": [
+            2.0623,
+            2.0623
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.9722,
+              1.9882
+            ],
+            [
+              1.9722,
+              1.9882
+            ]
+          ],
+          "centralLipGapMm": [
+            1.1716,
+            1.1716
+          ],
+          "upperToothExposureMm": [
+            1.9882,
+            1.9882
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.0019,
+              2.0179
+            ],
+            [
+              2.0019,
+              2.0179
+            ]
+          ],
+          "centralLipGapMm": [
+            1.3102,
+            1.3102
+          ],
+          "upperToothExposureMm": [
+            2.0179,
+            2.0179
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.0711,
+              2.0871
+            ],
+            [
+              2.0711,
+              2.0871
+            ]
+          ],
+          "centralLipGapMm": [
+            2.1928,
+            2.1928
+          ],
+          "upperToothExposureMm": [
+            2.0871,
+            2.0871
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.2258,
+              2.2418
+            ],
+            [
+              2.2258,
+              2.2418
+            ]
+          ],
+          "centralLipGapMm": [
+            2.8304,
+            2.8304
+          ],
+          "upperToothExposureMm": [
+            2.2418,
+            2.2418
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.454,
+              2.47
+            ],
+            [
+              2.454,
+              2.47
+            ]
+          ],
+          "centralLipGapMm": [
+            3.9074,
+            3.9074
+          ],
+          "upperToothExposureMm": [
+            2.47,
+            2.47
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              2.818,
+              2.834
+            ],
+            [
+              2.818,
+              2.834
+            ]
+          ],
+          "centralLipGapMm": [
+            5.0353,
+            5.0353
+          ],
+          "upperToothExposureMm": [
+            2.834,
+            2.834
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.2932,
+              3.3092
+            ],
+            [
+              3.3887,
+              3.4047
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3729,
+            5.4614
+          ],
+          "upperToothExposureMm": [
+            3.3092,
+            3.4047
+          ],
+          "deltaExposureMm": 0.0955
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.7401,
+              3.7561
+            ],
+            [
+              4.0444,
+              4.0604
+            ]
+          ],
+          "centralLipGapMm": [
+            5.9558,
+            6.9359
+          ],
+          "upperToothExposureMm": [
+            3.7561,
+            4.0604
+          ],
+          "deltaExposureMm": 0.3043
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2033,
+              4.2193
+            ],
+            [
+              4.8424,
+              4.8584
+            ]
+          ],
+          "centralLipGapMm": [
+            5.8939,
+            8.2633
+          ],
+          "upperToothExposureMm": [
+            4.2193,
+            4.8584
+          ],
+          "deltaExposureMm": 0.639
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.4863,
+              4.5023
+            ],
+            [
+              5.577,
+              5.593
+            ]
+          ],
+          "centralLipGapMm": [
+            5.5647,
+            8.559
+          ],
+          "upperToothExposureMm": [
+            4.5023,
+            5.593
+          ],
+          "deltaExposureMm": 1.0907
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.5232,
+              4.5392
+            ],
+            [
+              5.8933,
+              5.9092
+            ]
+          ],
+          "centralLipGapMm": [
+            5.1224,
+            7.6772
+          ],
+          "upperToothExposureMm": [
+            4.5392,
+            5.9092
+          ],
+          "deltaExposureMm": 1.37
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.3014,
+              4.3174
+            ],
+            [
+              5.6306,
+              5.6466
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2191,
+            6.6569
+          ],
+          "upperToothExposureMm": [
+            4.3174,
+            5.6466
+          ],
+          "deltaExposureMm": 1.3292
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.0755,
+              4.0915
+            ],
+            [
+              4.843,
+              4.859
+            ]
+          ],
+          "centralLipGapMm": [
+            6.2506,
+            6.9616
+          ],
+          "upperToothExposureMm": [
+            4.0915,
+            4.859
+          ],
+          "deltaExposureMm": 0.7675
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.0458,
+              4.0618
+            ],
+            [
+              4.2472,
+              4.2632
+            ]
+          ],
+          "centralLipGapMm": [
+            6.6195,
+            6.806
+          ],
+          "upperToothExposureMm": [
+            4.0618,
+            4.2632
+          ],
+          "deltaExposureMm": 0.2013
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.0335,
+              4.0495
+            ],
+            [
+              4.0335,
+              4.0495
+            ]
+          ],
+          "centralLipGapMm": [
+            7.0324,
+            7.0324
+          ],
+          "upperToothExposureMm": [
+            4.0495,
+            4.0495
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.0232,
+              4.0392
+            ],
+            [
+              4.1387,
+              4.1547
+            ]
+          ],
+          "centralLipGapMm": [
+            6.5565,
+            6.6635
+          ],
+          "upperToothExposureMm": [
+            4.0392,
+            4.1547
+          ],
+          "deltaExposureMm": 0.1154
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.8657,
+              3.8817
+            ],
+            [
+              4.2288,
+              4.2448
+            ]
+          ],
+          "centralLipGapMm": [
+            6.4443,
+            6.7807
+          ],
+          "upperToothExposureMm": [
+            3.8817,
+            4.2448
+          ],
+          "deltaExposureMm": 0.3631
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.6081,
+              3.6241
+            ],
+            [
+              3.9607,
+              3.9767
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3882,
+            5.7148
+          ],
+          "upperToothExposureMm": [
+            3.6241,
+            3.9767
+          ],
+          "deltaExposureMm": 0.3526
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.2388,
+              3.2548
+            ],
+            [
+              3.2388,
+              3.2548
+            ]
+          ],
+          "centralLipGapMm": [
+            3.5248,
+            3.5248
+          ],
+          "upperToothExposureMm": [
+            3.2548,
+            3.2548
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.8802,
+              2.8962
+            ],
+            [
+              2.8802,
+              2.8962
+            ]
+          ],
+          "centralLipGapMm": [
+            3.1662,
+            3.1662
+          ],
+          "upperToothExposureMm": [
+            2.8962,
+            2.8962
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Amara",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2283,
+              3.2929
+            ],
+            [
+              3.2283,
+              3.2929
+            ]
+          ],
+          "centralLipGapMm": [
+            4.1337,
+            4.1337
+          ],
+          "upperToothExposureMm": [
+            3.2929,
+            3.2929
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.8985,
+              2.9631
+            ],
+            [
+              2.8985,
+              2.9631
+            ]
+          ],
+          "centralLipGapMm": [
+            3.482,
+            3.482
+          ],
+          "upperToothExposureMm": [
+            2.9631,
+            2.9631
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.5491,
+              2.6137
+            ],
+            [
+              2.5491,
+              2.6137
+            ]
+          ],
+          "centralLipGapMm": [
+            2.7274,
+            2.7274
+          ],
+          "upperToothExposureMm": [
+            2.6137,
+            2.6137
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.2719,
+              2.3365
+            ],
+            [
+              2.2719,
+              2.3365
+            ]
+          ],
+          "centralLipGapMm": [
+            2.0229,
+            2.0229
+          ],
+          "upperToothExposureMm": [
+            2.3365,
+            2.3365
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.1968,
+              2.2614
+            ],
+            [
+              2.1968,
+              2.2614
+            ]
+          ],
+          "centralLipGapMm": [
+            1.9641,
+            1.9641
+          ],
+          "upperToothExposureMm": [
+            2.2614,
+            2.2614
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.227,
+              2.2916
+            ],
+            [
+              2.227,
+              2.2916
+            ]
+          ],
+          "centralLipGapMm": [
+            2.1046,
+            2.1046
+          ],
+          "upperToothExposureMm": [
+            2.2916,
+            2.2916
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.2971,
+              2.3617
+            ],
+            [
+              2.2971,
+              2.3617
+            ]
+          ],
+          "centralLipGapMm": [
+            2.9988,
+            2.9988
+          ],
+          "upperToothExposureMm": [
+            2.3617,
+            2.3617
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.4538,
+              2.5184
+            ],
+            [
+              2.4538,
+              2.5184
+            ]
+          ],
+          "centralLipGapMm": [
+            3.6448,
+            3.6448
+          ],
+          "upperToothExposureMm": [
+            2.5184,
+            2.5184
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.685,
+              2.7496
+            ],
+            [
+              2.685,
+              2.7496
+            ]
+          ],
+          "centralLipGapMm": [
+            4.7361,
+            4.7361
+          ],
+          "upperToothExposureMm": [
+            2.7496,
+            2.7496
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.0538,
+              3.1184
+            ],
+            [
+              3.0538,
+              3.1184
+            ]
+          ],
+          "centralLipGapMm": [
+            5.8788,
+            5.8788
+          ],
+          "upperToothExposureMm": [
+            3.1184,
+            3.1184
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.5353,
+              3.5999
+            ],
+            [
+              3.632,
+              3.6966
+            ]
+          ],
+          "centralLipGapMm": [
+            6.2209,
+            6.3105
+          ],
+          "upperToothExposureMm": [
+            3.5999,
+            3.6966
+          ],
+          "deltaExposureMm": 0.0968
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.9881,
+              4.0527
+            ],
+            [
+              4.2964,
+              4.361
+            ]
+          ],
+          "centralLipGapMm": [
+            6.8115,
+            7.8046
+          ],
+          "upperToothExposureMm": [
+            4.0527,
+            4.361
+          ],
+          "deltaExposureMm": 0.3083
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.4574,
+              4.522
+            ],
+            [
+              5.1049,
+              5.1695
+            ]
+          ],
+          "centralLipGapMm": [
+            6.7488,
+            9.1494
+          ],
+          "upperToothExposureMm": [
+            4.522,
+            5.1695
+          ],
+          "deltaExposureMm": 0.6475
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.7441,
+              4.8087
+            ],
+            [
+              5.8492,
+              5.9138
+            ]
+          ],
+          "centralLipGapMm": [
+            6.4152,
+            9.4491
+          ],
+          "upperToothExposureMm": [
+            4.8087,
+            5.9138
+          ],
+          "deltaExposureMm": 1.1051
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.7816,
+              4.8462
+            ],
+            [
+              6.1697,
+              6.2343
+            ]
+          ],
+          "centralLipGapMm": [
+            5.967,
+            8.5556
+          ],
+          "upperToothExposureMm": [
+            4.8462,
+            6.2343
+          ],
+          "deltaExposureMm": 1.3881
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.5568,
+              4.6214
+            ],
+            [
+              5.9035,
+              5.9681
+            ]
+          ],
+          "centralLipGapMm": [
+            6.065,
+            7.5218
+          ],
+          "upperToothExposureMm": [
+            4.6214,
+            5.9681
+          ],
+          "deltaExposureMm": 1.3468
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.3279,
+              4.3925
+            ],
+            [
+              5.1055,
+              5.1701
+            ]
+          ],
+          "centralLipGapMm": [
+            7.1101,
+            7.8305
+          ],
+          "upperToothExposureMm": [
+            4.3925,
+            5.1701
+          ],
+          "deltaExposureMm": 0.7777
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2979,
+              4.3625
+            ],
+            [
+              4.5019,
+              4.5665
+            ]
+          ],
+          "centralLipGapMm": [
+            7.484,
+            7.6729
+          ],
+          "upperToothExposureMm": [
+            4.3625,
+            4.5665
+          ],
+          "deltaExposureMm": 0.204
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2853,
+              4.3499
+            ],
+            [
+              4.2853,
+              4.3499
+            ]
+          ],
+          "centralLipGapMm": [
+            7.9023,
+            7.9023
+          ],
+          "upperToothExposureMm": [
+            4.3499,
+            4.3499
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2749,
+              4.3395
+            ],
+            [
+              4.3919,
+              4.4565
+            ]
+          ],
+          "centralLipGapMm": [
+            7.4202,
+            7.5285
+          ],
+          "upperToothExposureMm": [
+            4.3395,
+            4.4565
+          ],
+          "deltaExposureMm": 0.117
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.1153,
+              4.1799
+            ],
+            [
+              4.4833,
+              4.5479
+            ]
+          ],
+          "centralLipGapMm": [
+            7.3064,
+            7.6473
+          ],
+          "upperToothExposureMm": [
+            4.1799,
+            4.5479
+          ],
+          "deltaExposureMm": 0.3679
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.8543,
+              3.9189
+            ],
+            [
+              4.2116,
+              4.2762
+            ]
+          ],
+          "centralLipGapMm": [
+            6.2364,
+            6.5673
+          ],
+          "upperToothExposureMm": [
+            3.9189,
+            4.2762
+          ],
+          "deltaExposureMm": 0.3573
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.4802,
+              3.5448
+            ],
+            [
+              3.4802,
+              3.5448
+            ]
+          ],
+          "centralLipGapMm": [
+            3.8183,
+            3.8183
+          ],
+          "upperToothExposureMm": [
+            3.5448,
+            3.5448
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.1168,
+              3.1814
+            ],
+            [
+              3.1168,
+              3.1814
+            ]
+          ],
+          "centralLipGapMm": [
+            3.455,
+            3.455
+          ],
+          "upperToothExposureMm": [
+            3.1814,
+            3.1814
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Mina",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              4.1899,
+              4.1959
+            ],
+            [
+              4.1899,
+              4.1959
+            ]
+          ],
+          "centralLipGapMm": [
+            3.5219,
+            3.5219
+          ],
+          "upperToothExposureMm": [
+            4.1959,
+            4.1959
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.8669,
+              3.873
+            ],
+            [
+              3.8669,
+              3.873
+            ]
+          ],
+          "centralLipGapMm": [
+            2.8836,
+            2.8836
+          ],
+          "upperToothExposureMm": [
+            3.873,
+            3.873
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.5247,
+              3.5308
+            ],
+            [
+              3.5247,
+              3.5308
+            ]
+          ],
+          "centralLipGapMm": [
+            2.1446,
+            2.1446
+          ],
+          "upperToothExposureMm": [
+            3.5308,
+            3.5308
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2532,
+              3.2593
+            ],
+            [
+              3.2532,
+              3.2593
+            ]
+          ],
+          "centralLipGapMm": [
+            1.4546,
+            1.4546
+          ],
+          "upperToothExposureMm": [
+            3.2593,
+            3.2593
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.1797,
+              3.1857
+            ],
+            [
+              3.1797,
+              3.1857
+            ]
+          ],
+          "centralLipGapMm": [
+            1.3971,
+            1.3971
+          ],
+          "upperToothExposureMm": [
+            3.1857,
+            3.1857
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2092,
+              3.2153
+            ],
+            [
+              3.2092,
+              3.2153
+            ]
+          ],
+          "centralLipGapMm": [
+            1.5346,
+            1.5346
+          ],
+          "upperToothExposureMm": [
+            3.2153,
+            3.2153
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2779,
+              3.2839
+            ],
+            [
+              3.2779,
+              3.2839
+            ]
+          ],
+          "centralLipGapMm": [
+            2.4104,
+            2.4104
+          ],
+          "upperToothExposureMm": [
+            3.2839,
+            3.2839
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.4313,
+              3.4374
+            ],
+            [
+              3.4313,
+              3.4374
+            ]
+          ],
+          "centralLipGapMm": [
+            3.0431,
+            3.0431
+          ],
+          "upperToothExposureMm": [
+            3.4374,
+            3.4374
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.6578,
+              3.6639
+            ],
+            [
+              3.6578,
+              3.6639
+            ]
+          ],
+          "centralLipGapMm": [
+            4.1118,
+            4.1118
+          ],
+          "upperToothExposureMm": [
+            3.6639,
+            3.6639
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.019,
+              4.0251
+            ],
+            [
+              4.019,
+              4.0251
+            ]
+          ],
+          "centralLipGapMm": [
+            5.231,
+            5.231
+          ],
+          "upperToothExposureMm": [
+            4.0251,
+            4.0251
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.4905,
+              4.4966
+            ],
+            [
+              4.5853,
+              4.5914
+            ]
+          ],
+          "centralLipGapMm": [
+            5.566,
+            5.6538
+          ],
+          "upperToothExposureMm": [
+            4.4966,
+            4.5914
+          ],
+          "deltaExposureMm": 0.0948
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.934,
+              4.9401
+            ],
+            [
+              5.2359,
+              5.242
+            ]
+          ],
+          "centralLipGapMm": [
+            6.1445,
+            7.117
+          ],
+          "upperToothExposureMm": [
+            4.9401,
+            5.242
+          ],
+          "deltaExposureMm": 0.3019
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.3936,
+              5.3997
+            ],
+            [
+              6.0278,
+              6.0338
+            ]
+          ],
+          "centralLipGapMm": [
+            6.083,
+            8.4341
+          ],
+          "upperToothExposureMm": [
+            5.3997,
+            6.0338
+          ],
+          "deltaExposureMm": 0.6341
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.6744,
+              5.6805
+            ],
+            [
+              6.7568,
+              6.7628
+            ]
+          ],
+          "centralLipGapMm": [
+            5.7563,
+            8.7276
+          ],
+          "upperToothExposureMm": [
+            5.6805,
+            6.7628
+          ],
+          "deltaExposureMm": 1.0823
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.7111,
+              5.7172
+            ],
+            [
+              7.0706,
+              7.0766
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3174,
+            7.8526
+          ],
+          "upperToothExposureMm": [
+            5.7172,
+            7.0766
+          ],
+          "deltaExposureMm": 1.3595
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.4909,
+              5.497
+            ],
+            [
+              6.8099,
+              6.816
+            ]
+          ],
+          "centralLipGapMm": [
+            5.4134,
+            6.8401
+          ],
+          "upperToothExposureMm": [
+            5.497,
+            6.816
+          ],
+          "deltaExposureMm": 1.319
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2668,
+              5.2729
+            ],
+            [
+              6.0284,
+              6.0345
+            ]
+          ],
+          "centralLipGapMm": [
+            6.4369,
+            7.1425
+          ],
+          "upperToothExposureMm": [
+            5.2729,
+            6.0345
+          ],
+          "deltaExposureMm": 0.7616
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2374,
+              5.2435
+            ],
+            [
+              5.4372,
+              5.4432
+            ]
+          ],
+          "centralLipGapMm": [
+            6.803,
+            6.9881
+          ],
+          "upperToothExposureMm": [
+            5.2435,
+            5.4432
+          ],
+          "deltaExposureMm": 0.1998
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2251,
+              5.2312
+            ],
+            [
+              5.2251,
+              5.2312
+            ]
+          ],
+          "centralLipGapMm": [
+            7.2127,
+            7.2127
+          ],
+          "upperToothExposureMm": [
+            5.2312,
+            5.2312
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2149,
+              5.221
+            ],
+            [
+              5.3295,
+              5.3356
+            ]
+          ],
+          "centralLipGapMm": [
+            6.7405,
+            6.8467
+          ],
+          "upperToothExposureMm": [
+            5.221,
+            5.3356
+          ],
+          "deltaExposureMm": 0.1146
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.0586,
+              5.0647
+            ],
+            [
+              5.419,
+              5.425
+            ]
+          ],
+          "centralLipGapMm": [
+            6.6291,
+            6.9629
+          ],
+          "upperToothExposureMm": [
+            5.0647,
+            5.425
+          ],
+          "deltaExposureMm": 0.3603
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.803,
+              4.8091
+            ],
+            [
+              5.1529,
+              5.1589
+            ]
+          ],
+          "centralLipGapMm": [
+            5.5812,
+            5.9053
+          ],
+          "upperToothExposureMm": [
+            4.8091,
+            5.1589
+          ],
+          "deltaExposureMm": 0.3499
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.4366,
+              4.4426
+            ],
+            [
+              4.4366,
+              4.4426
+            ]
+          ],
+          "centralLipGapMm": [
+            3.8308,
+            3.8308
+          ],
+          "upperToothExposureMm": [
+            4.4426,
+            4.4426
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              4.0807,
+              4.0868
+            ],
+            [
+              4.0807,
+              4.0868
+            ]
+          ],
+          "centralLipGapMm": [
+            4.3547,
+            4.3547
+          ],
+          "upperToothExposureMm": [
+            4.0868,
+            4.0868
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Soren",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              6.2604,
+              6.2658
+            ],
+            [
+              6.2604,
+              6.2658
+            ]
+          ],
+          "centralLipGapMm": [
+            4.3192,
+            4.3192
+          ],
+          "upperToothExposureMm": [
+            6.2658,
+            6.2658
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.9313,
+              5.9368
+            ],
+            [
+              5.9313,
+              5.9368
+            ]
+          ],
+          "centralLipGapMm": [
+            3.669,
+            3.669
+          ],
+          "upperToothExposureMm": [
+            5.9368,
+            5.9368
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.5827,
+              5.5881
+            ],
+            [
+              5.5827,
+              5.5881
+            ]
+          ],
+          "centralLipGapMm": [
+            2.916,
+            2.916
+          ],
+          "upperToothExposureMm": [
+            5.5881,
+            5.5881
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.3061,
+              5.3115
+            ],
+            [
+              5.3061,
+              5.3115
+            ]
+          ],
+          "centralLipGapMm": [
+            2.213,
+            2.213
+          ],
+          "upperToothExposureMm": [
+            5.3115,
+            5.3115
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.2312,
+              5.2366
+            ],
+            [
+              5.2312,
+              5.2366
+            ]
+          ],
+          "centralLipGapMm": [
+            2.1544,
+            2.1544
+          ],
+          "upperToothExposureMm": [
+            5.2366,
+            5.2366
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.2613,
+              5.2667
+            ],
+            [
+              5.2613,
+              5.2667
+            ]
+          ],
+          "centralLipGapMm": [
+            2.2945,
+            2.2945
+          ],
+          "upperToothExposureMm": [
+            5.2667,
+            5.2667
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.3312,
+              5.3366
+            ],
+            [
+              5.3312,
+              5.3366
+            ]
+          ],
+          "centralLipGapMm": [
+            3.1868,
+            3.1868
+          ],
+          "upperToothExposureMm": [
+            5.3366,
+            5.3366
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.4876,
+              5.493
+            ],
+            [
+              5.4876,
+              5.493
+            ]
+          ],
+          "centralLipGapMm": [
+            3.8314,
+            3.8314
+          ],
+          "upperToothExposureMm": [
+            5.493,
+            5.493
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              5.7183,
+              5.7237
+            ],
+            [
+              5.7183,
+              5.7237
+            ]
+          ],
+          "centralLipGapMm": [
+            4.9203,
+            4.9203
+          ],
+          "upperToothExposureMm": [
+            5.7237,
+            5.7237
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              6.0863,
+              6.0917
+            ],
+            [
+              6.0863,
+              6.0917
+            ]
+          ],
+          "centralLipGapMm": [
+            6.0605,
+            6.0605
+          ],
+          "upperToothExposureMm": [
+            6.0917,
+            6.0917
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              6.5667,
+              6.5722
+            ],
+            [
+              6.6633,
+              6.6687
+            ]
+          ],
+          "centralLipGapMm": [
+            6.4018,
+            6.4913
+          ],
+          "upperToothExposureMm": [
+            6.5722,
+            6.6687
+          ],
+          "deltaExposureMm": 0.0965
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.0186,
+              7.024
+            ],
+            [
+              7.3262,
+              7.3316
+            ]
+          ],
+          "centralLipGapMm": [
+            6.9912,
+            7.9821
+          ],
+          "upperToothExposureMm": [
+            7.024,
+            7.3316
+          ],
+          "deltaExposureMm": 0.3076
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.4869,
+              7.4923
+            ],
+            [
+              8.1329,
+              8.1384
+            ]
+          ],
+          "centralLipGapMm": [
+            6.9286,
+            9.324
+          ],
+          "upperToothExposureMm": [
+            7.4923,
+            8.1384
+          ],
+          "deltaExposureMm": 0.6461
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.7729,
+              7.7784
+            ],
+            [
+              8.8757,
+              8.8811
+            ]
+          ],
+          "centralLipGapMm": [
+            6.5958,
+            9.623
+          ],
+          "upperToothExposureMm": [
+            7.7784,
+            8.8811
+          ],
+          "deltaExposureMm": 1.1027
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.8103,
+              7.8157
+            ],
+            [
+              9.1954,
+              9.2008
+            ]
+          ],
+          "centralLipGapMm": [
+            6.1486,
+            8.7315
+          ],
+          "upperToothExposureMm": [
+            7.8157,
+            9.2008
+          ],
+          "deltaExposureMm": 1.3851
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.586,
+              7.5914
+            ],
+            [
+              8.9299,
+              8.9353
+            ]
+          ],
+          "centralLipGapMm": [
+            6.2464,
+            7.7
+          ],
+          "upperToothExposureMm": [
+            7.5914,
+            8.9353
+          ],
+          "deltaExposureMm": 1.3439
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.3576,
+              7.3631
+            ],
+            [
+              8.1336,
+              8.139
+            ]
+          ],
+          "centralLipGapMm": [
+            7.2892,
+            8.008
+          ],
+          "upperToothExposureMm": [
+            7.3631,
+            8.139
+          ],
+          "deltaExposureMm": 0.776
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.3277,
+              7.3331
+            ],
+            [
+              7.5312,
+              7.5366
+            ]
+          ],
+          "centralLipGapMm": [
+            7.6622,
+            7.8508
+          ],
+          "upperToothExposureMm": [
+            7.3331,
+            7.5366
+          ],
+          "deltaExposureMm": 0.2036
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.3151,
+              7.3206
+            ],
+            [
+              7.3151,
+              7.3206
+            ]
+          ],
+          "centralLipGapMm": [
+            8.0796,
+            8.0796
+          ],
+          "upperToothExposureMm": [
+            7.3206,
+            7.3206
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.3048,
+              7.3102
+            ],
+            [
+              7.4215,
+              7.4269
+            ]
+          ],
+          "centralLipGapMm": [
+            7.5985,
+            7.7067
+          ],
+          "upperToothExposureMm": [
+            7.3102,
+            7.4269
+          ],
+          "deltaExposureMm": 0.1167
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              7.1455,
+              7.151
+            ],
+            [
+              7.5126,
+              7.5181
+            ]
+          ],
+          "centralLipGapMm": [
+            7.485,
+            7.8251
+          ],
+          "upperToothExposureMm": [
+            7.151,
+            7.5181
+          ],
+          "deltaExposureMm": 0.3671
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              6.8851,
+              6.8905
+            ],
+            [
+              7.2416,
+              7.247
+            ]
+          ],
+          "centralLipGapMm": [
+            6.4173,
+            6.7476
+          ],
+          "upperToothExposureMm": [
+            6.8905,
+            7.247
+          ],
+          "deltaExposureMm": 0.3565
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              6.5118,
+              6.5172
+            ],
+            [
+              6.5118,
+              6.5172
+            ]
+          ],
+          "centralLipGapMm": [
+            6.7902,
+            6.7902
+          ],
+          "upperToothExposureMm": [
+            6.5172,
+            6.5172
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              6.1492,
+              6.1546
+            ],
+            [
+              6.1492,
+              6.1546
+            ]
+          ],
+          "centralLipGapMm": [
+            6.4276,
+            6.4276
+          ],
+          "upperToothExposureMm": [
+            6.1546,
+            6.1546
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Celia",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.9658,
+              4.0029
+            ],
+            [
+              3.9658,
+              4.0029
+            ]
+          ],
+          "centralLipGapMm": [
+            2.8179,
+            2.8179
+          ],
+          "upperToothExposureMm": [
+            4.0029,
+            4.0029
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.6418,
+              3.6788
+            ],
+            [
+              3.6418,
+              3.6788
+            ]
+          ],
+          "centralLipGapMm": [
+            2.1775,
+            2.1775
+          ],
+          "upperToothExposureMm": [
+            3.6788,
+            3.6788
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2985,
+              3.3355
+            ],
+            [
+              3.2985,
+              3.3355
+            ]
+          ],
+          "centralLipGapMm": [
+            1.436,
+            1.436
+          ],
+          "upperToothExposureMm": [
+            3.3355,
+            3.3355
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.026,
+              3.0631
+            ],
+            [
+              3.026,
+              3.0631
+            ]
+          ],
+          "centralLipGapMm": [
+            0.7437,
+            0.7437
+          ],
+          "upperToothExposureMm": [
+            3.0631,
+            3.0631
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.9523,
+              2.9893
+            ],
+            [
+              2.9523,
+              2.9893
+            ]
+          ],
+          "centralLipGapMm": [
+            0.686,
+            0.686
+          ],
+          "upperToothExposureMm": [
+            2.9893,
+            2.9893
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.9819,
+              3.019
+            ],
+            [
+              2.9819,
+              3.019
+            ]
+          ],
+          "centralLipGapMm": [
+            0.824,
+            0.824
+          ],
+          "upperToothExposureMm": [
+            3.019,
+            3.019
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.0508,
+              3.0878
+            ],
+            [
+              3.0508,
+              3.0878
+            ]
+          ],
+          "centralLipGapMm": [
+            1.7027,
+            1.7027
+          ],
+          "upperToothExposureMm": [
+            3.0878,
+            3.0878
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2048,
+              3.2418
+            ],
+            [
+              3.2048,
+              3.2418
+            ]
+          ],
+          "centralLipGapMm": [
+            2.3375,
+            2.3375
+          ],
+          "upperToothExposureMm": [
+            3.2418,
+            3.2418
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.432,
+              3.4691
+            ],
+            [
+              3.432,
+              3.4691
+            ]
+          ],
+          "centralLipGapMm": [
+            3.4098,
+            3.4098
+          ],
+          "upperToothExposureMm": [
+            3.4691,
+            3.4691
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.7944,
+              3.8314
+            ],
+            [
+              3.7944,
+              3.8314
+            ]
+          ],
+          "centralLipGapMm": [
+            4.5327,
+            4.5327
+          ],
+          "upperToothExposureMm": [
+            3.8314,
+            3.8314
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2675,
+              4.3045
+            ],
+            [
+              4.3626,
+              4.3996
+            ]
+          ],
+          "centralLipGapMm": [
+            4.8688,
+            4.9569
+          ],
+          "upperToothExposureMm": [
+            4.3045,
+            4.3996
+          ],
+          "deltaExposureMm": 0.0951
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.7125,
+              4.7495
+            ],
+            [
+              5.0154,
+              5.0524
+            ]
+          ],
+          "centralLipGapMm": [
+            5.4492,
+            6.425
+          ],
+          "upperToothExposureMm": [
+            4.7495,
+            5.0524
+          ],
+          "deltaExposureMm": 0.3029
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.1736,
+              5.2107
+            ],
+            [
+              5.8098,
+              5.8469
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3876,
+            7.7465
+          ],
+          "upperToothExposureMm": [
+            5.2107,
+            5.8469
+          ],
+          "deltaExposureMm": 0.6362
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.4553,
+              5.4924
+            ],
+            [
+              6.5412,
+              6.5783
+            ]
+          ],
+          "centralLipGapMm": [
+            5.0598,
+            8.0409
+          ],
+          "upperToothExposureMm": [
+            5.4924,
+            6.5783
+          ],
+          "deltaExposureMm": 1.0859
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.4921,
+              5.5292
+            ],
+            [
+              6.8561,
+              6.8932
+            ]
+          ],
+          "centralLipGapMm": [
+            4.6194,
+            7.163
+          ],
+          "upperToothExposureMm": [
+            5.5292,
+            6.8932
+          ],
+          "deltaExposureMm": 1.364
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2712,
+              5.3083
+            ],
+            [
+              6.5946,
+              6.6317
+            ]
+          ],
+          "centralLipGapMm": [
+            4.7157,
+            6.1472
+          ],
+          "upperToothExposureMm": [
+            5.3083,
+            6.6317
+          ],
+          "deltaExposureMm": 1.3234
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.0463,
+              5.0834
+            ],
+            [
+              5.8105,
+              5.8475
+            ]
+          ],
+          "centralLipGapMm": [
+            5.7426,
+            6.4505
+          ],
+          "upperToothExposureMm": [
+            5.0834,
+            5.8475
+          ],
+          "deltaExposureMm": 0.7641
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.0168,
+              5.0539
+            ],
+            [
+              5.2173,
+              5.2543
+            ]
+          ],
+          "centralLipGapMm": [
+            6.11,
+            6.2956
+          ],
+          "upperToothExposureMm": [
+            5.0539,
+            5.2543
+          ],
+          "deltaExposureMm": 0.2005
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.0045,
+              5.0416
+            ],
+            [
+              5.0045,
+              5.0416
+            ]
+          ],
+          "centralLipGapMm": [
+            6.521,
+            6.521
+          ],
+          "upperToothExposureMm": [
+            5.0416,
+            5.0416
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.9943,
+              5.0314
+            ],
+            [
+              5.1092,
+              5.1463
+            ]
+          ],
+          "centralLipGapMm": [
+            6.0473,
+            6.1537
+          ],
+          "upperToothExposureMm": [
+            5.0314,
+            5.1463
+          ],
+          "deltaExposureMm": 0.1149
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.8375,
+              4.8745
+            ],
+            [
+              5.199,
+              5.2361
+            ]
+          ],
+          "centralLipGapMm": [
+            5.9355,
+            6.2704
+          ],
+          "upperToothExposureMm": [
+            4.8745,
+            5.2361
+          ],
+          "deltaExposureMm": 0.3615
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.581,
+              4.618
+            ],
+            [
+              4.932,
+              4.9691
+            ]
+          ],
+          "centralLipGapMm": [
+            4.8841,
+            5.2093
+          ],
+          "upperToothExposureMm": [
+            4.618,
+            4.9691
+          ],
+          "deltaExposureMm": 0.351
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2133,
+              4.2504
+            ],
+            [
+              4.2133,
+              4.2504
+            ]
+          ],
+          "centralLipGapMm": [
+            4.5055,
+            4.5055
+          ],
+          "upperToothExposureMm": [
+            4.2504,
+            4.2504
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.8563,
+              3.8933
+            ],
+            [
+              3.8563,
+              3.8933
+            ]
+          ],
+          "centralLipGapMm": [
+            4.1622,
+            4.1622
+          ],
+          "upperToothExposureMm": [
+            3.8933,
+            3.8933
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Niko",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.6243,
+              3.5802
+            ],
+            [
+              3.6243,
+              3.5802
+            ]
+          ],
+          "centralLipGapMm": [
+            3.151,
+            3.151
+          ],
+          "upperToothExposureMm": [
+            3.6243,
+            3.6243
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2999,
+              3.2558
+            ],
+            [
+              3.2999,
+              3.2558
+            ]
+          ],
+          "centralLipGapMm": [
+            2.51,
+            2.51
+          ],
+          "upperToothExposureMm": [
+            3.2999,
+            3.2999
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.9562,
+              2.9121
+            ],
+            [
+              2.9562,
+              2.9121
+            ]
+          ],
+          "centralLipGapMm": [
+            1.7677,
+            1.7677
+          ],
+          "upperToothExposureMm": [
+            2.9562,
+            2.9562
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.6835,
+              2.6394
+            ],
+            [
+              2.6835,
+              2.6394
+            ]
+          ],
+          "centralLipGapMm": [
+            1.0746,
+            1.0746
+          ],
+          "upperToothExposureMm": [
+            2.6835,
+            2.6835
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.6096,
+              2.5655
+            ],
+            [
+              2.6096,
+              2.5655
+            ]
+          ],
+          "centralLipGapMm": [
+            1.0168,
+            1.0168
+          ],
+          "upperToothExposureMm": [
+            2.6096,
+            2.6096
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.6393,
+              2.5952
+            ],
+            [
+              2.6393,
+              2.5952
+            ]
+          ],
+          "centralLipGapMm": [
+            1.1549,
+            1.1549
+          ],
+          "upperToothExposureMm": [
+            2.6393,
+            2.6393
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.7082,
+              2.6642
+            ],
+            [
+              2.7082,
+              2.6642
+            ]
+          ],
+          "centralLipGapMm": [
+            2.0346,
+            2.0346
+          ],
+          "upperToothExposureMm": [
+            2.7082,
+            2.7082
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              2.8624,
+              2.8183
+            ],
+            [
+              2.8624,
+              2.8183
+            ]
+          ],
+          "centralLipGapMm": [
+            2.6701,
+            2.6701
+          ],
+          "upperToothExposureMm": [
+            2.8624,
+            2.8624
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.0899,
+              3.0458
+            ],
+            [
+              3.0899,
+              3.0458
+            ]
+          ],
+          "centralLipGapMm": [
+            3.7436,
+            3.7436
+          ],
+          "upperToothExposureMm": [
+            3.0899,
+            3.0899
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.4527,
+              3.4086
+            ],
+            [
+              3.4527,
+              3.4086
+            ]
+          ],
+          "centralLipGapMm": [
+            4.8677,
+            4.8677
+          ],
+          "upperToothExposureMm": [
+            3.4527,
+            3.4527
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.9263,
+              3.8822
+            ],
+            [
+              4.0215,
+              3.9774
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2042,
+            5.2924
+          ],
+          "upperToothExposureMm": [
+            3.9263,
+            4.0215
+          ],
+          "deltaExposureMm": 0.0952
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.3717,
+              4.3277
+            ],
+            [
+              4.675,
+              4.6309
+            ]
+          ],
+          "centralLipGapMm": [
+            5.7853,
+            6.7621
+          ],
+          "upperToothExposureMm": [
+            4.3717,
+            4.675
+          ],
+          "deltaExposureMm": 0.3032
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.8334,
+              4.7893
+            ],
+            [
+              5.4703,
+              5.4263
+            ]
+          ],
+          "centralLipGapMm": [
+            5.7235,
+            8.0851
+          ],
+          "upperToothExposureMm": [
+            4.8334,
+            5.4703
+          ],
+          "deltaExposureMm": 0.6369
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.1154,
+              5.0713
+            ],
+            [
+              6.2026,
+              6.1585
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3954,
+            8.3798
+          ],
+          "upperToothExposureMm": [
+            5.1154,
+            6.2026
+          ],
+          "deltaExposureMm": 1.0871
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.1523,
+              5.1082
+            ],
+            [
+              6.5178,
+              6.4737
+            ]
+          ],
+          "centralLipGapMm": [
+            4.9545,
+            7.5009
+          ],
+          "upperToothExposureMm": [
+            5.1523,
+            6.5178
+          ],
+          "deltaExposureMm": 1.3655
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.9311,
+              4.8871
+            ],
+            [
+              6.256,
+              6.2119
+            ]
+          ],
+          "centralLipGapMm": [
+            5.0509,
+            6.484
+          ],
+          "upperToothExposureMm": [
+            4.9311,
+            6.256
+          ],
+          "deltaExposureMm": 1.3248
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.706,
+              4.6619
+            ],
+            [
+              5.471,
+              5.4269
+            ]
+          ],
+          "centralLipGapMm": [
+            6.079,
+            6.7877
+          ],
+          "upperToothExposureMm": [
+            4.706,
+            5.471
+          ],
+          "deltaExposureMm": 0.765
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.6764,
+              4.6324
+            ],
+            [
+              4.8771,
+              4.833
+            ]
+          ],
+          "centralLipGapMm": [
+            6.4467,
+            6.6326
+          ],
+          "upperToothExposureMm": [
+            4.6764,
+            4.8771
+          ],
+          "deltaExposureMm": 0.2007
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.6641,
+              4.62
+            ],
+            [
+              4.6641,
+              4.62
+            ]
+          ],
+          "centralLipGapMm": [
+            6.8583,
+            6.8583
+          ],
+          "upperToothExposureMm": [
+            4.6641,
+            4.6641
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.6539,
+              4.6098
+            ],
+            [
+              4.769,
+              4.7249
+            ]
+          ],
+          "centralLipGapMm": [
+            6.384,
+            6.4906
+          ],
+          "upperToothExposureMm": [
+            4.6539,
+            4.769
+          ],
+          "deltaExposureMm": 0.1151
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.4969,
+              4.4528
+            ],
+            [
+              4.8588,
+              4.8147
+            ]
+          ],
+          "centralLipGapMm": [
+            6.2721,
+            6.6074
+          ],
+          "upperToothExposureMm": [
+            4.4969,
+            4.8588
+          ],
+          "deltaExposureMm": 0.3619
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.2401,
+              4.1961
+            ],
+            [
+              4.5916,
+              4.5475
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2195,
+            5.5451
+          ],
+          "upperToothExposureMm": [
+            4.2401,
+            4.5916
+          ],
+          "deltaExposureMm": 0.3514
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.8721,
+              3.828
+            ],
+            [
+              3.8721,
+              3.828
+            ]
+          ],
+          "centralLipGapMm": [
+            3.5541,
+            3.5541
+          ],
+          "upperToothExposureMm": [
+            3.8721,
+            3.8721
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.5146,
+              3.4705
+            ],
+            [
+              3.5146,
+              3.4705
+            ]
+          ],
+          "centralLipGapMm": [
+            3.7837,
+            3.7837
+          ],
+          "upperToothExposureMm": [
+            3.5146,
+            3.5146
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Imani",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              4.2447,
+              4.1432
+            ],
+            [
+              4.2447,
+              4.1432
+            ]
+          ],
+          "centralLipGapMm": [
+            3.4108,
+            3.4108
+          ],
+          "upperToothExposureMm": [
+            4.2447,
+            4.2447
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.9171,
+              3.8156
+            ],
+            [
+              3.9171,
+              3.8156
+            ]
+          ],
+          "centralLipGapMm": [
+            2.7634,
+            2.7634
+          ],
+          "upperToothExposureMm": [
+            3.9171,
+            3.9171
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.57,
+              3.4685
+            ],
+            [
+              3.57,
+              3.4685
+            ]
+          ],
+          "centralLipGapMm": [
+            2.0137,
+            2.0137
+          ],
+          "upperToothExposureMm": [
+            3.57,
+            3.57
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2945,
+              3.1931
+            ],
+            [
+              3.2945,
+              3.1931
+            ]
+          ],
+          "centralLipGapMm": [
+            1.3138,
+            1.3138
+          ],
+          "upperToothExposureMm": [
+            3.2945,
+            3.2945
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2199,
+              3.1185
+            ],
+            [
+              3.2199,
+              3.1185
+            ]
+          ],
+          "centralLipGapMm": [
+            1.2554,
+            1.2554
+          ],
+          "upperToothExposureMm": [
+            3.2199,
+            3.2199
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.2499,
+              3.1484
+            ],
+            [
+              3.2499,
+              3.1484
+            ]
+          ],
+          "centralLipGapMm": [
+            1.3949,
+            1.3949
+          ],
+          "upperToothExposureMm": [
+            3.2499,
+            3.2499
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.3195,
+              3.2181
+            ],
+            [
+              3.3195,
+              3.2181
+            ]
+          ],
+          "centralLipGapMm": [
+            2.2833,
+            2.2833
+          ],
+          "upperToothExposureMm": [
+            3.3195,
+            3.3195
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.4752,
+              3.3737
+            ],
+            [
+              3.4752,
+              3.3737
+            ]
+          ],
+          "centralLipGapMm": [
+            2.9252,
+            2.9252
+          ],
+          "upperToothExposureMm": [
+            3.4752,
+            3.4752
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              3.705,
+              3.6035
+            ],
+            [
+              3.705,
+              3.6035
+            ]
+          ],
+          "centralLipGapMm": [
+            4.0093,
+            4.0093
+          ],
+          "upperToothExposureMm": [
+            3.705,
+            3.705
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.0714,
+              3.9699
+            ],
+            [
+              4.0714,
+              3.9699
+            ]
+          ],
+          "centralLipGapMm": [
+            5.1446,
+            5.1446
+          ],
+          "upperToothExposureMm": [
+            4.0714,
+            4.0714
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.5497,
+              4.4482
+            ],
+            [
+              4.6458,
+              4.5443
+            ]
+          ],
+          "centralLipGapMm": [
+            5.4844,
+            5.5735
+          ],
+          "upperToothExposureMm": [
+            4.5497,
+            4.6458
+          ],
+          "deltaExposureMm": 0.0961
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.9996,
+              4.8981
+            ],
+            [
+              5.3058,
+              5.2044
+            ]
+          ],
+          "centralLipGapMm": [
+            6.0712,
+            7.0578
+          ],
+          "upperToothExposureMm": [
+            4.9996,
+            5.3058
+          ],
+          "deltaExposureMm": 0.3063
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.4658,
+              5.3643
+            ],
+            [
+              6.1091,
+              6.0076
+            ]
+          ],
+          "centralLipGapMm": [
+            6.0089,
+            8.3939
+          ],
+          "upperToothExposureMm": [
+            5.4658,
+            6.1091
+          ],
+          "deltaExposureMm": 0.6433
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.7506,
+              5.6492
+            ],
+            [
+              6.8486,
+              6.7471
+            ]
+          ],
+          "centralLipGapMm": [
+            5.6775,
+            8.6916
+          ],
+          "upperToothExposureMm": [
+            5.7506,
+            6.8486
+          ],
+          "deltaExposureMm": 1.0979
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.7879,
+              5.6864
+            ],
+            [
+              7.1669,
+              7.0654
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2323,
+            7.804
+          ],
+          "upperToothExposureMm": [
+            5.7879,
+            7.1669
+          ],
+          "deltaExposureMm": 1.379
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.5645,
+              5.463
+            ],
+            [
+              6.9025,
+              6.801
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3296,
+            6.7769
+          ],
+          "upperToothExposureMm": [
+            5.5645,
+            6.9025
+          ],
+          "deltaExposureMm": 1.338
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.3371,
+              5.2357
+            ],
+            [
+              6.1097,
+              6.0082
+            ]
+          ],
+          "centralLipGapMm": [
+            6.3679,
+            7.0836
+          ],
+          "upperToothExposureMm": [
+            5.3371,
+            6.1097
+          ],
+          "deltaExposureMm": 0.7726
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.3073,
+              5.2058
+            ],
+            [
+              5.51,
+              5.4085
+            ]
+          ],
+          "centralLipGapMm": [
+            6.7393,
+            6.927
+          ],
+          "upperToothExposureMm": [
+            5.3073,
+            5.51
+          ],
+          "deltaExposureMm": 0.2027
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2948,
+              5.1934
+            ],
+            [
+              5.2948,
+              5.1934
+            ]
+          ],
+          "centralLipGapMm": [
+            7.1549,
+            7.1549
+          ],
+          "upperToothExposureMm": [
+            5.2948,
+            5.2948
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.2845,
+              5.1831
+            ],
+            [
+              5.4008,
+              5.2993
+            ]
+          ],
+          "centralLipGapMm": [
+            6.6759,
+            6.7836
+          ],
+          "upperToothExposureMm": [
+            5.2845,
+            5.4008
+          ],
+          "deltaExposureMm": 0.1162
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              5.126,
+              5.0245
+            ],
+            [
+              5.4915,
+              5.39
+            ]
+          ],
+          "centralLipGapMm": [
+            6.5629,
+            6.9015
+          ],
+          "upperToothExposureMm": [
+            5.126,
+            5.4915
+          ],
+          "deltaExposureMm": 0.3655
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.8667,
+              4.7652
+            ],
+            [
+              5.2216,
+              5.1201
+            ]
+          ],
+          "centralLipGapMm": [
+            5.4998,
+            5.8286
+          ],
+          "upperToothExposureMm": [
+            4.8667,
+            5.2216
+          ],
+          "deltaExposureMm": 0.3549
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              4.495,
+              4.3935
+            ],
+            [
+              4.495,
+              4.3935
+            ]
+          ],
+          "centralLipGapMm": [
+            4.7667,
+            4.7667
+          ],
+          "upperToothExposureMm": [
+            4.495,
+            4.495
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              4.1339,
+              4.0325
+            ],
+            [
+              4.1339,
+              4.0325
+            ]
+          ],
+          "centralLipGapMm": [
+            4.4057,
+            4.4057
+          ],
+          "upperToothExposureMm": [
+            4.1339,
+            4.1339
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    },
+    {
+      "name": "Tomas",
+      "measurements": [
+        {
+          "frame": 121,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.9582,
+              2.0552
+            ],
+            [
+              1.9582,
+              2.0552
+            ]
+          ],
+          "centralLipGapMm": [
+            3.3025,
+            3.3025
+          ],
+          "upperToothExposureMm": [
+            2.0552,
+            2.0552
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 122,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.627,
+              1.724
+            ],
+            [
+              1.627,
+              1.724
+            ]
+          ],
+          "centralLipGapMm": [
+            2.648,
+            2.648
+          ],
+          "upperToothExposureMm": [
+            1.724,
+            1.724
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 123,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.276,
+              1.3731
+            ],
+            [
+              1.276,
+              1.3731
+            ]
+          ],
+          "centralLipGapMm": [
+            1.8901,
+            1.8901
+          ],
+          "upperToothExposureMm": [
+            1.3731,
+            1.3731
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 124,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              0.9976,
+              1.0947
+            ],
+            [
+              0.9976,
+              1.0947
+            ]
+          ],
+          "centralLipGapMm": [
+            1.1825,
+            1.1825
+          ],
+          "upperToothExposureMm": [
+            1.0947,
+            1.0947
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 125,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              0.9222,
+              1.0193
+            ],
+            [
+              0.9222,
+              1.0193
+            ]
+          ],
+          "centralLipGapMm": [
+            1.1235,
+            1.1235
+          ],
+          "upperToothExposureMm": [
+            1.0193,
+            1.0193
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 126,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              0.9525,
+              1.0496
+            ],
+            [
+              0.9525,
+              1.0496
+            ]
+          ],
+          "centralLipGapMm": [
+            1.2645,
+            1.2645
+          ],
+          "upperToothExposureMm": [
+            1.0496,
+            1.0496
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 127,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.0229,
+              1.12
+            ],
+            [
+              1.0229,
+              1.12
+            ]
+          ],
+          "centralLipGapMm": [
+            2.1626,
+            2.1626
+          ],
+          "upperToothExposureMm": [
+            1.12,
+            1.12
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 128,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.1803,
+              1.2773
+            ],
+            [
+              1.1803,
+              1.2773
+            ]
+          ],
+          "centralLipGapMm": [
+            2.8115,
+            2.8115
+          ],
+          "upperToothExposureMm": [
+            1.2773,
+            1.2773
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 129,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.4125,
+              1.5096
+            ],
+            [
+              1.4125,
+              1.5096
+            ]
+          ],
+          "centralLipGapMm": [
+            3.9075,
+            3.9075
+          ],
+          "upperToothExposureMm": [
+            1.5096,
+            1.5096
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 130,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              1.7829,
+              1.88
+            ],
+            [
+              1.7829,
+              1.88
+            ]
+          ],
+          "centralLipGapMm": [
+            5.0552,
+            5.0552
+          ],
+          "upperToothExposureMm": [
+            1.88,
+            1.88
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 131,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              2.2665,
+              2.3635
+            ],
+            [
+              2.3637,
+              2.4607
+            ]
+          ],
+          "centralLipGapMm": [
+            5.3987,
+            5.4887
+          ],
+          "upperToothExposureMm": [
+            2.3635,
+            2.4607
+          ],
+          "deltaExposureMm": 0.0972
+        },
+        {
+          "frame": 132,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              2.7213,
+              2.8183
+            ],
+            [
+              3.0309,
+              3.128
+            ]
+          ],
+          "centralLipGapMm": [
+            5.9919,
+            6.9893
+          ],
+          "upperToothExposureMm": [
+            2.8183,
+            3.128
+          ],
+          "deltaExposureMm": 0.3096
+        },
+        {
+          "frame": 133,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.1926,
+              3.2897
+            ],
+            [
+              3.8429,
+              3.94
+            ]
+          ],
+          "centralLipGapMm": [
+            5.9289,
+            8.34
+          ],
+          "upperToothExposureMm": [
+            3.2897,
+            3.94
+          ],
+          "deltaExposureMm": 0.6503
+        },
+        {
+          "frame": 134,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.4806,
+              3.5776
+            ],
+            [
+              4.5905,
+              4.6876
+            ]
+          ],
+          "centralLipGapMm": [
+            5.5939,
+            8.6409
+          ],
+          "upperToothExposureMm": [
+            3.5776,
+            4.6876
+          ],
+          "deltaExposureMm": 1.1099
+        },
+        {
+          "frame": 135,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.5182,
+              3.6152
+            ],
+            [
+              4.9123,
+              5.0094
+            ]
+          ],
+          "centralLipGapMm": [
+            5.1438,
+            7.7436
+          ],
+          "upperToothExposureMm": [
+            3.6152,
+            5.0094
+          ],
+          "deltaExposureMm": 1.3941
+        },
+        {
+          "frame": 136,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.2924,
+              3.3895
+            ],
+            [
+              4.645,
+              4.7421
+            ]
+          ],
+          "centralLipGapMm": [
+            5.2422,
+            6.7053
+          ],
+          "upperToothExposureMm": [
+            3.3895,
+            4.7421
+          ],
+          "deltaExposureMm": 1.3526
+        },
+        {
+          "frame": 137,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.0625,
+              3.1596
+            ],
+            [
+              3.8436,
+              3.9406
+            ]
+          ],
+          "centralLipGapMm": [
+            6.2918,
+            7.0154
+          ],
+          "upperToothExposureMm": [
+            3.1596,
+            3.9406
+          ],
+          "deltaExposureMm": 0.781
+        },
+        {
+          "frame": 138,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.0324,
+              3.1294
+            ],
+            [
+              3.2373,
+              3.3343
+            ]
+          ],
+          "centralLipGapMm": [
+            6.6673,
+            6.8571
+          ],
+          "upperToothExposureMm": [
+            3.1294,
+            3.3343
+          ],
+          "deltaExposureMm": 0.2049
+        },
+        {
+          "frame": 139,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.0198,
+              3.1168
+            ],
+            [
+              3.0198,
+              3.1168
+            ]
+          ],
+          "centralLipGapMm": [
+            7.0874,
+            7.0874
+          ],
+          "upperToothExposureMm": [
+            3.1168,
+            3.1168
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 140,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              3.0094,
+              3.1064
+            ],
+            [
+              3.1268,
+              3.2239
+            ]
+          ],
+          "centralLipGapMm": [
+            6.6032,
+            6.712
+          ],
+          "upperToothExposureMm": [
+            3.1064,
+            3.2239
+          ],
+          "deltaExposureMm": 0.1175
+        },
+        {
+          "frame": 141,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              2.8491,
+              2.9461
+            ],
+            [
+              3.2186,
+              3.3156
+            ]
+          ],
+          "centralLipGapMm": [
+            6.489,
+            6.8313
+          ],
+          "upperToothExposureMm": [
+            2.9461,
+            3.3156
+          ],
+          "deltaExposureMm": 0.3695
+        },
+        {
+          "frame": 142,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              2.5869,
+              2.684
+            ],
+            [
+              2.9457,
+              3.0428
+            ]
+          ],
+          "centralLipGapMm": [
+            5.4143,
+            5.7467
+          ],
+          "upperToothExposureMm": [
+            2.684,
+            3.0428
+          ],
+          "deltaExposureMm": 0.3588
+        },
+        {
+          "frame": 143,
+          "identicalPose": false,
+          "lipToIncisorMm": [
+            [
+              2.2112,
+              2.3082
+            ],
+            [
+              2.2112,
+              2.3082
+            ]
+          ],
+          "centralLipGapMm": [
+            2.6362,
+            2.6362
+          ],
+          "upperToothExposureMm": [
+            2.3082,
+            2.3082
+          ],
+          "deltaExposureMm": 0
+        },
+        {
+          "frame": 144,
+          "identicalPose": true,
+          "lipToIncisorMm": [
+            [
+              1.8462,
+              1.9433
+            ],
+            [
+              1.8462,
+              1.9433
+            ]
+          ],
+          "centralLipGapMm": [
+            2.218,
+            2.218
+          ],
+          "upperToothExposureMm": [
+            1.9433,
+            1.9433
+          ],
+          "deltaExposureMm": 0
+        }
+      ]
+    }
+  ]
+}

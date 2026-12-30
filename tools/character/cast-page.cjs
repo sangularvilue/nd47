@@ -32,7 +32,7 @@ const actors = require('../../assets/character/audition.json');
       });
       assert.deepEqual(files, ['Reed', 'Imani', 'Soren'].map(a => 'orbit-' + a + suffix + '.jpg'));
     }
-    for (const [i, length] of [7.75, 4, 4, 1, 1, 7.75, 1, 3, 3, 2].entries()) {
+    for (const [i, length] of [7.75, 4, 4, 4, 1, 1, 7.75, 1, 3, 3, 2].entries()) {
       const video = page.locator('video').nth(i);
       assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);
       await video.evaluate(v => { v.muted = true; return v.play(); });
@@ -132,12 +132,12 @@ const actors = require('../../assets/character/audition.json');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     await page.click('#slow');
-    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'flow']) {
+    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'diction', 'flow']) {
       await page.click('[data-reading="' + name + '"]');
       await page.waitForFunction(name => {
         const film = document.getElementById('take');
         return !document.querySelector('[data-reading]').disabled && !film.seeking &&
-          document.getElementById('editPose').href.endsWith('?take=' + ({warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
+          document.getElementById('editPose').href.endsWith('?take=' + ({diction:'flow&warmth=100&attention=100&diction=100&eyeSmile=0',warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
       }, name);
       assert.equal(await take.evaluate(t => Math.floor(t.currentTime * 24) + 50), 220);
       assert.equal(await take.evaluate(t => t.playbackRate), 0.5);

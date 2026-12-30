@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Jaw and upper lip · 810d2d2
+
+[Watch Reed](../docs/character/cast.html?reading=diction#reading) · [Short comparison](../docs/character/cast.html#diction) · [Reproduce §102](../docs/character/HANDOFF.md). Use the character.html, studio, story and diction changes together for the optional Flow control. No asset or campus update required. The sustained clip replaces eleven poses with the same voice and original eye settings. Use Queen in the review player, then switch between Look back and Upper lip. The editor link sets the optional orbital response to zero for consistency. Save tracks bakes the curves into human.v1. The layer relies on the timing of this specific bundled reading. Leave it off on other audio.
+
 ## Smile and eyelash controls · 9ba1fc9 and b479787
 
 [Motion and three editable portraits](../docs/character/cast.html#orbit) · [Blink comparison](../docs/character/cast.html#lashes) · [Reproduction and limitations in §§100–101](../docs/character/HANDOFF.md)
