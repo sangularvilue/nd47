@@ -7,7 +7,7 @@ export const FLIGHTS = [[-366.6, -334.8, -361.9, -327.3], [-206, -181, -197, -16
 // a grey field boulder of the baked quad beside its middle walk, 1.1 x 0.9 m and 0.4 m high: belongs there; its collider is in src/extras/streetscape.js
 export const STONES = [[12.04, -50.05, 13.16, -49.11]];
 const box = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]];
-export const WALL = 0.9, GATES = 2.7, LOW = 0.5, DOOR = 2.6; // clear of a hall's wall (piers stand out 0.56 m), of the stadium's (gate towers and jambs: 2.4 m), of a low wall's middle line, of a door
+export const WALL = 0.9, GATES = 2.7, LOW = 0.5, DOOR = 3.4; // clear of a hall's wall (piers stand out 0.56 m), of the stadium's (gate towers and jambs: 2.4 m), of a low wall's middle line, of a door
 export const root = (size) => Math.max(0.45, 0.35 + 0.8 * size); // how far the foot of a trunk of this size reaches, with half a body
 export function makeAloof({ data, colliders = [] }) {
   const rings = [...FLIGHTS, ...STONES].map((b) => ({ o: box(b), m: 0.35 }));
