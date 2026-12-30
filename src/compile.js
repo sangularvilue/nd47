@@ -21,7 +21,7 @@ export async function compileWorld(renderer, scene, camera, { root = scene, batc
   // The first use of a program waits until the driver has linked it, and three.js asks for all of them in the first frame: 60 s without an answer where the driver
   // cannot say when it is done. One at a time, with a breath whenever 30 ms are gone.
   const all = renderer.info.programs.filter((p) => !asked.has(p)); let t = performance.now(), n = 0;
-  for (const p of all) { asked.add(p); n++; if (p.usedTimes > 0) p.getUniforms(); if (performance.now() - t > 30) { onProgress(n, all.length); await nap(); t = performance.now(); } }
+  for (const p of all) { asked.add(p); n++; if (p.usedTimes > 0 && renderer.getContext().getProgramParameter(p.program, 35714 /* LINK_STATUS, waits */)) p.getUniforms(); // one that fails says so when something is really drawn with it if (performance.now() - t > 30) { onProgress(n, all.length); await nap(); t = performance.now(); } }
 }
 
 // While the campus is built many small pictures are drawn (trees from afar, faces, shrubs), each with a material that is thrown away after its one use, and its
