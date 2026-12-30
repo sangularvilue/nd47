@@ -18,6 +18,13 @@ function once(key, load) {
     );
   return cache.get(key);
 }
+function lashGuides() {
+  return once('lashGuides', async () => {
+    const response = await fetch(new URL('lash-guides.json', root));
+    if (!response.ok) throw Error('Lash guides ' + response.status);
+    return response.json();
+  });
+}
 export async function pack(name) {
   return once(name, async () => {
     const response = await fetch(new URL(name + '.bin.gz', root));
@@ -246,7 +253,7 @@ export async function character(recipe, level = 'studio', performance = null) {
       o.receiveShadow = true;
     }
   });
-  let last;
+  let last, updateLashes;
   function seek(seconds, mode = 'Talk', force = false) {
     if (!force && last === mode + Math.floor(seconds * tier.hz)) return;
     last = mode + Math.floor(seconds * tier.hz);
@@ -258,6 +265,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     actor.head.quaternion.copy(state.rotation);
     if (mode === 'Talk') state.hairOffset = tipOffset(clip, seconds, r.length);
     actor.animate(values, seconds, state, r.eyeSmile);
+    updateLashes?.();
     const g = outfit.geometry;
     g.attributes.position.array.set(state.positions);
     g.attributes.position.needsUpdate = true;
@@ -266,6 +274,10 @@ export async function character(recipe, level = 'studio', performance = null) {
     return state;
   }
   seek(0);
+  if (tier.face === 0 && face.groups.lashes) {
+    const [{ bindLashes }, guides] = await Promise.all([import('./lashes.mjs'), lashGuides()]);
+    updateLashes = bindLashes(actor, face, guides);
+  }
   function refit(next) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
