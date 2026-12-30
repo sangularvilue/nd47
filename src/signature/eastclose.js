@@ -38,7 +38,7 @@ export function prepareClose(data) {
     const lo = 5.1, hi = 8.9, G = 'a39a8a'; k.wing(691.35, -324.6, 7.15, 9.1, lo, 0, 0, 0, G); k.wing(691.35, -385, 7.15, 7.6, lo, 0, 0, 0, G); k.wing(691.35, -355.55, 7.15, 21.85, hi, 0, 0, 0, '4b4c4d');
     k.wall(698.5, -315.5, 684.2, -315.5, lo); k.wall(684.2, -392.6, 698.5, -392.6, lo); k.wall(684.2, -315.5, 684.2, -333.7, lo); k.wall(684.2, -333.7, 684.2, -343.6, hi); k.wall(684.2, -343.6, 684.2, -367, hi, 0, 4.9); k.wall(684.2, -367, 684.2, -377.4, hi); k.wall(684.2, -377.4, 684.2, -392.6, lo);
     k.wall(698.5, -315.5, 698.5, -333.7, hi, 0, lo); k.wall(698.5, -377.4, 698.5, -392.6, hi, 0, lo); k.wall(698.5, -333.7, 684.2, -333.7, hi, 0, lo); k.wall(684.2, -377.4, 698.5, -377.4, hi, 0, lo); (b.ways ||= []).push([...turn(b.ax)(Q.f, Q.v), 6], [...turn(b.ax)(680, Q.v), 12]); });
-  on(RAD, (k) => { const b = k.b, P = turn(b.ax); b.par = 0.6; b.plan = () => 'own'; b.pipes = () => true; (b.ways ||= []).push([...P(331, R.v1), 7.2], [...P(331, R.v0), 9], [...P(319, R.v0), 1.6]);
+  on(RAD, (k) => { const b = k.b, P = turn(b.ax); b.par = 0.6; b.plan = () => 'own'; b.pipes = () => true; (b.ways ||= []).push([...P(331, R.v1), 7.2], [...P(331, R.v0), 9], [...P(319, R.v0), 1.6]); b.apron = [[...P(331, R.v0), 8], [...P(319, R.v0), 0.9]]; // what stands in the yard keeps off them (landmarks.js)
     for (const [u, v, q, w] of [[331, R.v1 + 3.4, R.v1 + 9.6, 7.2], [331, R.v0 - 3.4, R.v0 - 7.2, 6]]) data.roads.push({ t: 'footway', f: 1, w, br: 0, n: '', p: [P(u, v), P(u, q)] }); });
   on(MCE, () => data.roads.push({ t: 'footway', f: 1, w: 2.4, br: 0, n: '', p: [[661.4, 79.1], [667.4, 79.3]] })); // to the west door
   on(GALVIN, (k) => { (k.b.ways ||= []).push([498, -323, 19]); });
