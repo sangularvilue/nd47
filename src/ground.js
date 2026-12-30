@@ -220,7 +220,15 @@ export class GroundMaps {
       found.push({ i: ci, j: cj, x, y, L, area, deep: L - h0, hs: hs.slice(), wet: new Set(wet), score: area * Math.min(1, (L - h0) / 0.03) });
     }
     this.hollow = null; const kept = this.puddles = []; for (const f of found.sort((a, b) => b.score - a.score)) { if (kept.length >= 70) break; if (kept.some((q) => Math.hypot(q.x - f.x, q.y - f.y) < 28)) continue; kept.push(f); }
-    for (const f of kept) { for (let k = 0; k < 169; k++) { const c = ((f.j + (k / 13 | 0) - N) * W1 + f.i + k % 13 - N) * 4, w = Math.max(-0.04, Math.min(f.wet.has(k) ? 0.04 : -0.003, f.L - f.hs[k])); if (w > -0.04) this.B[c] = Math.min(this.B[c], Math.round(128 - (w + 0.04) / 0.16 * 255)); } delete f.hs; delete f.wet; }
+    for (const f of kept) { for (let k = 0; k < 169; k++) { const c = ((f.j + (k / 13 | 0) - N) * W1 + f.i + k % 13 - N) * 4, w = Math.max(-0.04, Math.min(f.wet.has(k) ? 0.04 : -0.003, f.L - f.hs[k])); if (w > -0.04) this.B[c] = Math.min(this.B[c], Math.round(128 - (w + 0.04) / 0.16 * 255)); } f.at = [...f.wet].filter((k) => f.hs[k] < f.L).map((k) => [f.i + k % 13 - N, f.j + (k / 13 | 0) - N]); delete f.hs; delete f.wet; }
+  }
+  // nobody stands, sits or has put up a grill in the water: once everybody has a place (crowd/campus.js), a puddle that somebody or something would stand in is left out
+  drain(spots, rings) {
+    if (!this.B || !this.puddles?.length) return []; const { X0, Y0, W1 } = this, near = (f, x, y, r = 0.95) => Math.abs(x - f.x) < 7 && Math.abs(y - f.y) < 7 && f.at.some(([i, j]) => Math.hypot(X0 + i + 0.5 - x, Y0 + j + 0.5 - y) < r), dry = [];
+    for (const s of spots) for (const f of this.puddles) if (!f.by && near(f, s.x, s.y, s.t === 'tent' ? 2.2 : 0.95)) f.by = s.t || 'people';
+    for (const { o } of rings) for (let n = 0; n < o.length; n++) { const p = o[n], q = o[(n + 1) % o.length], x0 = Math.min(p[0], q[0]) - 7, x1 = Math.max(p[0], q[0]) + 7, y0 = Math.min(p[1], q[1]) - 7, y1 = Math.max(p[1], q[1]) + 7; for (const f of this.puddles) { if (f.by || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const m = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.6) || 1; for (let k = 0; k <= m && !f.by; k++) if (near(f, p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m)) f.by = 'thing'; } }
+    for (const f of this.puddles) if (f.by) { dry.push(f); for (let j = f.j - 6; j <= f.j + 6; j++) for (let i = f.i - 6; i <= f.i + 6; i++) { const c = (j * W1 + i) * 4; if (this.B[c] < 128) this.B[c] = 128; } }
+    this.puddles = this.puddles.filter((f) => !f.by); if (dry.length) this.texB.needsUpdate = true; return dry;
   }
   soften() { // woodland edges wander instead of following the survey line
     const n = this.W1 * this.H1, a = new Uint8Array(n), b = new Uint8Array(n), W = this.W1; for (let i = 0; i < n; i++) a[i] = this.B[i * 4 + 2];
