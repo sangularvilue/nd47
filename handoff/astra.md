@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Eye material and lashes · c0f0da9 and e88ad5e
+
+[Matched film crops](../docs/character/evidence/iris97.png) · [Three WebGL actors](../docs/character/evidence/iris97-web.jpg). Include src/character/{face,iris,sclera}.mjs together. Regenerate film caches to pick up the new eye UVs and maps. Cycles uses the updated eyelids.py. No schema or campus edits. The differences are small and the existing Look back movie predates them. See [§96–97](../docs/character/HANDOFF.md) for tests and limits.
+
 ## Look back · 9e26cd3
 
 [Compare takes](../docs/character/cast.html?reading=attention#reading) · [Edit frame 128](../character.html?take=flow&warmth=100&attention=100&actor=Reed&frame=128). Include attention.mjs alongside warmth.mjs, story.mjs, studio.mjs and character.html. Flow keeps both controls at zero by default. The independent smile and glance curves export through Save tracks. See [§95](../docs/character/HANDOFF.md) for the film, tests and remaining upper face and material problems. Campus unchanged.
