@@ -52,9 +52,10 @@ export function carvedStone(tex, { lite = false } = {}) {
           vec3 a = texture2D(uSt, q.zy * K).rgb, b = texture2D(uSt, q.xz * K).rgb, c = texture2D(uSt, q.xy * K).rgb; dTone = a.b * w.x + b.b * w.y + c.b * w.z;
           a.xy = a.xy * 2.0 - 1.0; b.xy = b.xy * 2.0 - 1.0; c.xy = c.xy * 2.0 - 1.0; dBump = vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
           ${lite ? '' : 'float far = texture2D(uSt, (abs(vDN.y) > 0.5 ? q.xz : vec2(q.x + q.z, q.y)) * 0.21).b; dTone += (far - 0.5) * 0.9;'}
-          float occ = clamp(max(vColor.r, max(vColor.g, vColor.b)) / 0.5, 0.0, 1.0), wide = vDN.y > 0.5 ? dN(vDP.xz * 0.9) * 0.6 + dN(vDP.xz * 3.7) * 0.4 : dN(vec2(vDP.x + vDP.z, vDP.y) * 0.8);
+          vec2 al = abs(abs(vDN.x) - abs(vDN.z)) > 0.38 ? vec2(vDP.x + vDP.z, vDP.x - vDP.z) : vDP.xz * 1.414; // along the wall: x + z or x - z stands still on a wall at 45 degrees, and the runs under the head became stripes
+          float occ = clamp(max(vColor.r, max(vColor.g, vColor.b)) / 0.5, 0.0, 1.0), wide = vDN.y > 0.5 ? dN(vDP.xz * 0.9) * 0.6 + dN(vDP.xz * 3.7) * 0.4 : dN(vec2(al.x, vDP.y) * 0.8);
           diffuseColor.rgb *= 0.70 + 0.60 * dTone; diffuseColor.rgb *= mix(vec3(0.62, 0.60, 0.58), vec3(1.0), smoothstep(0.30, 0.95, occ + (dTone - 0.5) * 0.5));
-          float run = dN(vec2((vDP.x + vDP.z) * 9.0, vDP.y * 0.5)) * dN(vec2((vDP.x - vDP.z) * 31.0, vDP.y * 0.9 + 7.0)); diffuseColor.rgb *= 1.0 - 0.34 * smoothstep(0.28, 0.70, run) * smoothstep(-0.2, 0.3, abs(vDN.x) + abs(vDN.z) - 0.6);
+          float run = dN(vec2(al.x * 9.0, vDP.y * 0.5)) * dN(vec2(al.y * 31.0, vDP.y * 0.9 + 7.0)); diffuseColor.rgb *= 1.0 - 0.34 * smoothstep(0.28, 0.70, run) * smoothstep(-0.2, 0.3, abs(vDN.x) + abs(vDN.z) - 0.6);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.69, 0.62), smoothstep(0.75, 0.05, vDL.y + wide * 0.35) * 0.55);
           if (vDN.y > 0.5) diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.80, 0.76), wide);
           if (vDE.y > 0.0) { // joints between the blocks, and each block its own piece of the quarry
