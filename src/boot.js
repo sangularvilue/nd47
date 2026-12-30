@@ -14,7 +14,7 @@ export async function warmUp(renderer, scene, camera, { status = () => {}, maps,
   if (lite && !/[?&]nofold/.test(location.search)) console.log('fold', JSON.stringify(foldScene(scene)));
   const done = compileWorld(renderer, scene, camera, { batch: lite ? 60 : 0 }); if (lite) await done;
   await nap();
-  await settle(renderer, scene, camera, { maps, lite, onProgress: (n, m) => status(`Handing the campus to the graphics card… ${n}/${m}`) });
+  await settle(renderer, scene, camera, { maps, lite, small: true, onProgress: (n, m) => status(`Handing the campus to the graphics card… ${n}/${m}`) });
   status('Compiling shaders…'); await done;
 }
 
