@@ -30,9 +30,9 @@ export class Governor {
     if (this.probe) return this.empty(ms, now);
     if (this.k !== this.scale && !(ms > 60)) { this.n = this.span = 0; return false; } // on the way to a level: nothing to judge yet
     if (!had || ms <= 0 || now < this.hold) return false;
-    if (ms > 250 && (!this.may() || ms > 4000 || ++this.late < 6)) return false; // one long frame is a stall or a tab switch; a row of them is a computer that cannot keep up
+    if (ms > 250 && (this.host.fixed?.() || ms > 10000 || ++this.late < 4)) return false; // one long frame is a stall or a tab switch; a row of them is a computer that cannot keep up
     if (ms <= 250) this.late = 0;
-    this.buf[this.n++] = ms; this.span += ms; if (this.n < this.buf.length && (this.span < 3000 || this.n < 9)) return false;
+    this.buf[this.n++] = ms; this.span += ms; if (this.n < this.buf.length && (this.span < 3000 || this.n < 9) && (this.span < 6000 || this.n < 3)) return false;
     const s = this.buf.slice(0, this.n).sort(), med = s[this.probing ? Math.floor(this.n * 0.86) : this.n >> 1] /* a step up has to hold for nearly every frame */, span = this.span; this.n = this.span = 0; this.judge(med, span, now); return !!this.probe;
   }
   empty(ms, now) {
@@ -52,7 +52,7 @@ export class Governor {
     }
     this.good = 0;
     if (this.probing) { this.probing = false; this.retry = Math.min(this.retry * 2, 240000); this.set(this.level + 1, now); return; } // the step up did not hold
-    if (this.floor === 0 && !this.may()) return; if (this.ask(now)) return; // judged again with the display's own beat known
+    if (this.floor === 0 && !this.may()) return; if (med < 200 && this.ask(now)) return; // no display is that slow; else judged again with the display's own beat known
     if (this.may() && med > 2.2 * this.slow) return this.fall(med, now, med > 4 * this.slow); // far too slow: sharpness is not the first thing to try
     // two steps that bought nothing: the limit is not the pixels, so give them back
     if (this.level >= 2 && this.before && med > this.before * 0.95) return this.stuck(med, now);

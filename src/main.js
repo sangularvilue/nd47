@@ -77,7 +77,7 @@ const card = isTouch ? '' : cardName(renderer.getContext()), firstQ = startQuali
 let quality = firstQ.q, chosen = firstQ.chosen; console.log(`quality ${quality}: ${firstQ.why}${card ? ', ' + card : ''}`);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
 const LITE = isTouch; FOLD.on = LITE; const freeBakes = LITE ? (foldContext(renderer), new URLSearchParams(location.search).has('nosqueeze') || squeezeContext(renderer), holdBakes()) : () => {};
-const governor = new Governor((k) => post?.setShare(k), { enabled: !new URLSearchParams(location.search).has('nogov'), host: {
+const governor = new Governor((k) => post?.setShare(k), { enabled: !new URLSearchParams(location.search).has('nogov'), host: { fixed: () => firstQ.why === 'address',
   canDrop: () => !chosen && quality !== 'low', drop: (toLow) => setQuality(toLow ? 'low' : QUALITIES[QUALITIES.indexOf(quality) + 1], true), giveBack: () => setQuality(firstQ.q, true), held: () => { if (!LITE) fitStore.auto(quality, card, firstQ.q); } } });
 const timing = LITE || FILM || /[?&](fps|bench|nogov)/.test(location.search) ? null : makeTiming(renderer.getContext(), (ms) => { if (chosen || quality !== firstQ.q) return; const up = roomFor(quality, { ...ms, saved: fitStore.get() }); console.log('time for a frame', JSON.stringify(ms), up ? 'next visit ' + up : ''); if (up) fitStore.auto(up, card); }); // room to spare counts from the next visit on: textures, shadows and trees are chosen while loading
 const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1);
