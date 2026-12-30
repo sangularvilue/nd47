@@ -116,7 +116,7 @@ export async function build(ctx) {
     for (const set of sets) for (const s of set.list) if (s.opens) { s.name = data.buildings.find((b) => b.id === s.id)?.n; doorsOpen.push(s.live = new Opening({ s, wide: s.opens / OPENS_BY[s.kit][0], make: KITS[s.kit].make, mats, glass: set.glass, inner: glassIn(s.kit), oak, engine: ctx.engine, group })); }
     const lm = ctx.world?.leafMats; if (lm) for (const q of OPENINGS) if (q.own && q.parts) {
       const base = baseOf(data.buildings.find((b) => b.id === q.id)), floor = base + q.up, s = { ...q, floor, foot: q.foot ?? 0.035 /* its floor lies over the end of the walk that runs up to the leaves */, m: new THREE.Matrix4().set(q.t[0], 0, q.nx, q.x, 0, 1, 0, floor, -q.t[1], 0, -q.ny, -q.y, 0, 0, 0, 1) }, o = new Opening({ s, mats, inner: glassIn('gothic'), oak, engine: ctx.engine, group, own: q }); doorsOpen.push(o); o.leaves(q.parts, lm, base); q.parts = null; }
-    const q = new THREE.InstancedMesh(new THREE.BufferGeometry(), [oak, ...all, ...Object.values(mats)], 1); q.count = 0; q.visible = false; group.add(q); // so that whoever fits out the materials of the scene finds these too
+    const q = new THREE.InstancedMesh(new THREE.BufferGeometry(), [oak, ...all, ...Object.values(mats)], 1); q.count = 0; q.visible = false; group.add(q); if (stage) for (const m of q.material) installMaterial(m, null); // so that whoever fits out the materials of the scene finds these too
   }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
   if (ctx.engine && !stage) for (const g of porchGrounds(data)) ctx.engine.addGround(g);
