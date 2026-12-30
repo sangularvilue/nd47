@@ -53,10 +53,19 @@ export function drawnDoors(data) {
   }
 }
 
+// Knights of Columbus: the survey's outline has a corner in the middle of the drawn porch. Both arches are open in the drawing: the corner gives way as far as the porch reaches, up to the wall with the doors;
+// in its place stand what is drawn there, the pier between the arches and the left side wall. s along the front from the middle of the pair of doors, t outward
+const KOFC = 595099291, PORCH = { x: -66.34, y: -276.82, half: 3.05 };
+function porch(b, o) {
+  const a = SIDE.S + (b.ax || 0), nx = Math.cos(a), ny = Math.sin(a), S = (p) => (p[1] - PORCH.y) * nx - (p[0] - PORCH.x) * ny, T = (p) => (p[0] - PORCH.x) * nx + (p[1] - PORCH.y) * ny, P = (s, t) => [PORCH.x - ny * s + nx * t, PORCH.y + nx * s + ny * t], H = PORCH.half;
+  const i = o.findIndex((p) => Math.abs(S(p)) < H && T(p) > 1 && T(p) < 3); if (i < 0) return [o]; const q = [P(S(o[i]), -0.05), P(H, -0.05), P(H, T(o[i]))]; if (S(o[(i + 1) % o.length]) < S(o[i])) q.reverse(); // the outline may run either way
+  const box = (s0, s1, t0, t1) => [P(s0, t0), P(s1, t0), P(s1, t1), P(s0, t1)]; return [[...o.slice(0, i), ...q, ...o.slice(i + 1)], ...(o.length > 4 ? [] : [box(-0.28, 0.28, 1.95, 2.42), box(-H - 0.35, -H, 0, 2.42)])];
+}
+
 // A leaf that stands back in its wall: the solid boxes of the hall give way before it, as wide as a double door, so that one can walk up to it. o: corners of a box; what is left of it
 const HALF = 0.85, DEEP = 4.6;
 export function niche(b, o) {
-  let l = [o]; for (const [x, y, nx, ny] of b.leaves || []) l = l.flatMap((o) => {
+  let l = b.id === KOFC ? porch(b, o) : [o]; for (const [x, y, nx, ny] of b.leaves || []) l = l.flatMap((o) => {
     const S = (q) => (q[1] - y) * nx - (q[0] - x) * ny, T = (q) => (q[0] - x) * nx + (q[1] - y) * ny, P = (s, t) => [x - ny * s + nx * t, y + nx * s + ny * t]; if (Math.min(...o.map(T)) > DEEP || Math.min(...o.map(S)) > HALF || Math.max(...o.map(S)) < -HALF) return [o];
     const out = (s) => { let m = 1e9, k = -1; for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], a = S(p) - s, c = S(q) - s; if (a * c > 0 || a === c) continue; const t = T(p) + (T(q) - T(p)) * a / (a - c); if (t > 0.02 && t < m) { m = t; k = i; } } return [m, k]; }, [a, i] = out(-HALF), [c, k] = out(HALF);
     if (inPoly(P(0, 0.02), o, [])) { // the leaf stands in the box: a notch in the edge before it. Deeper than a porch, or across a corner: left alone
@@ -73,7 +82,7 @@ const FLOORS = [
   [152169657, 'S', 142.19, -270.27, 1.9, 0.3, 1.35, 1, 0.33], // Hurley
   [152169664, 'N', 138.39, -217.25, 5.3, 0.5, 2.9, 2, 0.33], // Hayes-Healy
   [594304561, 'E', -260.56, -139.19, 0.75, 2.05, 1.6, 0, 0.33], // Old College
-  [595099291, 'S', -66.34, -276.82, 2.9, 0.43, 1.9, 0, 0.33], // Knights of Columbus
+  [595099291, 'S', -66.34, -276.82, 3.3, 0.45, 2.79, 2, 0.4], // Knights of Columbus: the two steps the model has before the porch
 ];
 export function leafGround(data) {
   return FLOORS.flatMap(([id, side, x, y, w, h, land, n, run]) => { const b = data.buildings.find((q) => q.id === id); if (!b) return [];
