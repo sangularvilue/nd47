@@ -95,7 +95,7 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.corners(data.roads); this.lows(); this.feet(data.buildings); if (!kit.lite) this.fall(data.trees); this.soften(); if (!kit.lite) this.drips(data);
+    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.corners(data.roads); this.lows(kit.lite); this.feet(data.buildings); if (!kit.lite) this.fall(data.trees); this.soften(); if (!kit.lite) this.drips(data);
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     if (kit.lite) this.slim(); else { this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1); }
   }
@@ -190,11 +190,17 @@ export class GroundMaps {
     for (let k = 0; k < d.length; k++) if (d[k] > 0.004) this.B[k * 4 + 1] = 128 + 127 * (1 - Math.exp(-1.3 * d[k]));
   }
   a1(i, j, ch) { const S = this.S; return this.A[((j * S + (S >> 1)) * this.W + i * S + (S >> 1)) * 4 + ch]; }
-  lows() { // on paving the wear channel means "holds water": the spot sits below its surroundings
+  // feet of those who stand about on a lawn press it down; called once everybody has a place (crowd/campus.js), before the maps go to the graphics card for good
+  tread(list) {
+    if (!this.B || this.texE) return; const was = new Map(); for (const P of list) { if (P.up || P.seat || P.z !== undefined && P.z !== null) continue; const d = this.at(P.x, P.y); if (Math.min(d[0], d[1], d[2]) < 0.2) continue;
+      this.near1([P.x, P.y], [P.x, P.y + 0.01], 1.5, (k, e) => { const i = k * 4 + 3; if (!was.has(i)) was.set(i, this.B[i]); if (this.B[i] < 97) this.B[i] = Math.min(97, this.B[i] + 62 * (1 - e / 1.5)); }); }
+    if (was.size) this.texB.needsUpdate = true; return was.size;
+  }
+  lows(lite) { // on paving the wear channel means "holds water": the spot sits below its surroundings. Up to 0.6 it is only damp there; above that no way leads out: the lowest point of a ring of 5 m lies higher
     for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
       const hard = Math.max(this.a1(i, j, 0), this.a1(i, j, 1), this.a1(i, j, 2)); if (hard < 128) continue;
-      const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); if (this.dry.some((r) => inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } let m = 0; for (let k = 0; k < 8; k++) m += TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5) / 8;
-      this.B[(j * this.W1 + i) * 4 + 3] = Math.max(0, Math.min(255, (m - h) / 0.09 * 255));
+      const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); if (this.dry.some((r) => inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } let m = 0, rim = 1e9; for (let k = 0; k < 8; k++) { const v = TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5); m += v / 8; rim = Math.min(rim, v); }
+      const low = Math.max(0, Math.min(1, (m - h) / 0.09)); this.B[(j * this.W1 + i) * 4 + 3] = 255 * (lite ? low : Math.max(low * 0.6, Math.min(1, 0.6 + (rim - h - 0.008) / 0.09) * (rim - h > 0.008 && m - h > 0.03 ? 1 : 0)));
     }
   }
   soften() { // woodland edges wander instead of following the survey line
@@ -267,6 +273,9 @@ export const LAWN_GLSL = `
     vec2 w = q + (n1.rg - 0.5) * 1.6 + (n2.rg - 0.5) * 0.35; float pass = w.y * 2.067, bar = smoothstep(-0.3, 0.3, sin(pass)) * 2.0 - 1.0, open = (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - treed) * gMow, wheel = smoothstep(0.93, 1.0, sin(pass * 2.0 + 0.6)) * smoothstep(0.35, 0.65, n2.g) * open; bar *= 0.55 * (1.0 - treed) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - 0.75 * crown) * smoothstep(0.7, 1.9, min(sH, 2.0)) * gMow; /* none in meadows, woods, under crowns or along the slabs, where the trimmer goes */
     s.dry = min(1.0, s.dry + 0.10 * wheel); s.lay = vec2(1.0, 0.0) * bar * 0.50 + (n3.rg - 0.5) * 0.8 + (n5.rg - 0.5) * 0.5 + (n2.gr - 0.5) * 0.4;
     s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 - 0.30 * rim + 0.55 * smoothstep(0.10, 0.0, sH) * step(-0.2, sH) * smoothstep(0.55, 0.70, n4.b * 0.6 + n3.r * 0.4)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
+    #ifndef GSLIM
+    { float press = smoothstep(0.17, 0.36, B.a) * (1.0 - s.wood); s.hgt *= 1.0 - 0.45 * press; s.lay *= 1.0 + 0.9 * press; } /* where people stand and cut corners the blades lie down */
+    #endif
     s.live = smoothstep(-0.055, 0.015, sH + (n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045) * (1.0 - 0.55 * s.thin) * (1.0 - 0.95 * s.bare) * (1.0 - 0.94 * s.wood) * smoothstep(0.7, 1.9, sS);
     vec3 c = mix(vec3(0.101, 0.150, 0.046), vec3(0.118, 0.161, 0.050), smoothstep(0.30, 0.72, brd)); // watered cool-season grass in late October: an even mid green
     c = mix(c, vec3(0.235, 0.205, 0.090), s.dry * 0.62); c *= mix(vec3(1.0), vec3(0.80, 0.91, 0.82), s.clo * 0.85); c *= mix(vec3(1.0), vec3(0.78, 0.90, 0.95), s.fes * 0.8);
@@ -297,7 +306,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
       precision highp sampler2DArray;
       varying vec3 vGP, vGNw; uniform sampler2DArray uGC, uGM; ${LAWN_GLSL}
       ${lite ? '#define GLITE' : ''}
-      vec3 gNw; float gRoad = 0.0; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
+      vec3 gNw; float gRoad = 0.0, gPool = 0.0, gSee = 1.0; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
       float turfFar0(float d) { return smoothstep(3.0, 16.0, d); }
@@ -437,17 +446,22 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw);
           
           #ifndef GLITE
-          damp *= 1.0 - 0.75 * mR; pud *= 1.0 - 0.85 * mR; // asphalt drains and dries first
+          { float pool = smoothstep(0.62, 0.90, B.a); lw += 0.14 * pool; pud = smoothstep(0.80, 0.93, lw); damp = smoothstep(0.52, 0.80, lw) * (1.0 - 0.75 * mR * (1.0 - pool)); } // asphalt drains and dries first, but for the hollows
+          gPool = pud * hard; gSee = 0.75 - 0.35 * smoothstep(0.10, 0.50, clamp(B.g * 2.0 - 1.004, 0.0, 1.0) + 0.35 * (n3.b - 0.5)); // walls and trees round about take a quarter of the sky from the water, a crown above it more
           #endif
           pc *= 1.0 - 0.42 * damp - 0.22 * pud; pr = mix(pr, 0.42, damp * 0.6); pr = mix(pr, 0.035 * hard, pud); ps *= 1.0 - 0.985 * pud;
           col = mix(col, pc / max(hard, 0.01), hard); slope = slope * (1.0 - hard) + ps; gRough = gRough * (1.0 - hard) + pr; gTurf *= 1.0 - hard; gOcc = mix(gOcc, 1.0, hard);
         }
         diffuseColor.rgb = col * gOcc; float sf = 1.0 - 0.6 * smoothstep(40.0, 200.0, dist);
-        gNw = normalize(normalize(vGNw) + vec3(slope.x, 0.0, -slope.y) * sf);
+        #ifdef GLITE
+          gNw = normalize(normalize(vGNw) + vec3(slope.x, 0.0, -slope.y) * sf);
+        #else
+          gNw = normalize(mix(normalize(vGNw), vec3(0.0, 1.0, 0.0), gPool) + vec3(slope.x, 0.0, -slope.y) * sf); // water lies level
+        #endif
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
       // open shade on asphalt: buildings, tents and people round it throw sunlight in, a blue sky alone leaves it nearly black and far too blue
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float side = 1.0 - smoothstep(0.35, 0.7, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), road = max(gRoad, side), l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * (1.75 + side * 0.95) /* the face of a kerb sees the sunny road, not the sky */, road); }')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n #ifndef GLITE\n reflectedLight.indirectSpecular *= mix(1.0, gSee, gPool);\n #endif\n { float side = 1.0 - smoothstep(0.35, 0.7, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), road = max(gRoad, side), l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * (1.75 + side * 0.95) /* the face of a kerb sees the sunny road, not the sky */, road); }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz); tfN = gTn; tfT = gTh; tfK = gTurf; tfPen = 0.17 * gTurf; tfTr = 0.7 - 0.6 * gDead; tfUp = gTu; tfLay = gLay; tfFar = turfFar(length(vViewPosition));');
     turfLit(sh);
   });
