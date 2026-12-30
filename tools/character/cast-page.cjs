@@ -114,12 +114,12 @@ const actors = require('../../assets/character/audition.json');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     await page.click('#slow');
-    for (const name of ['mature', 'quiet', 'story', 'warmth', 'flow']) {
+    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'flow']) {
       await page.click('[data-reading="' + name + '"]');
       await page.waitForFunction(name => {
         const film = document.getElementById('take');
         return !document.querySelector('[data-reading]').disabled && !film.seeking &&
-          document.getElementById('editPose').href.endsWith('?take=' + (name === 'warmth' ? 'flow&warmth=100' : name) + '&actor=Reed&frame=220');
+          document.getElementById('editPose').href.endsWith('?take=' + ({warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
       }, name);
       assert.equal(await take.evaluate(t => Math.floor(t.currentTime * 24) + 50), 220);
       assert.equal(await take.evaluate(t => t.playbackRate), 0.5);
@@ -128,6 +128,16 @@ const actors = require('../../assets/character/audition.json');
       await page.setViewportSize({ width, height: 850 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     }
+    const deepLink = new URL(page.url());
+    deepLink.search = '?reading=attention';
+    deepLink.hash = 'reading';
+    await page.goto(deepLink.href);
+    await page.waitForFunction(() => document.querySelector('[data-reading="attention"]').getAttribute('aria-pressed') === 'true'
+      && document.getElementById('take').readyState >= 1);
+    await page.click('#reading [data-at="128"]');
+    await page.waitForFunction(() => document.getElementById('editPose').href.endsWith(
+      '?take=flow&warmth=100&attention=100&actor=Reed&frame=128'));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
     assert.deepEqual(errors, []);
     console.log('Ten cast links, full sheet, synchronized studies and phone layout passed');
   } finally {

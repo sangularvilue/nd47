@@ -1720,3 +1720,28 @@ The delivered clip is warm/take/light/story-light.mp4. The sheet warm/warmth.png
 
 JS passed all 95 tests. A comparison at the curve boundary initially failed on a 1.1e-16 interpolation difference. The test now allows 1e-12 for sampled values outside the cue. Authored keys and full face buffers at both endpoints still use exact comparisons. Python passed 43 with one skip. Flow editor checks covered interaction with another accent, gaze editing, the cast link, saved tracks and reset. Both audio streams produced the same FFmpeg packet hash.
 Local and packaged cast checks passed, including switching between all five synced readings and opening the corresponding editor settings. Verified ZIP integrity and compared served and archived Smile evidence and editor modules byte for byte.
+
+## 95 · Looking back to the listener (9e26cd3)
+
+[Reed in motion](evidence/attention-reading.mp4) · [Smile left, Look back right](evidence/attention-comparison.mp4) · [Matched poses](evidence/attention.jpg) · [Adjust the dip](../../character.html?take=flow&actor=Reed&frame=128&warmth=100&attention=100). The actor glances down during the existing blink. His head begins to follow two frames later. The eyes return while the head is still moving, then the actor lifts one brow more than the other. I chose this direction to see if the earlier smile could read as recollection. The voice is still the same licensed reading. The gesture is authored.
+
+Smile and Look back are independent 0–150% controls. Set both to 100% to match this film. The original Flow has both at zero. The mixer rebuilds the overlays on each word edit so that proportions do not depend on editing order. Save tracks exports the curves, including head, lids and gaze. The eye editor adds its corrections last. Imported baked curves need no mixer at playback. Use the age-range link to keep the settings at the current frame. The live campus is unchanged.
+
+Use the §91 checkout server, Python dependencies and CHARACTER_HDR. The first two directories below are the full §91 Flow proof and sparse §94 Smile proof. Keep their calibration frames and original passes. The new work directory should not exist yet. Run Blender separately from other large jobs on this Cloud host.
+
+```sh
+export CHARACTER_CPU_CANVAS=1 OPENBLAS_NUM_THREADS=1
+bash tools/character/attention-proof.sh "$work/flow" "$work/warm" "$work/attention" "$work/run/reed.json" "$work/run/quiet.so"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+READING_TAKE=flow node tools/character/story-ui.cjs
+python -m unittest discover -s tools/character -p 'test_*.py'
+node tools/character/cast-page.cjs
+```
+
+This run used the export, Cycles and filament commands separately, then resumed with --resume as argument six. The film is attention/take/light/story-light.mp4. The side-by-side file is attention/comparison.mp4. Use the original input directories for further retakes. The generated take/speech/scene.json only contains the matrices used by hair_light.py. Its head transforms follow the sparse retake for frames 121–161 and the full take elsewhere. The extra frames cover the hair simulation’s 42-step history at 90 Hz. The camera, speech timing and word controls are shared. The five pairs in attention.jpg are frames 126, 128, 131, 136 and 143 before the temporal hair filter.
+
+[Eye measurements](evidence/attention-eyes.json) · [Assembly](evidence/attention-assembly.json). On frame 128 Reed’s average gaze deviation from the lens rises from 7.43° in Smile to 13.18° in Look back. Both eyes return within 2° on frame 132, 167 ms later. The head continues turning from −1.33° yaw to +1.59° by frame 136. Both pupils remain at least 75% visible on 28 of the 29 sampled frames per take. These estimates use posed geometry. They cannot establish perceived eye contact. No central incisor intersections with the tested lip patches were detected in the 41 replacement frames. The last hair sample matched Flow within 4e−15 m. The other 145 frames reuse Flow. Both 24 fps movies run 7.75 seconds and retain the identical compressed Smile audio stream.
+
+The finished comparison shows the clearest change near 3.27 seconds. An independent agent reviewing unlabeled poses slightly preferred the second reading for its glance and return. The upper face still feels stiff, the cheeks look waxy and the mouth lacks convincing soft tissue movement. No human viewer test yet. Test a higher resolution crop of the eyelid margins, cornea and cheek highlights in matched lighting before adding more gestures.
+
+96 JavaScript checks passed. Python passed 43 with one skip. Flow editing and the cast page passed browser tests. The packaged cast page also passed. The ZIP passed integrity checks and its changed assets matched the checkout and the preview byte for byte.

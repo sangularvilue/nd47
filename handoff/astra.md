@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Look back · 9e26cd3
+
+[Compare takes](../docs/character/cast.html?reading=attention#reading) · [Edit frame 128](../character.html?take=flow&warmth=100&attention=100&actor=Reed&frame=128). Include attention.mjs alongside warmth.mjs, story.mjs, studio.mjs and character.html. Flow keeps both controls at zero by default. The independent smile and glance curves export through Save tracks. See [§95](../docs/character/HANDOFF.md) for the film, tests and remaining upper face and material problems. Campus unchanged.
+
 ## Smile · 5fdbac5
 
 [Watch Reed](../docs/character/evidence/warmth-reading.mp4) · [Compare three faces](../docs/character/cast.html#smile) · [Edit at 136](../character.html?take=flow&warmth=100&actor=Reed&frame=136). Include warmth.mjs alongside story.mjs, studio.mjs and character.html. This control layers over Flow and exports to standard animation curves. The new shot changes 29 frames and preserves the licensed audio. See [§94](../docs/character/HANDOFF.md) for the commands. The gaze and head remain too still during this cue. Campus unchanged.

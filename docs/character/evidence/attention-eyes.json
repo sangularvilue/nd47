@@ -1,0 +1,7511 @@
+{
+  "description": "Per-eye arrays use cache iris mesh order. Positive yaw points toward world +X, positive pitch points up. Lens angle is the 3D angular error for each eye. Pupil fractions use the geometric depth test on the rendered portrait.",
+  "takes": {
+    "attention": {
+      "fps": 24,
+      "sharedRangeEvents": {
+        "dipWindow": [
+          125,
+          134
+        ],
+        "lowestEyeline": {
+          "frame": 127,
+          "seconds": 5.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.375,
+            108.188
+          ],
+          "lensAngleDegrees": [
+            13.1766,
+            13.0753
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.2365,
+              -6.9846
+            ],
+            [
+              -0.0926,
+              -7.1056
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.5234,
+              -7.9602
+            ],
+            [
+              -10.4237,
+              -7.9254
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -3.0881,
+            -3.3467
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.924,
+              2.495
+            ],
+            [
+              -4.405,
+              2.369
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -1.982,
+              2.972
+            ],
+            [
+              -4.044,
+              3.017
+            ]
+          ]
+        },
+        "farthestFromLens": {
+          "frame": 128,
+          "seconds": 5.3333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            106.562,
+            105.375
+          ],
+          "lensAngleDegrees": [
+            13.239,
+            13.1286
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.2704,
+              -7.0152
+            ],
+            [
+              -0.1266,
+              -7.1468
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.604,
+              -7.9576
+            ],
+            [
+              -10.496,
+              -7.9191
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -3.5408,
+            -3.0218
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.949,
+              2.498
+            ],
+            [
+              -4.425,
+              2.364
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -2.084,
+              2.691
+            ],
+            [
+              -4.364,
+              2.856
+            ]
+          ]
+        },
+        "closestAfterPeak": {
+          "frame": 149,
+          "seconds": 6.2083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            122.75,
+            112.812
+          ],
+          "lensAngleDegrees": [
+            0.4273,
+            0.4708
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7921,
+              0.5689
+            ],
+            [
+              10.9058,
+              0.6541
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4212,
+              -0.0719
+            ],
+            [
+              0.4673,
+              -0.0576
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.928,
+            -0.9678
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.442,
+              -0.005
+            ],
+            [
+              -1.153,
+              0.045
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.185,
+              0.108
+            ],
+            [
+              -0.52,
+              0.357
+            ]
+          ]
+        },
+        "secondsFromPeakToClosest": 0.875,
+        "firstVisibleReturnWithinTwoDegrees": {
+          "frame": 132,
+          "seconds": 5.5,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            95.625,
+            101.25
+          ],
+          "lensAngleDegrees": [
+            1.7843,
+            1.7439
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.7062,
+              -1.0845
+            ],
+            [
+              9.8162,
+              -1.2911
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.3992,
+              -1.739
+            ],
+            [
+              -0.3478,
+              -1.7089
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.3265,
+            0.338
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.186,
+              0.604
+            ],
+            [
+              -1.399,
+              0.457
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.938,
+              0.369
+            ],
+            [
+              -1.149,
+              0.673
+            ]
+          ]
+        },
+        "framesWithBothPupilsAtLeast75Percent": [
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153
+        ]
+      },
+      "frames": [
+        {
+          "frame": 121,
+          "seconds": 5.0417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            93.188,
+            103.312
+          ],
+          "lensAngleDegrees": [
+            6.5169,
+            6.4742
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.4558,
+              -2.7932
+            ],
+            [
+              4.5743,
+              -2.8794
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4566,
+              -3.5658
+            ],
+            [
+              -5.4236,
+              -3.5384
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.392,
+            -1.1108
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.376,
+              1.129
+            ],
+            [
+              -2.94,
+              1.053
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.234,
+              1.705
+            ],
+            [
+              -2.633,
+              1.711
+            ]
+          ]
+        },
+        {
+          "frame": 122,
+          "seconds": 5.0833,
+          "pupilVisibleFraction": [
+            0.0,
+            0.3824
+          ],
+          "irisVisibleAreaPx": [
+            0.062,
+            31.188
+          ],
+          "lensAngleDegrees": [
+            11.8548,
+            11.8083
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -3.6734,
+              -6.2057
+            ],
+            [
+              0.4644,
+              -6.3007
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -9.6041,
+              -6.9729
+            ],
+            [
+              -9.5509,
+              -6.9677
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3163,
+            -1.1001
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.642,
+              2.178
+            ],
+            [
+              -4.158,
+              2.091
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              7.774,
+              5.158
+            ],
+            [
+              4.214,
+              3.109
+            ]
+          ]
+        },
+        {
+          "frame": 123,
+          "seconds": 5.125,
+          "pupilVisibleFraction": [
+            0.0,
+            0.0
+          ],
+          "irisVisibleAreaPx": [
+            0.0,
+            0.0
+          ],
+          "lensAngleDegrees": [
+            12.6055,
+            12.5543
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.1279,
+              -6.7921
+            ],
+            [
+              0.015,
+              -6.8783
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.0995,
+              -7.5716
+            ],
+            [
+              -10.0384,
+              -7.5685
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.0034,
+            -1.3149
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.791,
+              2.359
+            ],
+            [
+              -4.297,
+              2.275
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              5.96,
+              6.34
+            ],
+            [
+              1.502,
+              6.004
+            ]
+          ]
+        },
+        {
+          "frame": 124,
+          "seconds": 5.1667,
+          "pupilVisibleFraction": [
+            0.0,
+            0.0
+          ],
+          "irisVisibleAreaPx": [
+            0.0,
+            0.0
+          ],
+          "lensAngleDegrees": [
+            12.7178,
+            12.6568
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.1309,
+              -6.8319
+            ],
+            [
+              0.0125,
+              -6.9121
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.1728,
+              -7.6613
+            ],
+            [
+              -10.1046,
+              -7.6513
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.6627,
+            -1.8682
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.814,
+              2.386
+            ],
+            [
+              -4.316,
+              2.301
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              6.89,
+              5.558
+            ],
+            [
+              5.789,
+              4.945
+            ]
+          ]
+        },
+        {
+          "frame": 125,
+          "seconds": 5.2083,
+          "pupilVisibleFraction": [
+            0.7897,
+            0.6813
+          ],
+          "irisVisibleAreaPx": [
+            63.0,
+            54.375
+          ],
+          "lensAngleDegrees": [
+            12.8834,
+            12.8094
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.1608,
+              -6.8795
+            ],
+            [
+              -0.0173,
+              -6.9697
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.29,
+              -7.7814
+            ],
+            [
+              -10.2122,
+              -7.7625
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.5111,
+            -2.6024
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.851,
+              2.427
+            ],
+            [
+              -4.346,
+              2.331
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -1.019,
+              3.121
+            ],
+            [
+              -4.629,
+              3.028
+            ]
+          ]
+        },
+        {
+          "frame": 126,
+          "seconds": 5.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            104.188,
+            96.5
+          ],
+          "lensAngleDegrees": [
+            13.0487,
+            12.9614
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.2009,
+              -6.9309
+            ],
+            [
+              -0.0573,
+              -7.0413
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.41,
+              -7.8972
+            ],
+            [
+              -10.3221,
+              -7.8698
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -2.3286,
+            -3.2399
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.889,
+              2.471
+            ],
+            [
+              -4.378,
+              2.357
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -1.288,
+              2.92
+            ],
+            [
+              -4.14,
+              2.709
+            ]
+          ]
+        },
+        {
+          "frame": 127,
+          "seconds": 5.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.375,
+            108.188
+          ],
+          "lensAngleDegrees": [
+            13.1766,
+            13.0753
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.2365,
+              -6.9846
+            ],
+            [
+              -0.0926,
+              -7.1056
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.5234,
+              -7.9602
+            ],
+            [
+              -10.4237,
+              -7.9254
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -3.0881,
+            -3.3467
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.924,
+              2.495
+            ],
+            [
+              -4.405,
+              2.369
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -1.982,
+              2.972
+            ],
+            [
+              -4.044,
+              3.017
+            ]
+          ]
+        },
+        {
+          "frame": 128,
+          "seconds": 5.3333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            106.562,
+            105.375
+          ],
+          "lensAngleDegrees": [
+            13.239,
+            13.1286
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -4.2704,
+              -7.0152
+            ],
+            [
+              -0.1266,
+              -7.1468
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -10.604,
+              -7.9576
+            ],
+            [
+              -10.496,
+              -7.9191
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -3.5408,
+            -3.0218
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -1.949,
+              2.498
+            ],
+            [
+              -4.425,
+              2.364
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -2.084,
+              2.691
+            ],
+            [
+              -4.364,
+              2.856
+            ]
+          ]
+        },
+        {
+          "frame": 129,
+          "seconds": 5.375,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            106.625,
+            105.75
+          ],
+          "lensAngleDegrees": [
+            8.7343,
+            8.626
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              -0.2853,
+              -4.8241
+            ],
+            [
+              3.842,
+              -4.9533
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -6.618,
+              -5.7078
+            ],
+            [
+              -6.5248,
+              -5.6504
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -3.5486,
+            -2.4079
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.733,
+              1.807
+            ],
+            [
+              -3.26,
+              1.68
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.872,
+              2.654
+            ],
+            [
+              -3.024,
+              2.189
+            ]
+          ]
+        },
+        {
+          "frame": 130,
+          "seconds": 5.4167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            104.25,
+            104.438
+          ],
+          "lensAngleDegrees": [
+            3.0003,
+            2.9265
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              4.9913,
+              -1.8915
+            ],
+            [
+              9.1051,
+              -2.0492
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -1.2969,
+              -2.7056
+            ],
+            [
+              -1.2214,
+              -2.6595
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -3.1345,
+            -1.5787
+          ],
+          "irisTipFromGlobePx": [
+            [
+              0.91,
+              0.889
+            ],
+            [
+              -1.664,
+              0.762
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.822,
+              0.688
+            ],
+            [
+              -1.357,
+              1.44
+            ]
+          ]
+        },
+        {
+          "frame": 131,
+          "seconds": 5.4583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            99.188,
+            102.438
+          ],
+          "lensAngleDegrees": [
+            2.4152,
+            2.3576
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.3915,
+              -1.5404
+            ],
+            [
+              9.5034,
+              -1.7225
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.8145,
+              -2.2738
+            ],
+            [
+              -0.7501,
+              -2.2351
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -2.3369,
+            -0.6113
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.059,
+              0.762
+            ],
+            [
+              -1.521,
+              0.625
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.936,
+              1.259
+            ],
+            [
+              -1.647,
+              1.027
+            ]
+          ]
+        },
+        {
+          "frame": 132,
+          "seconds": 5.5,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            95.625,
+            101.25
+          ],
+          "lensAngleDegrees": [
+            1.7843,
+            1.7439
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.7062,
+              -1.0845
+            ],
+            [
+              9.8162,
+              -1.2911
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.3992,
+              -1.739
+            ],
+            [
+              -0.3478,
+              -1.7089
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.3265,
+            0.338
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.186,
+              0.604
+            ],
+            [
+              -1.399,
+              0.457
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.938,
+              0.369
+            ],
+            [
+              -1.149,
+              0.673
+            ]
+          ]
+        },
+        {
+          "frame": 133,
+          "seconds": 5.5417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            93.188,
+            99.438
+          ],
+          "lensAngleDegrees": [
+            1.2379,
+            1.2167
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.041,
+              -0.647
+            ],
+            [
+              10.1495,
+              -0.8731
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.0355,
+              -1.2374
+            ],
+            [
+              0.0748,
+              -1.2144
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.2732,
+            1.1109
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.319,
+              0.455
+            ],
+            [
+              -1.27,
+              0.3
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.665,
+              0.431
+            ],
+            [
+              -0.576,
+              0.414
+            ]
+          ]
+        },
+        {
+          "frame": 134,
+          "seconds": 5.5833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            94.75,
+            99.75
+          ],
+          "lensAngleDegrees": [
+            0.8762,
+            0.894
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.668,
+              0.0851
+            ],
+            [
+              10.7753,
+              -0.1545
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.7454,
+              -0.4605
+            ],
+            [
+              0.7747,
+              -0.4463
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.6743,
+            1.6426
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.537,
+              0.219
+            ],
+            [
+              -1.057,
+              0.061
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.624,
+              -0.205
+            ],
+            [
+              -0.424,
+              0.137
+            ]
+          ]
+        },
+        {
+          "frame": 135,
+          "seconds": 5.625,
+          "pupilVisibleFraction": [
+            0.978,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            95.562,
+            100.875
+          ],
+          "lensAngleDegrees": [
+            0.8836,
+            0.8997
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.679,
+              0.1493
+            ],
+            [
+              10.7866,
+              -0.0852
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.8008,
+              -0.3734
+            ],
+            [
+              0.8245,
+              -0.36
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.2983,
+            1.8797
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.553,
+              0.19
+            ],
+            [
+              -1.042,
+              0.036
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.908,
+              -0.441
+            ],
+            [
+              -0.567,
+              0.36
+            ]
+          ]
+        },
+        {
+          "frame": 136,
+          "seconds": 5.6667,
+          "pupilVisibleFraction": [
+            0.978,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            96.375,
+            101.125
+          ],
+          "lensAngleDegrees": [
+            0.8897,
+            0.9039
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.6888,
+              0.1771
+            ],
+            [
+              10.797,
+              -0.0465
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.8196,
+              -0.3462
+            ],
+            [
+              0.8403,
+              -0.333
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.5872,
+            1.825
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.559,
+              0.178
+            ],
+            [
+              -1.038,
+              0.031
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.985,
+              -0.738
+            ],
+            [
+              0.106,
+              0.076
+            ]
+          ]
+        },
+        {
+          "frame": 137,
+          "seconds": 5.7083,
+          "pupilVisibleFraction": [
+            0.978,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            97.688,
+            103.25
+          ],
+          "lensAngleDegrees": [
+            0.8879,
+            0.9012
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7077,
+              0.2001
+            ],
+            [
+              10.8169,
+              -0.0055
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.8237,
+              -0.3314
+            ],
+            [
+              0.8432,
+              -0.3181
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.6667,
+            1.6461
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.561,
+              0.168
+            ],
+            [
+              -1.038,
+              0.033
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.94,
+              -0.421
+            ],
+            [
+              -1.055,
+              0.076
+            ]
+          ]
+        },
+        {
+          "frame": 138,
+          "seconds": 5.75,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            99.625,
+            103.938
+          ],
+          "lensAngleDegrees": [
+            0.8709,
+            0.8846
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7296,
+              0.2242
+            ],
+            [
+              10.84,
+              0.0441
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.8118,
+              -0.3152
+            ],
+            [
+              0.8315,
+              -0.3018
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.5899,
+            1.4274
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.558,
+              0.155
+            ],
+            [
+              -1.042,
+              0.036
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.181,
+              -1.664
+            ],
+            [
+              -0.594,
+              -0.669
+            ]
+          ]
+        },
+        {
+          "frame": 139,
+          "seconds": 5.7917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            100.125,
+            104.562
+          ],
+          "lensAngleDegrees": [
+            0.8369,
+            0.8523
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.749,
+              0.2501
+            ],
+            [
+              10.8605,
+              0.0999
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.7845,
+              -0.2915
+            ],
+            [
+              0.8056,
+              -0.2781
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.3993,
+            1.247
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.55,
+              0.138
+            ],
+            [
+              -1.05,
+              0.038
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.135,
+              -0.369
+            ],
+            [
+              -0.696,
+              0.379
+            ]
+          ]
+        },
+        {
+          "frame": 140,
+          "seconds": 5.8333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            101.688,
+            103.438
+          ],
+          "lensAngleDegrees": [
+            0.7822,
+            0.8013
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7646,
+              0.275
+            ],
+            [
+              10.8772,
+              0.1557
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.7366,
+              -0.2633
+            ],
+            [
+              0.7613,
+              -0.2499
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.0362,
+            1.1234
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.536,
+              0.119
+            ],
+            [
+              -1.064,
+              0.039
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.367,
+              -1.314
+            ],
+            [
+              -0.54,
+              0.274
+            ]
+          ]
+        },
+        {
+          "frame": 141,
+          "seconds": 5.875,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            103.5,
+            102.375
+          ],
+          "lensAngleDegrees": [
+            0.7084,
+            0.7336
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7764,
+              0.2997
+            ],
+            [
+              10.8898,
+              0.2098
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.6708,
+              -0.2277
+            ],
+            [
+              0.7016,
+              -0.2144
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.5135,
+            1.0931
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.516,
+              0.099
+            ],
+            [
+              -1.082,
+              0.037
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.636,
+              0.422
+            ],
+            [
+              -0.258,
+              -0.593
+            ]
+          ]
+        },
+        {
+          "frame": 142,
+          "seconds": 5.9167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            105.812,
+            102.25
+          ],
+          "lensAngleDegrees": [
+            0.6467,
+            0.678
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7888,
+              0.334
+            ],
+            [
+              10.9027,
+              0.2743
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.6192,
+              -0.1868
+            ],
+            [
+              0.6554,
+              -0.1736
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.0536,
+            1.0117
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.501,
+              0.077
+            ],
+            [
+              -1.095,
+              0.034
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.715,
+              0.023
+            ],
+            [
+              -0.257,
+              0.317
+            ]
+          ]
+        },
+        {
+          "frame": 143,
+          "seconds": 5.9583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            108.562,
+            102.812
+          ],
+          "lensAngleDegrees": [
+            0.5914,
+            0.6284
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.8002,
+              0.3763
+            ],
+            [
+              10.9145,
+              0.347
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5732,
+              -0.1459
+            ],
+            [
+              0.6142,
+              -0.1328
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.34,
+            0.8427
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.487,
+              0.054
+            ],
+            [
+              -1.108,
+              0.031
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.818,
+              0.084
+            ],
+            [
+              -0.967,
+              0.731
+            ]
+          ]
+        },
+        {
+          "frame": 144,
+          "seconds": 6.0,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.438,
+            104.312
+          ],
+          "lensAngleDegrees": [
+            0.5425,
+            0.5843
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.8085,
+              0.4222
+            ],
+            [
+              10.9229,
+              0.4219
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5315,
+              -0.1091
+            ],
+            [
+              0.5764,
+              -0.0959
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.6566,
+            0.5989
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.474,
+              0.034
+            ],
+            [
+              -1.119,
+              0.029
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.619,
+              0.195
+            ],
+            [
+              -0.379,
+              0.825
+            ]
+          ]
+        },
+        {
+          "frame": 145,
+          "seconds": 6.0417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            113.312,
+            105.938
+          ],
+          "lensAngleDegrees": [
+            0.502,
+            0.547
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.8121,
+              0.4667
+            ],
+            [
+              10.9264,
+              0.4925
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4954,
+              -0.081
+            ],
+            [
+              0.5428,
+              -0.0677
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.876,
+            0.2927
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.464,
+              0.017
+            ],
+            [
+              -1.129,
+              0.029
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.006,
+              -0.301
+            ],
+            [
+              -0.483,
+              0.079
+            ]
+          ]
+        },
+        {
+          "frame": 146,
+          "seconds": 6.0833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            115.75,
+            107.062
+          ],
+          "lensAngleDegrees": [
+            0.4721,
+            0.5185
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.8108,
+              0.5048
+            ],
+            [
+              10.925,
+              0.5522
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4675,
+              -0.0661
+            ],
+            [
+              0.5158,
+              -0.0526
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9828,
+            -0.0604
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.455,
+              0.005
+            ],
+            [
+              -1.138,
+              0.031
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.517,
+              -0.39
+            ],
+            [
+              -0.321,
+              0.036
+            ]
+          ]
+        },
+        {
+          "frame": 147,
+          "seconds": 6.125,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.562,
+            109.375
+          ],
+          "lensAngleDegrees": [
+            0.4484,
+            0.4949
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.8057,
+              0.536
+            ],
+            [
+              10.9197,
+              0.6011
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4445,
+              -0.0597
+            ],
+            [
+              0.4928,
+              -0.046
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.0214,
+            -0.4074
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.448,
+              -0.002
+            ],
+            [
+              -1.145,
+              0.035
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.397,
+              -0.23
+            ],
+            [
+              -0.882,
+              -0.618
+            ]
+          ]
+        },
+        {
+          "frame": 148,
+          "seconds": 6.1667,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.312,
+            111.188
+          ],
+          "lensAngleDegrees": [
+            0.4322,
+            0.4778
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7988,
+              0.5583
+            ],
+            [
+              10.9126,
+              0.6364
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4279,
+              -0.0612
+            ],
+            [
+              0.4755,
+              -0.0472
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.005,
+            -0.7166
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.443,
+              -0.006
+            ],
+            [
+              -1.15,
+              0.039
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.64,
+              0.135
+            ],
+            [
+              -0.934,
+              1.044
+            ]
+          ]
+        },
+        {
+          "frame": 149,
+          "seconds": 6.2083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            122.75,
+            112.812
+          ],
+          "lensAngleDegrees": [
+            0.4273,
+            0.4708
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7921,
+              0.5689
+            ],
+            [
+              10.9058,
+              0.6541
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4212,
+              -0.0719
+            ],
+            [
+              0.4673,
+              -0.0576
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.928,
+            -0.9678
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.442,
+              -0.005
+            ],
+            [
+              -1.153,
+              0.045
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.185,
+              0.108
+            ],
+            [
+              -0.52,
+              0.357
+            ]
+          ]
+        },
+        {
+          "frame": 150,
+          "seconds": 6.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.688,
+            113.312
+          ],
+          "lensAngleDegrees": [
+            0.9806,
+            1.0259
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              7.3315,
+              0.8053
+            ],
+            [
+              11.4454,
+              0.891
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.9693,
+              0.1486
+            ],
+            [
+              1.0134,
+              0.1598
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.7852,
+            -1.1411
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.611,
+              -0.074
+            ],
+            [
+              -0.986,
+              -0.022
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.344,
+              -0.525
+            ],
+            [
+              -0.487,
+              -0.109
+            ]
+          ]
+        },
+        {
+          "frame": 151,
+          "seconds": 6.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.188,
+            112.75
+          ],
+          "lensAngleDegrees": [
+            2.4123,
+            2.4538
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.6579,
+              1.3755
+            ],
+            [
+              12.7727,
+              1.4559
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.3061,
+              0.7089
+            ],
+            [
+              2.349,
+              0.7111
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.6291,
+            -1.2504
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.022,
+              -0.246
+            ],
+            [
+              -0.579,
+              -0.192
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.231,
+              -0.195
+            ],
+            [
+              -0.171,
+              -0.504
+            ]
+          ]
+        },
+        {
+          "frame": 152,
+          "seconds": 6.3333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            118.688,
+            113.0
+          ],
+          "lensAngleDegrees": [
+            2.6576,
+            2.6974
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8794,
+              1.4769
+            ],
+            [
+              12.9944,
+              1.559
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5335,
+              0.8042
+            ],
+            [
+              2.5751,
+              0.8047
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.5247,
+            -1.3166
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.092,
+              -0.276
+            ],
+            [
+              -0.51,
+              -0.22
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.128,
+              -0.98
+            ],
+            [
+              0.057,
+              0.098
+            ]
+          ]
+        },
+        {
+          "frame": 153,
+          "seconds": 6.375,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.312,
+            113.625
+          ],
+          "lensAngleDegrees": [
+            2.6575,
+            2.6966
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8723,
+              1.4817
+            ],
+            [
+              12.9871,
+              1.5666
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5323,
+              0.8074
+            ],
+            [
+              2.5732,
+              0.808
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.4589,
+            -1.3306
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.092,
+              -0.278
+            ],
+            [
+              -0.51,
+              -0.22
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.175,
+              -0.638
+            ],
+            [
+              0.04,
+              -0.44
+            ]
+          ]
+        },
+        {
+          "frame": 154,
+          "seconds": 6.4167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.875,
+            114.5
+          ],
+          "lensAngleDegrees": [
+            2.6654,
+            2.7035
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8643,
+              1.4865
+            ],
+            [
+              12.9792,
+              1.5748
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5362,
+              0.8211
+            ],
+            [
+              2.5762,
+              0.8216
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.3592,
+            -1.2353
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.093,
+              -0.283
+            ],
+            [
+              -0.509,
+              -0.223
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.145,
+              -0.65
+            ],
+            [
+              0.494,
+              -0.876
+            ]
+          ]
+        },
+        {
+          "frame": 155,
+          "seconds": 6.4583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.562,
+            111.25
+          ],
+          "lensAngleDegrees": [
+            5.0413,
+            5.0772
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              11.3454,
+              0.5668
+            ],
+            [
+              15.4586,
+              0.6724
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              5.041,
+              -0.0748
+            ],
+            [
+              5.0772,
+              -0.0625
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.132,
+            -0.989
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.859,
+              -0.012
+            ],
+            [
+              0.257,
+              0.052
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.314,
+              -0.444
+            ],
+            [
+              0.771,
+              0.136
+            ]
+          ]
+        },
+        {
+          "frame": 156,
+          "seconds": 6.5,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            115.812,
+            107.0
+          ],
+          "lensAngleDegrees": [
+            7.6184,
+            7.6472
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.8336,
+              -0.3326
+            ],
+            [
+              17.9459,
+              -0.2037
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.5601,
+              -0.9416
+            ],
+            [
+              7.5927,
+              -0.9124
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.1722,
+            -0.6521
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.624,
+              0.248
+            ],
+            [
+              1.026,
+              0.319
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.593,
+              0.059
+            ],
+            [
+              0.811,
+              0.829
+            ]
+          ]
+        },
+        {
+          "frame": 157,
+          "seconds": 6.5417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            114.25,
+            107.125
+          ],
+          "lensAngleDegrees": [
+            7.567,
+            7.5935
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.7587,
+              -0.2837
+            ],
+            [
+              17.8709,
+              -0.1502
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.5183,
+              -0.8577
+            ],
+            [
+              7.5481,
+              -0.8304
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.5012,
+            -0.2867
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.61,
+              0.22
+            ],
+            [
+              1.013,
+              0.295
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.255,
+              0.137
+            ],
+            [
+              1.35,
+              0.567
+            ]
+          ]
+        },
+        {
+          "frame": 158,
+          "seconds": 6.5833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.062,
+            106.312
+          ],
+          "lensAngleDegrees": [
+            7.4485,
+            7.4731
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.6211,
+              -0.2018
+            ],
+            [
+              17.7331,
+              -0.0651
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.4113,
+              -0.7442
+            ],
+            [
+              7.4385,
+              -0.7193
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.8026,
+            0.0457
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.576,
+              0.184
+            ],
+            [
+              0.979,
+              0.262
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.355,
+              0.64
+            ],
+            [
+              1.082,
+              0.256
+            ]
+          ]
+        },
+        {
+          "frame": 159,
+          "seconds": 6.625,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            108.0,
+            105.875
+          ],
+          "lensAngleDegrees": [
+            7.3937,
+            7.417
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.5493,
+              -0.1566
+            ],
+            [
+              17.6612,
+              -0.0171
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.3627,
+              -0.6769
+            ],
+            [
+              7.3883,
+              -0.6534
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.0241,
+            0.2832
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.56,
+              0.163
+            ],
+            [
+              0.964,
+              0.243
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.234,
+              0.451
+            ],
+            [
+              1.315,
+              0.496
+            ]
+          ]
+        },
+        {
+          "frame": 160,
+          "seconds": 6.6667,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            107.625,
+            106.812
+          ],
+          "lensAngleDegrees": [
+            6.992,
+            7.011
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.0652,
+              -0.6787
+            ],
+            [
+              17.1769,
+              -0.5281
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              6.8898,
+              -1.1917
+            ],
+            [
+              6.9146,
+              -1.1596
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.1147,
+            0.3682
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.416,
+              0.318
+            ],
+            [
+              0.819,
+              0.402
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.333,
+              0.678
+            ],
+            [
+              0.974,
+              0.814
+            ]
+          ]
+        },
+        {
+          "frame": 161,
+          "seconds": 6.7083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            109.375,
+            107.875
+          ],
+          "lensAngleDegrees": [
+            6.2794,
+            6.2818
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              11.8821,
+              -2.1051
+            ],
+            [
+              15.9954,
+              -1.9342
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              5.7107,
+              -2.6136
+            ],
+            [
+              5.7374,
+              -2.5601
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.1096,
+            0.4407
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.056,
+              0.751
+            ],
+            [
+              0.459,
+              0.836
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.416,
+              0.451
+            ],
+            [
+              0.825,
+              1.05
+            ]
+          ]
+        }
+      ]
+    },
+    "warm": {
+      "fps": 24,
+      "sharedRangeEvents": {
+        "dipWindow": [
+          125,
+          134
+        ],
+        "lowestEyeline": {
+          "frame": 126,
+          "seconds": 5.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            109.812,
+            102.625
+          ],
+          "lensAngleDegrees": [
+            7.4492,
+            7.3993
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.518,
+              -4.3548
+            ],
+            [
+              4.6441,
+              -4.3966
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4461,
+              -5.0872
+            ],
+            [
+              -5.4073,
+              -5.0558
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.4352,
+            -1.0805
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.371,
+              1.584
+            ],
+            [
+              -2.932,
+              1.53
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.097,
+              2.175
+            ],
+            [
+              -2.763,
+              2.016
+            ]
+          ]
+        },
+        "farthestFromLens": {
+          "frame": 127,
+          "seconds": 5.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            115.625,
+            114.062
+          ],
+          "lensAngleDegrees": [
+            7.4674,
+            7.4164
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5004,
+              -4.3935
+            ],
+            [
+              4.6268,
+              -4.4194
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4891,
+              -5.0679
+            ],
+            [
+              -5.4485,
+              -5.0367
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3669,
+            -0.6488
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.384,
+              1.573
+            ],
+            [
+              -2.944,
+              1.529
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.342,
+              2.05
+            ],
+            [
+              -2.805,
+              1.819
+            ]
+          ]
+        },
+        "closestAfterPeak": {
+          "frame": 144,
+          "seconds": 6.0,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.125,
+            102.625
+          ],
+          "lensAngleDegrees": [
+            0.3486,
+            0.4119
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7963,
+              0.5715
+            ],
+            [
+              10.9103,
+              0.6394
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3486,
+              0.0038
+            ],
+            [
+              0.4116,
+              0.017
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.9744,
+            -0.1746
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.419,
+              -0.023
+            ],
+            [
+              -1.169,
+              0.016
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.467,
+              -0.443
+            ],
+            [
+              -0.593,
+              -0.061
+            ]
+          ]
+        },
+        "secondsFromPeakToClosest": 0.7083,
+        "firstVisibleReturnWithinTwoDegrees": {
+          "frame": 131,
+          "seconds": 5.4583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            96.25,
+            101.625
+          ],
+          "lensAngleDegrees": [
+            1.8118,
+            1.7683
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.4242,
+              -1.1778
+            ],
+            [
+              9.5394,
+              -1.1706
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.7056,
+              -1.6688
+            ],
+            [
+              -0.6624,
+              -1.6395
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.4902,
+            0.9182
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.092,
+              0.514
+            ],
+            [
+              -1.496,
+              0.503
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.218,
+              0.222
+            ],
+            [
+              -1.096,
+              0.768
+            ]
+          ]
+        },
+        "framesWithBothPupilsAtLeast75Percent": [
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153
+        ]
+      },
+      "frames": [
+        {
+          "frame": 125,
+          "seconds": 5.2083,
+          "pupilVisibleFraction": [
+            0.7621,
+            0.6777
+          ],
+          "irisVisibleAreaPx": [
+            66.75,
+            58.812
+          ],
+          "lensAngleDegrees": [
+            7.4046,
+            7.3533
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5487,
+              -4.3101
+            ],
+            [
+              4.6746,
+              -4.3538
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4106,
+              -5.0597
+            ],
+            [
+              -5.3706,
+              -5.0276
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3535,
+            -1.1438
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.36,
+              1.576
+            ],
+            [
+              -2.921,
+              1.52
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.798,
+              2.409
+            ],
+            [
+              -1.212,
+              2.603
+            ]
+          ]
+        },
+        {
+          "frame": 126,
+          "seconds": 5.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            109.812,
+            102.625
+          ],
+          "lensAngleDegrees": [
+            7.4492,
+            7.3993
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.518,
+              -4.3548
+            ],
+            [
+              4.6441,
+              -4.3966
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4461,
+              -5.0872
+            ],
+            [
+              -5.4073,
+              -5.0558
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.4352,
+            -1.0805
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.371,
+              1.584
+            ],
+            [
+              -2.932,
+              1.53
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.097,
+              2.175
+            ],
+            [
+              -2.763,
+              2.016
+            ]
+          ]
+        },
+        {
+          "frame": 127,
+          "seconds": 5.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            115.625,
+            114.062
+          ],
+          "lensAngleDegrees": [
+            7.4674,
+            7.4164
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5004,
+              -4.3935
+            ],
+            [
+              4.6268,
+              -4.4194
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4891,
+              -5.0679
+            ],
+            [
+              -5.4485,
+              -5.0367
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3669,
+            -0.6488
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.384,
+              1.573
+            ],
+            [
+              -2.944,
+              1.529
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.342,
+              2.05
+            ],
+            [
+              -2.805,
+              1.819
+            ]
+          ]
+        },
+        {
+          "frame": 128,
+          "seconds": 5.3333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            109.375,
+            110.625
+          ],
+          "lensAngleDegrees": [
+            7.46,
+            7.4064
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5012,
+              -4.4129
+            ],
+            [
+              4.6277,
+              -4.4204
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.5245,
+              -5.0184
+            ],
+            [
+              -5.4808,
+              -4.9868
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.1893,
+            -0.1082
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.395,
+              1.552
+            ],
+            [
+              -2.953,
+              1.519
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.317,
+              2.193
+            ],
+            [
+              -3.212,
+              2.12
+            ]
+          ]
+        },
+        {
+          "frame": 129,
+          "seconds": 5.375,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            105.125,
+            108.688
+          ],
+          "lensAngleDegrees": [
+            5.5773,
+            5.5223
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              2.1147,
+              -3.3939
+            ],
+            [
+              6.2362,
+              -3.3858
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -3.9475,
+              -3.942
+            ],
+            [
+              -3.9054,
+              -3.9063
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.0269,
+            0.3459
+          ],
+          "irisTipFromGlobePx": [
+            [
+              0.091,
+              1.215
+            ],
+            [
+              -2.479,
+              1.195
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.252,
+              1.901
+            ],
+            [
+              -2.086,
+              1.856
+            ]
+          ]
+        },
+        {
+          "frame": 130,
+          "seconds": 5.4167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            101.438,
+            105.938
+          ],
+          "lensAngleDegrees": [
+            2.3426,
+            2.2956
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              4.9943,
+              -1.5547
+            ],
+            [
+              9.1101,
+              -1.5451
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -1.1031,
+              -2.0667
+            ],
+            [
+              -1.0628,
+              -2.0348
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.2605,
+            0.6942
+          ],
+          "irisTipFromGlobePx": [
+            [
+              0.969,
+              0.636
+            ],
+            [
+              -1.618,
+              0.625
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.65,
+              1.108
+            ],
+            [
+              -0.992,
+              1.323
+            ]
+          ]
+        },
+        {
+          "frame": 131,
+          "seconds": 5.4583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            96.25,
+            101.625
+          ],
+          "lensAngleDegrees": [
+            1.8118,
+            1.7683
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.4242,
+              -1.1778
+            ],
+            [
+              9.5394,
+              -1.1706
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.7056,
+              -1.6688
+            ],
+            [
+              -0.6624,
+              -1.6395
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.4902,
+            0.9182
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.092,
+              0.514
+            ],
+            [
+              -1.496,
+              0.503
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.218,
+              0.222
+            ],
+            [
+              -1.096,
+              0.768
+            ]
+          ]
+        },
+        {
+          "frame": 132,
+          "seconds": 5.5,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            92.25,
+            99.125
+          ],
+          "lensAngleDegrees": [
+            1.2736,
+            1.2361
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.7673,
+              -0.7269
+            ],
+            [
+              9.8819,
+              -0.7281
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.3907,
+              -1.2122
+            ],
+            [
+              -0.3451,
+              -1.187
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.6947,
+            0.9986
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.189,
+              0.375
+            ],
+            [
+              -1.399,
+              0.362
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.409,
+              0.629
+            ],
+            [
+              -0.973,
+              0.194
+            ]
+          ]
+        },
+        {
+          "frame": 133,
+          "seconds": 5.5417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            89.5,
+            95.375
+          ],
+          "lensAngleDegrees": [
+            0.817,
+            0.7939
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.1247,
+              -0.3185
+            ],
+            [
+              10.239,
+              -0.3324
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.0557,
+              -0.8151
+            ],
+            [
+              -0.0086,
+              -0.7939
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.8527,
+            0.9166
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.293,
+              0.257
+            ],
+            [
+              -1.297,
+              0.238
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.344,
+              0.354
+            ],
+            [
+              -0.669,
+              0.516
+            ]
+          ]
+        },
+        {
+          "frame": 134,
+          "seconds": 5.5833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            90.688,
+            94.812
+          ],
+          "lensAngleDegrees": [
+            0.5629,
+            0.6068
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.746,
+              0.3911
+            ],
+            [
+              10.8603,
+              0.3642
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5491,
+              -0.124
+            ],
+            [
+              0.5966,
+              -0.1109
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9214,
+            0.7468
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.48,
+              0.047
+            ],
+            [
+              -1.113,
+              0.025
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.207,
+              -0.589
+            ],
+            [
+              -0.692,
+              0.043
+            ]
+          ]
+        },
+        {
+          "frame": 135,
+          "seconds": 5.625,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            92.75,
+            95.875
+          ],
+          "lensAngleDegrees": [
+            0.5626,
+            0.6071
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7671,
+              0.4257
+            ],
+            [
+              10.8814,
+              0.4053
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5531,
+              -0.1033
+            ],
+            [
+              0.6004,
+              -0.0904
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9262,
+            0.5748
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.481,
+              0.038
+            ],
+            [
+              -1.112,
+              0.021
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.634,
+              -0.22
+            ],
+            [
+              -0.769,
+              -0.167
+            ]
+          ]
+        },
+        {
+          "frame": 136,
+          "seconds": 5.6667,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            94.0,
+            96.812
+          ],
+          "lensAngleDegrees": [
+            0.5444,
+            0.5886
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7695,
+              0.4453
+            ],
+            [
+              10.8839,
+              0.4363
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.535,
+              -0.1005
+            ],
+            [
+              0.5821,
+              -0.0875
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.936,
+            0.3451
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.476,
+              0.034
+            ],
+            [
+              -1.118,
+              0.024
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.738,
+              -0.958
+            ],
+            [
+              -1.006,
+              0.33
+            ]
+          ]
+        },
+        {
+          "frame": 137,
+          "seconds": 5.7083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            96.875,
+            98.438
+          ],
+          "lensAngleDegrees": [
+            0.5212,
+            0.5655
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7715,
+              0.469
+            ],
+            [
+              10.886,
+              0.474
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5127,
+              -0.0939
+            ],
+            [
+              0.5598,
+              -0.0806
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9697,
+            0.0999
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.469,
+              0.027
+            ],
+            [
+              -1.124,
+              0.026
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.736,
+              -1.051
+            ],
+            [
+              -0.664,
+              0.327
+            ]
+          ]
+        },
+        {
+          "frame": 138,
+          "seconds": 5.75,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            99.0,
+            100.25
+          ],
+          "lensAngleDegrees": [
+            0.492,
+            0.5373
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7726,
+              0.4939
+            ],
+            [
+              10.8871,
+              0.5138
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4849,
+              -0.0832
+            ],
+            [
+              0.5328,
+              -0.0698
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.0463,
+            -0.1189
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.461,
+              0.019
+            ],
+            [
+              -1.133,
+              0.028
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.961,
+              -0.754
+            ],
+            [
+              -1.222,
+              -0.587
+            ]
+          ]
+        },
+        {
+          "frame": 139,
+          "seconds": 5.7917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            99.812,
+            100.812
+          ],
+          "lensAngleDegrees": [
+            0.4572,
+            0.5048
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7738,
+              0.5172
+            ],
+            [
+              10.8881,
+              0.5509
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4521,
+              -0.0684
+            ],
+            [
+              0.5018,
+              -0.0549
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.1849,
+            -0.269
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.451,
+              0.01
+            ],
+            [
+              -1.142,
+              0.027
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.496,
+              0.363
+            ],
+            [
+              -0.503,
+              -0.462
+            ]
+          ]
+        },
+        {
+          "frame": 140,
+          "seconds": 5.8333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            101.25,
+            100.562
+          ],
+          "lensAngleDegrees": [
+            0.418,
+            0.4696
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7763,
+              0.5361
+            ],
+            [
+              10.8906,
+              0.5807
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4151,
+              -0.0493
+            ],
+            [
+              0.4683,
+              -0.0358
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.4044,
+            -0.3087
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.44,
+              0.001
+            ],
+            [
+              -1.152,
+              0.025
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.934,
+              -0.064
+            ],
+            [
+              -0.886,
+              -0.539
+            ]
+          ]
+        },
+        {
+          "frame": 141,
+          "seconds": 5.875,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            103.438,
+            99.812
+          ],
+          "lensAngleDegrees": [
+            0.377,
+            0.4345
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7818,
+              0.5484
+            ],
+            [
+              10.896,
+              0.5996
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3761,
+              -0.0263
+            ],
+            [
+              0.4343,
+              -0.013
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.7105,
+            -0.212
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.428,
+              -0.008
+            ],
+            [
+              -1.162,
+              0.02
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.57,
+              -0.567
+            ],
+            [
+              -0.605,
+              -0.102
+            ]
+          ]
+        },
+        {
+          "frame": 142,
+          "seconds": 5.9167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            105.438,
+            99.75
+          ],
+          "lensAngleDegrees": [
+            0.3578,
+            0.4193
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7877,
+              0.5579
+            ],
+            [
+              10.9019,
+              0.615
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3577,
+              -0.0083
+            ],
+            [
+              0.4193,
+              0.0049
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.8988,
+            -0.1341
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.422,
+              -0.016
+            ],
+            [
+              -1.166,
+              0.017
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.46,
+              -0.416
+            ],
+            [
+              -0.664,
+              -0.271
+            ]
+          ]
+        },
+        {
+          "frame": 143,
+          "seconds": 5.9583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            108.375,
+            100.562
+          ],
+          "lensAngleDegrees": [
+            0.3492,
+            0.4126
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7926,
+              0.5659
+            ],
+            [
+              10.9067,
+              0.6287
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3492,
+              0.0021
+            ],
+            [
+              0.4123,
+              0.0153
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.9843,
+            -0.1223
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.419,
+              -0.021
+            ],
+            [
+              -1.168,
+              0.015
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.495,
+              -0.308
+            ],
+            [
+              -0.609,
+              0.13
+            ]
+          ]
+        },
+        {
+          "frame": 144,
+          "seconds": 6.0,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.125,
+            102.625
+          ],
+          "lensAngleDegrees": [
+            0.3486,
+            0.4119
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7963,
+              0.5715
+            ],
+            [
+              10.9103,
+              0.6394
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3486,
+              0.0038
+            ],
+            [
+              0.4116,
+              0.017
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.9744,
+            -0.1746
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.419,
+              -0.023
+            ],
+            [
+              -1.169,
+              0.016
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.467,
+              -0.443
+            ],
+            [
+              -0.593,
+              -0.061
+            ]
+          ]
+        },
+        {
+          "frame": 145,
+          "seconds": 6.0417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            113.25,
+            104.375
+          ],
+          "lensAngleDegrees": [
+            0.3559,
+            0.4172
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7983,
+              0.5733
+            ],
+            [
+              10.9122,
+              0.6453
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3559,
+              -0.0046
+            ],
+            [
+              0.4171,
+              0.0088
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.8675,
+            -0.2891
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.421,
+              -0.022
+            ],
+            [
+              -1.167,
+              0.02
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.691,
+              -0.344
+            ],
+            [
+              -0.586,
+              -0.239
+            ]
+          ]
+        },
+        {
+          "frame": 146,
+          "seconds": 6.0833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            115.625,
+            106.125
+          ],
+          "lensAngleDegrees": [
+            0.3719,
+            0.429
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7987,
+              0.5709
+            ],
+            [
+              10.9126,
+              0.6457
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3712,
+              -0.0232
+            ],
+            [
+              0.429,
+              -0.0095
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.6661,
+            -0.4614
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.426,
+              -0.017
+            ],
+            [
+              -1.164,
+              0.027
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.494,
+              0.012
+            ],
+            [
+              -0.647,
+              -0.142
+            ]
+          ]
+        },
+        {
+          "frame": 147,
+          "seconds": 6.125,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            118.75,
+            108.375
+          ],
+          "lensAngleDegrees": [
+            0.3902,
+            0.4427
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7976,
+              0.5689
+            ],
+            [
+              10.9114,
+              0.6466
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3878,
+              -0.0428
+            ],
+            [
+              0.4418,
+              -0.0289
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.4333,
+            -0.649
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.431,
+              -0.012
+            ],
+            [
+              -1.16,
+              0.033
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.565,
+              0.471
+            ],
+            [
+              -0.752,
+              -0.287
+            ]
+          ]
+        },
+        {
+          "frame": 148,
+          "seconds": 6.1667,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.25,
+            110.625
+          ],
+          "lensAngleDegrees": [
+            0.4074,
+            0.4555
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7952,
+              0.5685
+            ],
+            [
+              10.909,
+              0.6498
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.403,
+              -0.06
+            ],
+            [
+              0.4532,
+              -0.0458
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.2002,
+            -0.8311
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.436,
+              -0.007
+            ],
+            [
+              -1.157,
+              0.04
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.331,
+              -0.211
+            ],
+            [
+              -0.427,
+              0.215
+            ]
+          ]
+        },
+        {
+          "frame": 149,
+          "seconds": 6.2083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            122.75,
+            112.75
+          ],
+          "lensAngleDegrees": [
+            0.4219,
+            0.466
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7914,
+              0.5699
+            ],
+            [
+              10.9051,
+              0.655
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4154,
+              -0.0738
+            ],
+            [
+              0.4622,
+              -0.0595
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9799,
+            -0.9982
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.44,
+              -0.004
+            ],
+            [
+              -1.154,
+              0.045
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.303,
+              0.276
+            ],
+            [
+              -0.523,
+              0.188
+            ]
+          ]
+        },
+        {
+          "frame": 150,
+          "seconds": 6.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.688,
+            113.312
+          ],
+          "lensAngleDegrees": [
+            0.9806,
+            1.0259
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              7.3315,
+              0.8053
+            ],
+            [
+              11.4454,
+              0.891
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.9693,
+              0.1486
+            ],
+            [
+              1.0134,
+              0.1598
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.7852,
+            -1.1411
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.611,
+              -0.074
+            ],
+            [
+              -0.986,
+              -0.022
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.344,
+              -0.525
+            ],
+            [
+              -0.487,
+              -0.109
+            ]
+          ]
+        },
+        {
+          "frame": 151,
+          "seconds": 6.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.188,
+            112.75
+          ],
+          "lensAngleDegrees": [
+            2.4123,
+            2.4538
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.6579,
+              1.3755
+            ],
+            [
+              12.7727,
+              1.4559
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.3061,
+              0.7089
+            ],
+            [
+              2.349,
+              0.7111
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.6291,
+            -1.2504
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.022,
+              -0.246
+            ],
+            [
+              -0.579,
+              -0.192
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.231,
+              -0.195
+            ],
+            [
+              -0.171,
+              -0.504
+            ]
+          ]
+        },
+        {
+          "frame": 152,
+          "seconds": 6.3333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            118.688,
+            113.0
+          ],
+          "lensAngleDegrees": [
+            2.6576,
+            2.6974
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8794,
+              1.4769
+            ],
+            [
+              12.9944,
+              1.559
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5335,
+              0.8042
+            ],
+            [
+              2.5751,
+              0.8047
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.5247,
+            -1.3166
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.092,
+              -0.276
+            ],
+            [
+              -0.51,
+              -0.22
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.128,
+              -0.98
+            ],
+            [
+              0.057,
+              0.098
+            ]
+          ]
+        },
+        {
+          "frame": 153,
+          "seconds": 6.375,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.312,
+            113.625
+          ],
+          "lensAngleDegrees": [
+            2.6575,
+            2.6966
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8723,
+              1.4817
+            ],
+            [
+              12.9871,
+              1.5666
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5323,
+              0.8074
+            ],
+            [
+              2.5732,
+              0.808
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.4589,
+            -1.3306
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.092,
+              -0.278
+            ],
+            [
+              -0.51,
+              -0.22
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.175,
+              -0.638
+            ],
+            [
+              0.04,
+              -0.44
+            ]
+          ]
+        }
+      ]
+    },
+    "speech": {
+      "fps": 24,
+      "sharedRangeEvents": {
+        "dipWindow": [
+          125,
+          134
+        ],
+        "lowestEyeline": {
+          "frame": 126,
+          "seconds": 5.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            110.062,
+            102.688
+          ],
+          "lensAngleDegrees": [
+            7.4492,
+            7.3993
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.518,
+              -4.3548
+            ],
+            [
+              4.6441,
+              -4.3966
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4461,
+              -5.0872
+            ],
+            [
+              -5.4073,
+              -5.0558
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.4352,
+            -1.0805
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.371,
+              1.584
+            ],
+            [
+              -2.932,
+              1.53
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.097,
+              2.175
+            ],
+            [
+              -2.763,
+              2.016
+            ]
+          ]
+        },
+        "farthestFromLens": {
+          "frame": 127,
+          "seconds": 5.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            116.75,
+            114.25
+          ],
+          "lensAngleDegrees": [
+            7.4674,
+            7.4164
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5004,
+              -4.3935
+            ],
+            [
+              4.6268,
+              -4.4194
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4891,
+              -5.0679
+            ],
+            [
+              -5.4485,
+              -5.0367
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3669,
+            -0.6488
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.384,
+              1.573
+            ],
+            [
+              -2.944,
+              1.529
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.241,
+              1.731
+            ],
+            [
+              -3.031,
+              2.22
+            ]
+          ]
+        },
+        "closestAfterPeak": {
+          "frame": 144,
+          "seconds": 6.0,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.0,
+            112.188
+          ],
+          "lensAngleDegrees": [
+            0.3486,
+            0.4119
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7963,
+              0.5715
+            ],
+            [
+              10.9103,
+              0.6394
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3486,
+              0.0038
+            ],
+            [
+              0.4116,
+              0.017
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.9744,
+            -0.1746
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.419,
+              -0.023
+            ],
+            [
+              -1.169,
+              0.016
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.285,
+              -0.663
+            ],
+            [
+              -0.764,
+              0.434
+            ]
+          ]
+        },
+        "secondsFromPeakToClosest": 0.7083,
+        "firstVisibleReturnWithinTwoDegrees": {
+          "frame": 131,
+          "seconds": 5.4583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            107.625,
+            106.062
+          ],
+          "lensAngleDegrees": [
+            1.8118,
+            1.7683
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.4242,
+              -1.1778
+            ],
+            [
+              9.5394,
+              -1.1706
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.7056,
+              -1.6688
+            ],
+            [
+              -0.6624,
+              -1.6395
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.4902,
+            0.9182
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.092,
+              0.514
+            ],
+            [
+              -1.496,
+              0.503
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.064,
+              1.453
+            ],
+            [
+              -1.404,
+              0.461
+            ]
+          ]
+        },
+        "framesWithBothPupilsAtLeast75Percent": [
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153
+        ]
+      },
+      "frames": [
+        {
+          "frame": 121,
+          "seconds": 5.0417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            94.688,
+            106.062
+          ],
+          "lensAngleDegrees": [
+            3.8645,
+            3.8239
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              2.8065,
+              -1.5273
+            ],
+            [
+              6.9214,
+              -1.6125
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -3.1059,
+              -2.2999
+            ],
+            [
+              -3.0764,
+              -2.2715
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.392,
+            -1.1108
+          ],
+          "irisTipFromGlobePx": [
+            [
+              0.35,
+              0.738
+            ],
+            [
+              -2.232,
+              0.667
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.68,
+              1.617
+            ],
+            [
+              -1.71,
+              1.481
+            ]
+          ]
+        },
+        {
+          "frame": 122,
+          "seconds": 5.0833,
+          "pupilVisibleFraction": [
+            0.0,
+            0.2886
+          ],
+          "irisVisibleAreaPx": [
+            0.312,
+            34.875
+          ],
+          "lensAngleDegrees": [
+            6.6032,
+            6.553
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              1.0429,
+              -3.6757
+            ],
+            [
+              5.1653,
+              -3.743
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -4.8878,
+              -4.4428
+            ],
+            [
+              -4.85,
+              -4.41
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3163,
+            -1.1001
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.2,
+              1.393
+            ],
+            [
+              -2.765,
+              1.325
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              7.697,
+              5.097
+            ],
+            [
+              1.137,
+              3.34
+            ]
+          ]
+        },
+        {
+          "frame": 123,
+          "seconds": 5.125,
+          "pupilVisibleFraction": [
+            0.0,
+            0.0
+          ],
+          "irisVisibleAreaPx": [
+            0.0,
+            0.0
+          ],
+          "lensAngleDegrees": [
+            7.3322,
+            7.2798
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5834,
+              -4.2472
+            ],
+            [
+              4.7088,
+              -4.3027
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.3613,
+              -5.0062
+            ],
+            [
+              -5.3203,
+              -4.9736
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.2794,
+            -1.0986
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.345,
+              1.563
+            ],
+            [
+              -2.905,
+              1.5
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              7.098,
+              6.166
+            ],
+            [
+              4.611,
+              4.732
+            ]
+          ]
+        },
+        {
+          "frame": 124,
+          "seconds": 5.1667,
+          "pupilVisibleFraction": [
+            0.0,
+            0.0
+          ],
+          "irisVisibleAreaPx": [
+            0.062,
+            0.0
+          ],
+          "lensAngleDegrees": [
+            7.3558,
+            7.3038
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5738,
+              -4.2701
+            ],
+            [
+              4.6994,
+              -4.3168
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.3772,
+              -5.0239
+            ],
+            [
+              -5.3364,
+              -4.9914
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3036,
+            -1.1114
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.35,
+              1.566
+            ],
+            [
+              -2.91,
+              1.508
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              6.2,
+              5.58
+            ],
+            [
+              5.491,
+              4.456
+            ]
+          ]
+        },
+        {
+          "frame": 125,
+          "seconds": 5.2083,
+          "pupilVisibleFraction": [
+            0.7621,
+            0.6777
+          ],
+          "irisVisibleAreaPx": [
+            66.812,
+            58.812
+          ],
+          "lensAngleDegrees": [
+            7.4046,
+            7.3533
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5487,
+              -4.3101
+            ],
+            [
+              4.6746,
+              -4.3538
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4106,
+              -5.0597
+            ],
+            [
+              -5.3706,
+              -5.0276
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3535,
+            -1.1438
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.36,
+              1.576
+            ],
+            [
+              -2.921,
+              1.52
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.351,
+              2.327
+            ],
+            [
+              -1.483,
+              2.603
+            ]
+          ]
+        },
+        {
+          "frame": 126,
+          "seconds": 5.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            110.062,
+            102.688
+          ],
+          "lensAngleDegrees": [
+            7.4492,
+            7.3993
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.518,
+              -4.3548
+            ],
+            [
+              4.6441,
+              -4.3966
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4461,
+              -5.0872
+            ],
+            [
+              -5.4073,
+              -5.0558
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.4352,
+            -1.0805
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.371,
+              1.584
+            ],
+            [
+              -2.932,
+              1.53
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.097,
+              2.175
+            ],
+            [
+              -2.763,
+              2.016
+            ]
+          ]
+        },
+        {
+          "frame": 127,
+          "seconds": 5.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            116.75,
+            114.25
+          ],
+          "lensAngleDegrees": [
+            7.4674,
+            7.4164
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5004,
+              -4.3935
+            ],
+            [
+              4.6268,
+              -4.4194
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.4891,
+              -5.0679
+            ],
+            [
+              -5.4485,
+              -5.0367
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.3669,
+            -0.6488
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.384,
+              1.573
+            ],
+            [
+              -2.944,
+              1.529
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.241,
+              1.731
+            ],
+            [
+              -3.031,
+              2.22
+            ]
+          ]
+        },
+        {
+          "frame": 128,
+          "seconds": 5.3333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            112.5,
+            110.938
+          ],
+          "lensAngleDegrees": [
+            7.46,
+            7.4064
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              0.5012,
+              -4.4129
+            ],
+            [
+              4.6277,
+              -4.4204
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -5.5245,
+              -5.0184
+            ],
+            [
+              -5.4808,
+              -4.9868
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.1893,
+            -0.1082
+          ],
+          "irisTipFromGlobePx": [
+            [
+              -0.395,
+              1.552
+            ],
+            [
+              -2.953,
+              1.519
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              -0.24,
+              2.577
+            ],
+            [
+              -3.212,
+              2.12
+            ]
+          ]
+        },
+        {
+          "frame": 129,
+          "seconds": 5.375,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.5,
+            110.375
+          ],
+          "lensAngleDegrees": [
+            5.5773,
+            5.5223
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              2.1147,
+              -3.3939
+            ],
+            [
+              6.2362,
+              -3.3858
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -3.9475,
+              -3.942
+            ],
+            [
+              -3.9054,
+              -3.9063
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.0269,
+            0.3459
+          ],
+          "irisTipFromGlobePx": [
+            [
+              0.091,
+              1.215
+            ],
+            [
+              -2.479,
+              1.195
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.252,
+              1.901
+            ],
+            [
+              -2.086,
+              1.856
+            ]
+          ]
+        },
+        {
+          "frame": 130,
+          "seconds": 5.4167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            110.688,
+            108.688
+          ],
+          "lensAngleDegrees": [
+            2.3426,
+            2.2956
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              4.9943,
+              -1.5547
+            ],
+            [
+              9.1101,
+              -1.5451
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -1.1031,
+              -2.0667
+            ],
+            [
+              -1.0628,
+              -2.0348
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.2605,
+            0.6942
+          ],
+          "irisTipFromGlobePx": [
+            [
+              0.969,
+              0.636
+            ],
+            [
+              -1.618,
+              0.625
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.259,
+              1.158
+            ],
+            [
+              -1.146,
+              1.169
+            ]
+          ]
+        },
+        {
+          "frame": 131,
+          "seconds": 5.4583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            107.625,
+            106.062
+          ],
+          "lensAngleDegrees": [
+            1.8118,
+            1.7683
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.4242,
+              -1.1778
+            ],
+            [
+              9.5394,
+              -1.1706
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.7056,
+              -1.6688
+            ],
+            [
+              -0.6624,
+              -1.6395
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.4902,
+            0.9182
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.092,
+              0.514
+            ],
+            [
+              -1.496,
+              0.503
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.064,
+              1.453
+            ],
+            [
+              -1.404,
+              0.461
+            ]
+          ]
+        },
+        {
+          "frame": 132,
+          "seconds": 5.5,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            105.938,
+            105.375
+          ],
+          "lensAngleDegrees": [
+            1.2736,
+            1.2361
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              5.7673,
+              -0.7269
+            ],
+            [
+              9.8819,
+              -0.7281
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.3907,
+              -1.2122
+            ],
+            [
+              -0.3451,
+              -1.187
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.6947,
+            0.9986
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.189,
+              0.375
+            ],
+            [
+              -1.399,
+              0.362
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.409,
+              0.322
+            ],
+            [
+              -1.401,
+              -0.449
+            ]
+          ]
+        },
+        {
+          "frame": 133,
+          "seconds": 5.5417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            106.312,
+            104.125
+          ],
+          "lensAngleDegrees": [
+            0.817,
+            0.7939
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.1247,
+              -0.3185
+            ],
+            [
+              10.239,
+              -0.3324
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              -0.0557,
+              -0.8151
+            ],
+            [
+              -0.0086,
+              -0.7939
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.8527,
+            0.9166
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.293,
+              0.257
+            ],
+            [
+              -1.297,
+              0.238
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.476,
+              0.667
+            ],
+            [
+              -0.89,
+              0.229
+            ]
+          ]
+        },
+        {
+          "frame": 134,
+          "seconds": 5.5833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            109.625,
+            106.25
+          ],
+          "lensAngleDegrees": [
+            0.5629,
+            0.6068
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.746,
+              0.3911
+            ],
+            [
+              10.8603,
+              0.3642
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5491,
+              -0.124
+            ],
+            [
+              0.5966,
+              -0.1109
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9214,
+            0.7468
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.48,
+              0.047
+            ],
+            [
+              -1.113,
+              0.025
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.61,
+              0.161
+            ],
+            [
+              -0.692,
+              0.427
+            ]
+          ]
+        },
+        {
+          "frame": 135,
+          "seconds": 5.625,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            112.938,
+            108.625
+          ],
+          "lensAngleDegrees": [
+            0.5626,
+            0.6071
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7671,
+              0.4257
+            ],
+            [
+              10.8814,
+              0.4053
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5531,
+              -0.1033
+            ],
+            [
+              0.6004,
+              -0.0904
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9262,
+            0.5748
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.481,
+              0.038
+            ],
+            [
+              -1.112,
+              0.021
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.557,
+              0.319
+            ],
+            [
+              -0.462,
+              -0.014
+            ]
+          ]
+        },
+        {
+          "frame": 136,
+          "seconds": 5.6667,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            114.438,
+            110.125
+          ],
+          "lensAngleDegrees": [
+            0.5444,
+            0.5886
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7695,
+              0.4453
+            ],
+            [
+              10.8839,
+              0.4363
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.535,
+              -0.1005
+            ],
+            [
+              0.5821,
+              -0.0875
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.936,
+            0.3451
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.476,
+              0.034
+            ],
+            [
+              -1.118,
+              0.024
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.227,
+              0.02
+            ],
+            [
+              -1.017,
+              0.797
+            ]
+          ]
+        },
+        {
+          "frame": 137,
+          "seconds": 5.7083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            116.375,
+            112.812
+          ],
+          "lensAngleDegrees": [
+            0.5212,
+            0.5655
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7715,
+              0.469
+            ],
+            [
+              10.886,
+              0.474
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.5127,
+              -0.0939
+            ],
+            [
+              0.5598,
+              -0.0806
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9697,
+            0.0999
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.469,
+              0.027
+            ],
+            [
+              -1.124,
+              0.026
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.659,
+              0.334
+            ],
+            [
+              -0.51,
+              -0.057
+            ]
+          ]
+        },
+        {
+          "frame": 138,
+          "seconds": 5.75,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            117.75,
+            114.062
+          ],
+          "lensAngleDegrees": [
+            0.492,
+            0.5373
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7726,
+              0.4939
+            ],
+            [
+              10.8871,
+              0.5138
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4849,
+              -0.0832
+            ],
+            [
+              0.5328,
+              -0.0698
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.0463,
+            -0.1189
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.461,
+              0.019
+            ],
+            [
+              -1.133,
+              0.028
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.738,
+              0.527
+            ],
+            [
+              -1.167,
+              0.353
+            ]
+          ]
+        },
+        {
+          "frame": 139,
+          "seconds": 5.7917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            118.562,
+            113.938
+          ],
+          "lensAngleDegrees": [
+            0.4572,
+            0.5048
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7738,
+              0.5172
+            ],
+            [
+              10.8881,
+              0.5509
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4521,
+              -0.0684
+            ],
+            [
+              0.5018,
+              -0.0549
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.1849,
+            -0.269
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.451,
+              0.01
+            ],
+            [
+              -1.142,
+              0.027
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.081,
+              0.317
+            ],
+            [
+              -0.678,
+              -0.272
+            ]
+          ]
+        },
+        {
+          "frame": 140,
+          "seconds": 5.8333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.875,
+            113.438
+          ],
+          "lensAngleDegrees": [
+            0.418,
+            0.4696
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7763,
+              0.5361
+            ],
+            [
+              10.8906,
+              0.5807
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4151,
+              -0.0493
+            ],
+            [
+              0.4683,
+              -0.0358
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.4044,
+            -0.3087
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.44,
+              0.001
+            ],
+            [
+              -1.152,
+              0.025
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.011,
+              -0.141
+            ],
+            [
+              -0.804,
+              0.258
+            ]
+          ]
+        },
+        {
+          "frame": 141,
+          "seconds": 5.875,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            120.625,
+            112.812
+          ],
+          "lensAngleDegrees": [
+            0.377,
+            0.4345
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7818,
+              0.5484
+            ],
+            [
+              10.896,
+              0.5996
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3761,
+              -0.0263
+            ],
+            [
+              0.4343,
+              -0.013
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.7105,
+            -0.212
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.428,
+              -0.008
+            ],
+            [
+              -1.162,
+              0.02
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.57,
+              -0.951
+            ],
+            [
+              -0.88,
+              0.838
+            ]
+          ]
+        },
+        {
+          "frame": 142,
+          "seconds": 5.9167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.188,
+            112.5
+          ],
+          "lensAngleDegrees": [
+            0.3578,
+            0.4193
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7877,
+              0.5579
+            ],
+            [
+              10.9019,
+              0.615
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3577,
+              -0.0083
+            ],
+            [
+              0.4193,
+              0.0049
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.8988,
+            -0.1341
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.422,
+              -0.016
+            ],
+            [
+              -1.166,
+              0.017
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.828,
+              -0.493
+            ],
+            [
+              -0.931,
+              0.529
+            ]
+          ]
+        },
+        {
+          "frame": 143,
+          "seconds": 5.9583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.125,
+            112.25
+          ],
+          "lensAngleDegrees": [
+            0.3492,
+            0.4126
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7926,
+              0.5659
+            ],
+            [
+              10.9067,
+              0.6287
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3492,
+              0.0021
+            ],
+            [
+              0.4123,
+              0.0153
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.9843,
+            -0.1223
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.419,
+              -0.021
+            ],
+            [
+              -1.168,
+              0.015
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.621,
+              0.01
+            ],
+            [
+              -0.763,
+              0.9
+            ]
+          ]
+        },
+        {
+          "frame": 144,
+          "seconds": 6.0,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.0,
+            112.188
+          ],
+          "lensAngleDegrees": [
+            0.3486,
+            0.4119
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7963,
+              0.5715
+            ],
+            [
+              10.9103,
+              0.6394
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3486,
+              0.0038
+            ],
+            [
+              0.4116,
+              0.017
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.9744,
+            -0.1746
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.419,
+              -0.023
+            ],
+            [
+              -1.169,
+              0.016
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.285,
+              -0.663
+            ],
+            [
+              -0.764,
+              0.434
+            ]
+          ]
+        },
+        {
+          "frame": 145,
+          "seconds": 6.0417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.25,
+            112.188
+          ],
+          "lensAngleDegrees": [
+            0.3559,
+            0.4172
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7983,
+              0.5733
+            ],
+            [
+              10.9122,
+              0.6453
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3559,
+              -0.0046
+            ],
+            [
+              0.4171,
+              0.0088
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.8675,
+            -0.2891
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.421,
+              -0.022
+            ],
+            [
+              -1.167,
+              0.02
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.911,
+              -1.008
+            ],
+            [
+              -0.904,
+              -0.508
+            ]
+          ]
+        },
+        {
+          "frame": 146,
+          "seconds": 6.0833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            122.375,
+            113.312
+          ],
+          "lensAngleDegrees": [
+            0.3719,
+            0.429
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7987,
+              0.5709
+            ],
+            [
+              10.9126,
+              0.6457
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3712,
+              -0.0232
+            ],
+            [
+              0.429,
+              -0.0095
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.6661,
+            -0.4614
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.426,
+              -0.017
+            ],
+            [
+              -1.164,
+              0.027
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.494,
+              0.012
+            ],
+            [
+              -0.724,
+              -0.071
+            ]
+          ]
+        },
+        {
+          "frame": 147,
+          "seconds": 6.125,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            122.875,
+            114.0
+          ],
+          "lensAngleDegrees": [
+            0.3902,
+            0.4427
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7976,
+              0.5689
+            ],
+            [
+              10.9114,
+              0.6466
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.3878,
+              -0.0428
+            ],
+            [
+              0.4418,
+              -0.0289
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.4333,
+            -0.649
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.431,
+              -0.012
+            ],
+            [
+              -1.16,
+              0.033
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.614,
+              0.273
+            ],
+            [
+              -0.434,
+              -0.506
+            ]
+          ]
+        },
+        {
+          "frame": 148,
+          "seconds": 6.1667,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            123.562,
+            114.75
+          ],
+          "lensAngleDegrees": [
+            0.4074,
+            0.4555
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7952,
+              0.5685
+            ],
+            [
+              10.909,
+              0.6498
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.403,
+              -0.06
+            ],
+            [
+              0.4532,
+              -0.0458
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -1.2002,
+            -0.8311
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.436,
+              -0.007
+            ],
+            [
+              -1.157,
+              0.04
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              0.639,
+              -0.211
+            ],
+            [
+              -0.372,
+              0.446
+            ]
+          ]
+        },
+        {
+          "frame": 149,
+          "seconds": 6.2083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            123.688,
+            115.0
+          ],
+          "lensAngleDegrees": [
+            0.4219,
+            0.466
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              6.7914,
+              0.5699
+            ],
+            [
+              10.9051,
+              0.655
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.4154,
+              -0.0738
+            ],
+            [
+              0.4622,
+              -0.0595
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.9799,
+            -0.9982
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.44,
+              -0.004
+            ],
+            [
+              -1.154,
+              0.045
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              1.352,
+              0.441
+            ],
+            [
+              -0.523,
+              0.188
+            ]
+          ]
+        },
+        {
+          "frame": 150,
+          "seconds": 6.25,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.875,
+            114.562
+          ],
+          "lensAngleDegrees": [
+            0.9806,
+            1.0259
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              7.3315,
+              0.8053
+            ],
+            [
+              11.4454,
+              0.891
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              0.9693,
+              0.1486
+            ],
+            [
+              1.0134,
+              0.1598
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.7852,
+            -1.1411
+          ],
+          "irisTipFromGlobePx": [
+            [
+              1.611,
+              -0.074
+            ],
+            [
+              -0.986,
+              -0.022
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.344,
+              -0.525
+            ],
+            [
+              -0.636,
+              -0.488
+            ]
+          ]
+        },
+        {
+          "frame": 151,
+          "seconds": 6.2917,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.188,
+            113.25
+          ],
+          "lensAngleDegrees": [
+            2.4123,
+            2.4538
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.6579,
+              1.3755
+            ],
+            [
+              12.7727,
+              1.4559
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.3061,
+              0.7089
+            ],
+            [
+              2.349,
+              0.7111
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.6291,
+            -1.2504
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.022,
+              -0.246
+            ],
+            [
+              -0.579,
+              -0.192
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.231,
+              -0.195
+            ],
+            [
+              -0.325,
+              -0.119
+            ]
+          ]
+        },
+        {
+          "frame": 152,
+          "seconds": 6.3333,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            118.688,
+            113.125
+          ],
+          "lensAngleDegrees": [
+            2.6576,
+            2.6974
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8794,
+              1.4769
+            ],
+            [
+              12.9944,
+              1.559
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5335,
+              0.8042
+            ],
+            [
+              2.5751,
+              0.8047
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.5247,
+            -1.3166
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.092,
+              -0.276
+            ],
+            [
+              -0.51,
+              -0.22
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.128,
+              -0.98
+            ],
+            [
+              0.134,
+              -0.363
+            ]
+          ]
+        },
+        {
+          "frame": 153,
+          "seconds": 6.375,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.312,
+            113.688
+          ],
+          "lensAngleDegrees": [
+            2.6575,
+            2.6966
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8723,
+              1.4817
+            ],
+            [
+              12.9871,
+              1.5666
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5323,
+              0.8074
+            ],
+            [
+              2.5732,
+              0.808
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.4589,
+            -1.3306
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.092,
+              -0.278
+            ],
+            [
+              -0.51,
+              -0.22
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              2.175,
+              -0.638
+            ],
+            [
+              0.04,
+              -0.44
+            ]
+          ]
+        },
+        {
+          "frame": 154,
+          "seconds": 6.4167,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            121.875,
+            114.5
+          ],
+          "lensAngleDegrees": [
+            2.6654,
+            2.7035
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              8.8643,
+              1.4865
+            ],
+            [
+              12.9792,
+              1.5748
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              2.5362,
+              0.8211
+            ],
+            [
+              2.5762,
+              0.8216
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.3592,
+            -1.2353
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.093,
+              -0.283
+            ],
+            [
+              -0.509,
+              -0.223
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.145,
+              -0.65
+            ],
+            [
+              0.494,
+              -0.876
+            ]
+          ]
+        },
+        {
+          "frame": 155,
+          "seconds": 6.4583,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            119.562,
+            111.25
+          ],
+          "lensAngleDegrees": [
+            5.0413,
+            5.0772
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              11.3454,
+              0.5668
+            ],
+            [
+              15.4586,
+              0.6724
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              5.041,
+              -0.0748
+            ],
+            [
+              5.0772,
+              -0.0625
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            -0.132,
+            -0.989
+          ],
+          "irisTipFromGlobePx": [
+            [
+              2.859,
+              -0.012
+            ],
+            [
+              0.257,
+              0.052
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.314,
+              -0.444
+            ],
+            [
+              0.771,
+              0.136
+            ]
+          ]
+        },
+        {
+          "frame": 156,
+          "seconds": 6.5,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            115.812,
+            107.0
+          ],
+          "lensAngleDegrees": [
+            7.6184,
+            7.6472
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.8336,
+              -0.3326
+            ],
+            [
+              17.9459,
+              -0.2037
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.5601,
+              -0.9416
+            ],
+            [
+              7.5927,
+              -0.9124
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.1722,
+            -0.6521
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.624,
+              0.248
+            ],
+            [
+              1.026,
+              0.319
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.593,
+              0.059
+            ],
+            [
+              0.828,
+              0.626
+            ]
+          ]
+        },
+        {
+          "frame": 157,
+          "seconds": 6.5417,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            114.25,
+            107.125
+          ],
+          "lensAngleDegrees": [
+            7.567,
+            7.5935
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.7587,
+              -0.2837
+            ],
+            [
+              17.8709,
+              -0.1502
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.5183,
+              -0.8577
+            ],
+            [
+              7.5481,
+              -0.8304
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.5012,
+            -0.2867
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.61,
+              0.22
+            ],
+            [
+              1.013,
+              0.295
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.255,
+              0.137
+            ],
+            [
+              1.35,
+              0.567
+            ]
+          ]
+        },
+        {
+          "frame": 158,
+          "seconds": 6.5833,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            111.062,
+            106.312
+          ],
+          "lensAngleDegrees": [
+            7.4485,
+            7.4731
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.6211,
+              -0.2018
+            ],
+            [
+              17.7331,
+              -0.0651
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.4113,
+              -0.7442
+            ],
+            [
+              7.4385,
+              -0.7193
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            0.8026,
+            0.0457
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.576,
+              0.184
+            ],
+            [
+              0.979,
+              0.262
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.355,
+              0.64
+            ],
+            [
+              1.082,
+              0.256
+            ]
+          ]
+        },
+        {
+          "frame": 159,
+          "seconds": 6.625,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            108.0,
+            105.875
+          ],
+          "lensAngleDegrees": [
+            7.3937,
+            7.417
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.5493,
+              -0.1566
+            ],
+            [
+              17.6612,
+              -0.0171
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              7.3627,
+              -0.6769
+            ],
+            [
+              7.3883,
+              -0.6534
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.0241,
+            0.2832
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.56,
+              0.163
+            ],
+            [
+              0.964,
+              0.243
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.234,
+              0.451
+            ],
+            [
+              1.315,
+              0.496
+            ]
+          ]
+        },
+        {
+          "frame": 160,
+          "seconds": 6.6667,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            107.625,
+            106.812
+          ],
+          "lensAngleDegrees": [
+            6.992,
+            7.011
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              13.0652,
+              -0.6787
+            ],
+            [
+              17.1769,
+              -0.5281
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              6.8898,
+              -1.1917
+            ],
+            [
+              6.9146,
+              -1.1596
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.1147,
+            0.3682
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.416,
+              0.318
+            ],
+            [
+              0.819,
+              0.402
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.333,
+              0.678
+            ],
+            [
+              0.974,
+              0.814
+            ]
+          ]
+        },
+        {
+          "frame": 161,
+          "seconds": 6.7083,
+          "pupilVisibleFraction": [
+            1.0,
+            1.0
+          ],
+          "irisVisibleAreaPx": [
+            109.375,
+            107.875
+          ],
+          "lensAngleDegrees": [
+            6.2794,
+            6.2818
+          ],
+          "gazeWorldYawPitchDegrees": [
+            [
+              11.8821,
+              -2.1051
+            ],
+            [
+              15.9954,
+              -1.9342
+            ]
+          ],
+          "gazeMinusLensYawPitchDegrees": [
+            [
+              5.7107,
+              -2.6136
+            ],
+            [
+              5.7374,
+              -2.5601
+            ]
+          ],
+          "headWorldYawPitchDegrees": [
+            1.1096,
+            0.4407
+          ],
+          "irisTipFromGlobePx": [
+            [
+              3.056,
+              0.751
+            ],
+            [
+              0.459,
+              0.836
+            ]
+          ],
+          "darkCentreFromGlobePx": [
+            [
+              3.416,
+              0.451
+            ],
+            [
+              0.825,
+              1.05
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

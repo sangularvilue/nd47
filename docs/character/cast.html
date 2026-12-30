@@ -84,18 +84,19 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Five readings, one voice</h2>
-<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Choose “Queen” and switch between Flow and Smile to see the cheeks lift just after the mouth corners.</p>
+<h2>Reed · Six readings, one voice</h2>
+<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Switch between Smile and Look back at “Return” to compare the turn toward the listener.</p>
 <div class="marks">
 <button data-reading="flow" aria-pressed="true">Flow</button>
 <button data-reading="warmth" aria-pressed="false">Smile</button>
+<button data-reading="attention" aria-pressed="false">Look back</button>
 <button data-reading="story" aria-pressed="false">Story</button>
 <button data-reading="quiet" aria-pressed="false">Quieter</button>
 <button data-reading="mature" aria-pressed="false">Earlier</button>
 </div>
 <div class="marks">
 <button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Befell</button><button data-at="108">Of</button><button data-at="111">M in May</button>
-<button data-at="115">May</button><button data-at="123">Blink</button><button data-at="136">Queen</button><button data-at="143">Guinevere</button><button data-at="159">Glance</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
+<button data-at="115">May</button><button data-at="123">Blink</button><button data-at="128">Dip</button><button data-at="131">Return</button><button data-at="136">Queen</button><button data-at="143">Guinevere</button><button data-at="159">Glance</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
 </div>
 <div class="marks">
 <button id="back">−1 frame</button><button id="forward">+1 frame</button>
@@ -103,7 +104,9 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </div>
 <output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=flow&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
 <p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. Flow uses steadier hair lighting. Flow and Story have five word controls in the editor. Choose another actor to transfer the same performance.</small></p>
-<a href="evidence/warmth-reading.mp4">Smile with audio</a> · <a href="evidence/warmth.png">Flow above, Smile below</a> · <a href="evidence/flow-reading.mp4">Flow with audio</a> · <a href="evidence/flow-poses.jpg">Nine frames</a> · <a href="evidence/flow-lips.png">Lip comparison</a> · <a href="evidence/flow-glance.png">Glance</a> · <a href="evidence/flow-cast.json">Ten faces</a>
+<p><a href="evidence/attention-comparison.mp4">Watch side by side</a> · <a href="evidence/attention.jpg">Compare five frames</a> · <a href="evidence/attention-eyes.json">Eye measurements</a><br>
+<small>Smile is on the left in the video and on top in the stills. Look back adds a downward glance, head turn and brow lift.</small></p>
+<a href="evidence/attention-reading.mp4">Look back with audio</a> · <a href="evidence/warmth-reading.mp4">Smile with audio</a> · <a href="evidence/warmth.png">Flow above, Smile below</a> · <a href="evidence/flow-reading.mp4">Flow with audio</a> · <a href="evidence/flow-poses.jpg">Nine frames</a> · <a href="evidence/flow-lips.png">Lip comparison</a> · <a href="evidence/flow-glance.png">Glance</a> · <a href="evidence/flow-cast.json">Ten faces</a>
 <details id="releaseStudy"><summary style="cursor:pointer">Soren · From “of” to “May”</summary>
 <p>Follow the lower lip as it clears the front teeth. Each step is 1/48 of a second. The camera and speech timing stay fixed.</p>
 <div class="crops"><b>Original</b><b>Earlier lip release</b><span role="img" aria-label="Original lower lip position"></span><span role="img" aria-label="Adjusted lower lip position"></span></div>
@@ -343,15 +346,19 @@ async function source(file) {
   return sources.get(file);
 }
 const readings = {
-  warmth: ['evidence/warmth-reading.mp4', 'Smile take'],
+  attention: ['evidence/attention-reading.mp4', 'Look back take', 'flow&warmth=100&attention=100'],
+  warmth: ['evidence/warmth-reading.mp4', 'Smile take', 'flow&warmth=100'],
   flow: [take.dataset.file, 'Flow take'],
   story: ['evidence/story-reading.mp4', 'Story take'],
   quiet: ['evidence/quiet-reading.mp4', 'Quieter take'],
   mature: ['evidence/brow-reading.mp4', 'Earlier take'],
 };
-let currentReading = 'flow';
-take.src = await source(take.dataset.file);
+const requestedReading = new URLSearchParams(location.search).get('reading');
+let currentReading = Object.hasOwn(readings, requestedReading) ? requestedReading : 'flow';
+take.src = await source(readings[currentReading][0]);
+document.getElementById('which').textContent = readings[currentReading][1];
 const choices = [...document.querySelectorAll('[data-reading]')];
+for (const item of choices) item.setAttribute('aria-pressed', String(item.dataset.reading === currentReading));
 for (const choice of choices) choice.onclick = async () => {
   const selected = choice.dataset.reading;
   if (selected === currentReading) return;
@@ -375,8 +382,9 @@ const clamp = n => Math.max(50, Math.min(235, n));
 const frame = () => clamp(50 + Math.floor(take.currentTime * 24 + 1e-6));
 function showFrame(n) {
   document.getElementById('source').textContent = 'Frame ' + n;
-  document.getElementById('editPose').href = '../../character.html?take=' + (currentReading === 'warmth' ? 'flow&warmth=100' : currentReading) + '&actor=Reed&frame=' + n;
+  document.getElementById('editPose').href = '../../character.html?take=' + (readings[currentReading][2] || currentReading) + '&actor=Reed&frame=' + n;
 }
+showFrame(50);
 function seek(n) {
   take.pause();
   take.currentTime = (clamp(n) - 50 + 0.5) / 24;
