@@ -42,7 +42,11 @@ const actors = require('../../assets/character/audition.json');
     }), [[1024, 768], [644, 300]]);
     assert.deepEqual(await page.locator('#iris-layer video').evaluate(v =>
       [v.videoWidth, v.videoHeight, v.muted, v.loop]), [640, 320, true, true]);
-    for (const [i, length] of [7.75, 4, 4, 3, 3, 4, 4, 4, 4, 1, 1, 7.75, 1, 3, 3, 2].entries()) {
+    assert.deepEqual(await page.locator('#temples img').evaluateAll(async images => {
+      await Promise.all(images.map(image => image.decode()));
+      return images.map(image => [image.naturalWidth, image.naturalHeight]);
+    }), [[966, 624], [966, 644]]);
+    for (const [i, length] of [7.75, 4, 4, 4, 3, 3, 4, 4, 4, 4, 1, 1, 7.75, 1, 3, 3, 2].entries()) {
       const video = page.locator('video').nth(i);
       assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);
       await video.evaluate(v => { v.muted = true; return v.play(); });

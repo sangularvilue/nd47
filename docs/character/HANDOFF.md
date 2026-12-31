@@ -2090,3 +2090,22 @@ node --test --test-concurrency=1 tools/character/*test*.mjs
 The Soren test exported §115 again with recession 90. Face and outfit binaries matched. Of 5,040 guides, 811 roots moved over 20 mm. The largest displacement was 42.12 mm. All roots within 0.09 radians of the front midline stayed fixed. These are Euclidean distances in head-local space. The control reshapes the existing guide distribution, so strands become more concentrated behind the receded edge. It does not model shedding or thinning.
 
 All 128 JavaScript tests passed. The first run caught that the age study still lacked the explicit zero default. Regenerating with age-cast.mjs produced just that one new field per actor.
+
+## 117 · One edit on three cuts (3252a04)
+
+[Play Soren](cast.html#temples) · [Cycles](evidence/temples-film.jpg) · [Studio](evidence/temples-web.jpg)
+
+Use the complete §115 directory, §106 take, §96 dependencies including CHARACTER_HDR, and a checkout server at 4173. I ran the components separately with the existing filament library, then --assemble. The zero case reuses the §115 corrected eye shot.
+
+```sh
+bash tools/character/temple-proof.sh "$work/temples" "$work/inflection/take.json" "$work/eyes"
+python tools/character/temple-check.py "$work/eyes" "$work/temples"
+node tools/character/temple-ui.cjs
+node tools/character/cast-page.cjs
+```
+
+The 320 px Cycles pair uses the same lens, five samples, exposure and inflection take as §115. Recession 0 left and 90 right, upper lid weight 0. One silent second at 24 fps followed by a slow replay. The mean absolute luma difference in the original 24 PNG pairs was 12.77 levels in the fixed hair rectangle (80,30 to 240,110) and 0.038 in the face rectangle (100,135 to 225,230). This measures where the image changed. It does not judge realism.
+
+The WebGL Studio sheet compares Niko, Ellis and Soren at 0, 45 and 90. Each view uses frame 165 at 384 px before cropping. At the highest value the right temple on Soren has a conspicuous strip of exposed scalp below the silvery shell, and Niko has a sharp part edge. The underlying root field and the browser shell need a softer transition. The Cycles trim changes the outline convincingly enough to see the edit but the crown still reflects a broad bright band. No new sustained speech pass.
+
+On the port 3000 package the Hair link opened Soren at 165, the Home key moved recession from 90 to 0 and Undo restored 90 in the renderer and slider. All ten refreshed entries matched the archive and the served copies. Cast playback, links, image sizes and phone layout passed.

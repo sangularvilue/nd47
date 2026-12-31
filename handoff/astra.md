@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Temple recession · 3252a04
+
+[Edit and compare](../docs/character/cast.html#temples) · [Reproduce §§116–117](../docs/character/HANDOFF.md). Use groom.mjs, recipe.mjs, studio.mjs and ages.json together. The new optional recession amount preserves the centre of the hairline. The previous value is zero for every actor. Re-export for Cycles after editing. The high end exposes the WebGL shell on silver hair. Keep the 90 setting as a stress test.
+
 ## Eye lighting · 5cda8cc
 
 [Compare Soren in motion](../docs/character/cast.html#iris-layer) · [Reproduce §§114–115](../docs/character/HANDOFF.md). Bring face.mjs, iris.mjs and lids.mjs over together. Both portrait tiers use a separate reflection over the iris and track the lower lid. Cycles also needs optics.py and cycles.py plus a fresh export. No changes to campus scenes, gaze targets or saved recipes. Check pale eyes during squints before adopting across the cast. The one-second test still reads as CG.
