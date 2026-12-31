@@ -93,6 +93,15 @@ export function groom(r, tier, shape, neutral, indices) {
     const at = (k) => field[k * rows + j] * (1 - v + j) + field[k * rows + j + 1] * (v - j);
     return at(i) * (1 - u + i) + at((i + 1) % cols) * (u - i);
   }
+  // Recede at the temples independently of the centre hairline. Use
+  // scalp azimuth so the same outline drives pigment, guides and shells.
+  function templeArc(front, side) {
+    if (!r.recession) return 0;
+    const angle = Math.atan2(Math.abs(side), front);
+    const shift = side < 0 ? 0.037 : -0.018;
+    const bay = smooth(0.10, 0.64 + shift, angle) * smooth(1.39, 0.84 + shift, angle);
+    return r.recession * 0.0046 * bay * (1 + 0.046 * side);
+  }
   function hairline(a) {
     const front = cos(a),
       side = sin(a),
@@ -103,6 +112,7 @@ export function groom(r, tier, shape, neutral, indices) {
       0.28 * smooth(0.55, 0.3, front) +
       0.48 * back +
       r.hairline * 0.009 * front -
+      templeArc(front, side) -
       0.042 * cos(a * 4) * Math.max(0, front) +
       0.019 * sin(21 * a) +
       0.016 * sin(13 * a) +

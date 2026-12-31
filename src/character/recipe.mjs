@@ -141,6 +141,7 @@ export const fields = {
     density: [15, 100, 90],
     part: scale,
     hairline: [-12, 15, 0],
+    recession: amount,
     fade: amount,
     curl: amount,
     volume: amount,
@@ -168,6 +169,7 @@ export const labels = {
   muscle: 'Muscle · % (visual)',
   length: 'Length · cm',
   hairline: 'Hairline · mm',
+  recession: 'Temple recession',
   bust: 'Bust size',
   hips: 'Hip width',
   shoulders: 'Shoulder width',
@@ -217,7 +219,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { lidWeight: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, eyeSmile: 0, dentalShade: 0, crownRound: 0, maturity: 0, lipDetail: 60, ...r };
+  r = { recession: 0, lidWeight: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, eyeSmile: 0, dentalShade: 0, crownRound: 0, maturity: 0, lipDetail: 60, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

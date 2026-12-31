@@ -2076,3 +2076,17 @@ I ran the render components separately and used --assemble. Controls are on the 
 The pale iris has less of a spoke pattern and the lower edge sits in shadow. The difference is smaller in the full shot, especially during the squints. The open-eyed beat still looks startled, and the hair catches a hard bright rim. This remains a synthetic performance with estimated timing.
 
 The browser study matched 24,845 Film and 5,829 Studio vertices and both eye transforms per tier before and after shading at frame 165. The final WebGL fill recovers some blue-gray but Studio loses most eyelash detail. The packaged page passed the ten-actor, playback and phone layout checks. All ten refreshed entries matched the served package.
+
+## 116 · Temple recession
+
+Based on afd78b2. Adopt groom.mjs, recipe.mjs, studio.mjs and the regenerated ages.json. The optional v1 field recession is a visual amount from 0 to 100 and defaults to zero. The centre of the hairline still follows the existing hairline offset. The two temple arcs have slightly different widths. The same scalp coordinates drive the root shadow, portrait guides, ribbons and distance shell. This is a separate character edit. No age or cut change implicitly increases recession. No new geometry inputs or Blender dependencies.
+
+```sh
+node tools/character/age-cast.mjs
+node --test tools/character/recession-test.mjs
+node --test --test-concurrency=1 tools/character/*test*.mjs
+```
+
+The Soren test exported §115 again with recession 90. Face and outfit binaries matched. Of 5,040 guides, 811 roots moved over 20 mm. The largest displacement was 42.12 mm. All roots within 0.09 radians of the front midline stayed fixed. These are Euclidean distances in head-local space. The control reshapes the existing guide distribution, so strands become more concentrated behind the receded edge. It does not model shedding or thinning.
+
+All 128 JavaScript tests passed. The first run caught that the age study still lacked the explicit zero default. Regenerating with age-cast.mjs produced just that one new field per actor.
