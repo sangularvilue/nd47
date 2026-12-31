@@ -27,6 +27,9 @@ const choices = audition
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
+const shade = Number(query.get('dentalShade'));
+if (audition && query.has('dentalShade') && Number.isInteger(shade) && shade >= 0 && shade <= 100)
+  for (const actor of choices) actor.dentalShade = shade;
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
 let reference = null,
   referenceRequest = 0;
@@ -752,10 +755,10 @@ if (audition) {
   );
   if (!stage.actor) await refresh();
 } else await refresh();
-if (query.get('edit') === 'eyeSmile') {
+if (['eyeSmile', 'dentalShade'].includes(query.get('edit'))) {
   tab = 'Face';
   controls();
-  $('edit-eyeSmile').scrollIntoView({ block: 'center' });
+  $('edit-' + query.get('edit')).scrollIntoView({ block: 'center' });
 }
 if (testing) window.test = { stage, recipe: () => r, seek, pause };
 window.ready = true;

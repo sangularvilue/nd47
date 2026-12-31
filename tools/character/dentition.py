@@ -30,8 +30,10 @@ def _arches(points, triangles):
             yield sorted(half, key=lambda ids: points[ids, 2].mean(), reverse=True)
 
 
-def finish(points, triangles):
+def finish(points, triangles, dental_shade=0):
     """Return Enamel vertex colours and upper crown wear offsets in metres."""
+    if not 0 <= dental_shade <= 100:
+        raise ValueError("Dental shade out of range")
     tint = np.ones((len(points), 4), dtype="f")
     wear = np.zeros(len(points), dtype="f")
     for quadrant, row in enumerate(_arches(points, triangles)):
@@ -68,14 +70,22 @@ def finish(points, triangles):
                 body *= [0.96, 0.91, 0.84]  # More chromatic canines.
             shade = 1 - 0.18 * u**2 + side * (0.018 if rank % 2 else -0.023)
             tint[ids, :3] = body * shade[:, None]
+            if dental_shade:
+                # Same relative linear RGB change as enamel.mjs. Dentin is
+                # most apparent at the neck, less so near the incisal edge.
+                depth = (0.075, 0.135, 0.205, 0.16)[min(rank, 3)]
+                depth += side * (0.023 if rank % 2 else -0.017)
+                loss = depth + 0.08 * neck + 0.047 * u[:, None] ** 2
+                warm = 1 - 0.72 * thin
+                tint[ids, :3] *= 1 - (loss + warm * [0, 0.046, 0.122]) * (dental_shade / 100)
     return tint, wear
 
 
-def bind_teeth(mesh, points, faces, groups):
+def bind_teeth(mesh, points, faces, groups, dental_shade=0):
     """Bind once, then apply to a fresh, welded copy of each posed sample."""
     slot = groups[3]
     start, count = slot["start"] // 3, slot["count"] // 3
-    color, wear = finish(points, faces[start : start + count])
+    color, wear = finish(points, faces[start : start + count], dental_shade)
     mesh.color_attributes.new(name="Enamel", type="FLOAT_COLOR", domain="POINT").data.foreach_set(
         "color", color.ravel()
     )

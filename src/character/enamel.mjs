@@ -5,7 +5,7 @@ function smooth(lo, hi, x) {
   return t * t * (3 - 2 * t);
 }
 
-function tintTeeth(asset, indices, colors, protectedVertices) {
+function tintTeeth(asset, indices, colors, protectedVertices, dentalShade) {
   // Weld UV splits by source ID to recover the individual crowns on both
   // dental LODs. Keep the original vertex indices for writing colors.
   const neighbors = new Map();
@@ -65,6 +65,8 @@ function tintTeeth(asset, indices, colors, protectedVertices) {
         const width = crown.filter(({ y }) => y - tip < 8).map(({ a }) => a);
         const lo = Math.min(...width);
         const hi = Math.max(...width);
+        const dentin = [0.075, 0.135, 0.205, 0.16][Math.min(rank, 3)] +
+          side * (rank % 2 ? 0.023 : -0.017);
         for (const { i, y, a, z } of crown) {
           if (protectedVertices[i]) continue;
           const u = 2 * clamp((a - lo) / Math.max(hi - lo, 0.1)) - 1;
@@ -82,6 +84,15 @@ function tintTeeth(asset, indices, colors, protectedVertices) {
           colors[i * 3] = shade * (0.48 - 0.18 * thin - 0.16 * neck);
           colors[i * 3 + 1] = shade * (0.403 - 0.13 * thin - 0.16 * neck) * (canine ? 0.94 : 1);
           colors[i * 3 + 2] = shade * (0.315 - 0.064 * thin - 0.141 * neck) * (canine ? 0.87 : 1);
+          if (dentalShade) {
+            // Relative linear RGB attenuation, shared with dentition.py.
+            const loss = dentin + 0.08 * neck + 0.047 * u ** 2;
+            const warm = 1 - 0.72 * thin;
+            const strength = dentalShade / 100;
+            colors[i * 3] *= 1 - strength * loss;
+            colors[i * 3 + 1] *= 1 - strength * (loss + 0.046 * warm);
+            colors[i * 3 + 2] *= 1 - strength * (loss + 0.122 * warm);
+          }
         }
       }
     }
@@ -90,7 +101,9 @@ function tintTeeth(asset, indices, colors, protectedVertices) {
 
 // Supply the head's existing RGB buffer. Enamel is absolute linear RGB
 // (white material base); tissue colors attenuate the existing material bases.
-export function tintMouth(asset, colors) {
+export function tintMouth(asset, colors, dentalShade = 0) {
+  if (!Number.isFinite(dentalShade) || dentalShade < 0 || dentalShade > 100)
+    throw RangeError('Invalid dental shade');
   const { ix, groups, pos } = asset;
   const protectedVertices = new Uint8Array(pos.length / 3);
   const oral = {};
@@ -104,7 +117,7 @@ export function tintMouth(asset, colors) {
 
   for (const [name, indices] of Object.entries(oral)) {
     if (name === 'teeth') {
-      tintTeeth(asset, indices, colors, protectedVertices);
+      tintTeeth(asset, indices, colors, protectedVertices, dentalShade);
       continue;
     }
     for (const i of new Set(indices)) {

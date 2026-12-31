@@ -469,7 +469,9 @@ for k, part in enumerate(take["meshes"]):
         if tousled:
             from dentition import bind_teeth
 
-            update_teeth = bind_teeth(mesh, v, f, part["groups"])
+            update_teeth = bind_teeth(
+                mesh, v, f, part["groups"], take["recipe"].get("dentalShade", 0)
+            )
         else:
             enamel(mesh, v, f, part["groups"])
     if name == "outfit" and take.get("outfitCache"):

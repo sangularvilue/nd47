@@ -470,7 +470,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   // pigmentation intact while baking occlusion into the WebGL preview.
   const shading = tier.face < 2 ? hair.roots.slice() : hair.roots;
   if (tier.face < 2) {
-    tintMouth(a, shading);
+    tintMouth(a, shading, r.dentalShade);
     for (const [name, roughness] of [['teeth', 0.46], ['cavity', 0.84], ['tongue', 0.72]]) {
       const mat = mats[name];
       mat.userData.bindSurface = { color: mat.color.toArray(), roughness: mat.roughness };
@@ -633,5 +633,10 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     }
     hair.move(state?.hairOffset);
   }
-  return { head, hair, animate, mesh };
+  function shadeMouth(amount) {
+    if (tier.face >= 2) return;
+    tintMouth(a, shading, amount);
+    geo.attributes.color.needsUpdate = true;
+  }
+  return { head, hair, animate, mesh, shadeMouth };
 }

@@ -282,10 +282,11 @@ export async function character(recipe, level = 'studio', performance = null) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
     if (changes.includes('growth')) return false;
-    if (changes.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit' || k === 'name' || k === 'eyeSmile')))
+    if (changes.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit' || k === 'name' || k === 'eyeSmile' || k === 'dentalShade')))
       return false;
     if (changes.length) {
-      if (changes.some((key) => key !== 'eyeSmile' && key !== 'name'))
+      if (changes.includes('dentalShade')) actor.shadeMouth(candidate.dentalShade);
+      if (changes.some((key) => key !== 'eyeSmile' && key !== 'dentalShade' && key !== 'name'))
         rig = makeRig(body, candidate);
       r = candidate;
       last = null;

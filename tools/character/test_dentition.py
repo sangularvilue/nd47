@@ -44,6 +44,21 @@ class TestDentition(TestCase):
         self.assertLess(edge[0] / edge[2], mid[0] / mid[2])
         self.assertGreater(root[0] / root[2], mid[0] / mid[2])
 
+    def test_dentin_shade_preserves_bite(self):
+        original, wear = finish(self.points, self.faces)
+        for amount in (-1, 101, np.nan):
+            with self.assertRaises(ValueError):
+                finish(self.points, self.faces, amount)
+        full, after = finish(self.points, self.faces, 100)
+        mid, _ = finish(self.points, self.faces, 50)
+        np.testing.assert_array_equal(wear, after)
+        np.testing.assert_allclose(mid, (original + full) / 2, atol=1e-7)
+        np.testing.assert_array_equal(full[-1], original[-1])
+        np.testing.assert_array_equal(full[:, 3], original[:, 3])
+        fraction = full[:-1, :3] / original[:-1, :3]
+        self.assertTrue(np.all((fraction > 0.48) & (fraction < 1)))
+        self.assertTrue(np.all(fraction[:, 0] > fraction[:, 2]))
+
     def test_triangle_order_is_irrelevant(self):
         gold = finish(self.points, self.faces)
         reordered = finish(self.points, self.faces[::-1])
