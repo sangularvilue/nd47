@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Incisor controls · 4817085 and a83cdf9
+
+[Inspect four speech poses and playback](../docs/character/cast.html#crowns) · [Reproduce §§103–104](../docs/character/HANDOFF.md). Two opt-in Face sliders change the enamel shade and the upper incisor corners. Adopt recipe, enamel, face, nd47 and studio together, including the two updated cast lists. Ship the dentition and cycles changes for the offline shader. Corner changes are already baked into the posed export. Older saves default to zero for both fields. No animation retiming or campus changes. The differences are subtle. Keep these decisions per character.
+
 ## Jaw and upper lip · 810d2d2
 
 [Watch Reed](../docs/character/cast.html?reading=diction#reading) · [Short comparison](../docs/character/cast.html#diction) · [Reproduce §102](../docs/character/HANDOFF.md). Use the character.html, studio, story and diction changes together for the optional Flow control. No asset or campus update required. The sustained clip replaces eleven poses with the same voice and original eye settings. Use Queen in the review player, then switch between Look back and Upper lip. The editor link sets the optional orbital response to zero for consistency. Save tracks bakes the curves into human.v1. The layer relies on the timing of this specific bundled reading. Leave it off on other audio.

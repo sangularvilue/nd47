@@ -1858,3 +1858,35 @@ The audition cast audit compares 24 times per person. At frame 134 Reed’s vert
 The new reading replaces frames 131–138 and 140–142. Both movies run 186 frames over 7.75 seconds at 24 fps. The AAC payload hashes match. No sampled central incisor crossings on the 24 Reed poses. The live editor passed seek, slider edits, switching cast links, track download including the 134 jaw key, and reset. The packaged review passed all take switches, playback and phone layout. ZIP integrity passed and 11 updated files matched the served copies.
 
 The revised opening is clearer in the three matched poses. A separate agent reviewing those and the twelve decoded consecutive mouth crops slightly preferred the new sequence. The teeth still form an even strip and the upper lip and cheeks linger while the jaw moves. This does not establish convincing timing or live-action quality. Human evaluation remains open.
+
+## 103 · Enamel shade (4817085)
+
+[WebGL at frame 135](evidence/dental-web.png) · [Four matched Cycles poses](evidence/dental.jpg) · [Edit shade](../../character.html?take=flow&actor=Reed&frame=135&warmth=100&attention=100&diction=100&eyeSmile=0&dentalShade=100&edit=dentalShade)
+
+The optional Face control dentalShade runs from 0 to 100. Zero reproduces the earlier look. Film and Studio WebGL recompute the individual teeth in the existing colour buffer. Tousled Cycles reads the same saved value. It uses its own material and worn edge profile. The relative change in linear RGB uses the same crown order and coefficients. A thinner edge gets less yellow than the thicker enamel near the gum. Central incisors darken less than canines. The control is an artistic adjustment. There is no clinical shade calibration. Lower tiers and eyelid, skin and lip positions are unchanged.
+
+The 4817085 browser study compared 100 and 0, retained the same head, checked identical positions, saved the edited recipe and matched the first screenshot exactly after Undo. The WebGL pair shows zero on the left. Cycles uses identical exported geometry with only the recipe field changed. Zero is on top. The effect is easiest to see in the side teeth. Shading by itself did little to change the shape of the smile.
+
+## 104 · Round incisor corners (a83cdf9)
+
+[Motion and stills](cast.html#crowns) · [Edit Reed](../../character.html?take=flow&actor=Reed&frame=135&warmth=100&attention=100&diction=100&eyeSmile=0&dentalShade=100&crownRound=100&edit=crownRound) · [Film checks](evidence/incisors.json)
+
+The second Face control crownRound trims the four upper incisor corners toward the gum, more strongly toward the outside of each crown. The mask comes from the welded dental arch and local tooth dimensions on the Film and Studio meshes. Apply it after lip contact on each new pose. The exporter bakes the same offset into the shared head geometry. Avoid applying it twice in a renderer. Both new fields default to zero for existing characters. The sliders are independent and edits reuse the existing rig. No campus changes.
+
+Use §102’s sparse export with its original voice and calibration, the checkout server on 4173, §96 dependencies and the same HDR. On the CPU host keep the large Cycles renders separate from browser and test jobs.
+
+```sh
+bash tools/character/dental-proof.sh "$work/diction/film" "$work/shade"
+bash tools/character/crown-proof.sh "$work/diction/film" "$work/shade" "$work/round"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character
+node tools/character/cast-page.cjs
+```
+
+I ran the component commands with /workspace/diction102/film, /dev/shm/acting/teeth103 and /workspace/crown104. The actual exported poses are frame 0 and 121–144. Only upward displacement on enamel was observed. At the maximum setting 94 distinct source vertices moved by up to 0.7771 mm locally. Minimum triangle normal dot products relative to the original were 0.968 before and 0.981 after the existing film wear correction. Neither central tip (18074 and 18150) moved. There was no detected intersection of the sampled central crowns and lower lip patch in the 24 speaking poses. The audit does not rule out other collisions.
+
+[Cast results](evidence/incisors-cast.json) cover film and studio on the ten adult audition recipes, at frames 123, 133, 135, 137, 141 and 144. Reset recovered the starting positions exactly in all 120 cases. Full head geometry on Reed at 135 matched the exported coordinates, including the seated neck. The maximum trim at 100 varies by mesh. Film moved 94 source vertices by up to 0.77–0.79 mm in actor scale, while Studio moved 12 by up to 1.24–1.27 mm. The coarse silhouette needs a matched profile before treating these as visually interchangeable at close range.
+
+[Playback](evidence/incisors.mp4) · [Without noise reduction](evidence/incisors-raw.mp4) · [Three rows](evidence/incisors.jpg). Each side has 24 distinct Cycles exposures from frames 121–144 on the §102 clock. The first second uses the licensed audio followed by a silent threefold replay. The mouth crop is 216 × 144 per side at eight samples. The optional beauty-only OIDN step processes each side and frame independently, retaining 9% of the noisy signal. This softens the interior and small edges. The unfiltered 24-sample stills show the original, then the maximum shade, then both settings at maximum. A separate agent reviewing frame 135 marginally preferred the third row. The dark interior and strip of teeth remain apparent. The shot does not pass the realism target. The latest sustained reading remains §102.
+
+110 JavaScript tests passed. Python passed 51 with one optional cache test skipped. The packaged review passed image decode, playback, take switching, cast links and phone layout checks. The ZIP passed integrity checks and 17 changed files matched the served copies. To recover storage, I compared scratch/take5/face.bin byte for byte with the decompressed take4 archive, linked the same lossless archive under take5 and added the checksum to the existing recovery manifest. With 113 MiB available, use `bash /workspace/scratch/restore-faces-100.sh take5` to materialize the original.

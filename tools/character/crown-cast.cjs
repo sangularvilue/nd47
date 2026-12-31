@@ -12,6 +12,7 @@ assert.equal(recipe.eyeSmile, 0);
 runCache(async page => {
   const { report, reed } = await page.evaluate(async ({ clip, recipes, sourceFrames }) => {
     const { pack } = await import('./src/character/nd47.mjs');
+    const { makeRig } = await import('./src/character/rig.mjs');
     const { faceRig } = await import('./src/character/face.mjs');
     const { validate, tiers } = await import('./src/character/recipe.mjs');
     const { sample } = await import('./src/character/performance.mjs');
@@ -27,14 +28,19 @@ runCache(async page => {
       }
       for (const actor of recipes) {
         const r = validate({ ...actor, maturity: 1, eyeSmile: 0, dentalShade: 100 });
+        // The exported head includes the posed neck. Seat it against the
+        // collar for Reed's exact full-buffer comparison.
+        const body = level === 'film' && actor.name === 'Reed'
+          ? makeRig(await pack('outfit' + tier.outfit), r) : null;
         const rig = faceRig(r, tier, asset, null, null);
         const p = rig.mesh.geometry.attributes.position.array;
         const frames = [];
         for (const frame of [123, 133, 135, 137, 141, 144]) {
           const t = frame / 24, controls = sample(clip, t);
-          rig.animate(controls, t, null, 0, 0);
+          const state = body?.pose('Talk', t, controls);
+          rig.animate(controls, t, state, 0, 0);
           const before = p.slice();
-          rig.animate(controls, t, null, 0, 100);
+          rig.animate(controls, t, state, 0, 100);
           let peak = 0;
           const changed = new Set();
           for (let k = 0; k < p.length; k++) {
@@ -55,7 +61,7 @@ runCache(async page => {
               bytes += String.fromCharCode(...buf.subarray(i, i + 16384));
             reed = btoa(bytes);
           }
-          rig.animate(controls, t, null, 0, 0);
+          rig.animate(controls, t, state, 0, 0);
           if (p.some((x, k) => x !== before[k])) throw Error('Reset mismatch');
         }
         report.push({ actor: actor.name, level, frames });

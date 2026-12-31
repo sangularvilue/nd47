@@ -12,3 +12,6 @@ for state in before after; do
 done
 bash tools/character/orbit-review.sh "$work/before" "$work/after" "$work"
 mv "$work/orbit.mp4" "$work/crown.mp4"
+python tools/character/crown-resolve.py "$work"
+bash tools/character/orbit-review.sh "$work/resolved/before" "$work/resolved/after" "$work/resolved"
+mv "$work/resolved/orbit.mp4" "$work/resolved/crown.mp4"
