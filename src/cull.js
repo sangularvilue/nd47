@@ -58,7 +58,9 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const slack = light.shadow.autoUpdate ? 0.01 : 0.05, pad = 1.5 + texel * 3 + (light.shadow.autoUpdate ? 0 : w * 0.015); // a cascade refreshed every few frames must allow for the view moving meanwhile
     sliceOf(i);
     const cast = (s) => { if (s.radius * 2 < min) return false; const r = s.radius + pad + slack * s.center.distanceTo(eye), far = travel(s.center.y + s.radius, L, floor); for (const p of planes) { const t = p.normal.dot(L); if (p.distanceToPoint(s.center) + (t > 1e-4 ? t * far : 0) < -r) return false; } return true; };
+    const lit = i > 0 && hide && RULES.hide ? camera.position : null; stats.unseen ||= []; stats.unseen[i] = 0;
     next: for (const o of casters) {
+      if (lit && hide.dark(o, lit)) { stats.unseen[i]++; continue; }
       const R = o.userData.ranges; if (R) { R.caster = cast; if (R.some(cast)) list.push(o); continue; } // src/ranges.js draws the parts this cascade needs
       if (o.userData.choose) { if (o.userData.choose(cast, i)) list.push(o); continue; } // picks its own instances for this cascade (the crowns of src/eztrees.js)
       if (o.userData.thing < min) continue; // a batch that says how large one of its things is (the crowd's cards)
@@ -96,7 +98,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && (LENS.tall || renderer.domElement.height)) /* the screen's lines, however many are worked out: no level changes with the sharpness */ || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
   const away = []; let inWater = false;
   const vanish = (o, main) => { if (!o.visible) return; if (o.layers.mask) { const e = [o, o.layers.mask]; hidden.push(e); if (main) away.push(e); o.layers.mask = 0; } for (const c of o.children) vanish(c, main); };
-  let hide = null; if (data && TER && !Q.has('nohide')) installHide({ renderer, scene, data, TER, things: standing(scene) }).then((h) => { hide = h; stats.asked = h.count; }).catch((e) => console.error('hide', e));
+  let hide = null; if (data && TER && !Q.has('nohide')) installHide({ renderer, scene, data, TER, things: standing(scene), sun: csm?.lightDirection }).then((h) => { hide = h; stats.asked = h.count; }).catch((e) => console.error('hide', e));
   function hideSmall(cam, limit) {
     const main = cam === camera && hide && RULES.hide; if (cam === camera) away.length = 0;
     const n0 = hidden.length, k = pixelsAt(cam), ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];

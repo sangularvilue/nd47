@@ -8,6 +8,7 @@ import { SURF } from './surface.js';
 import { groundUniforms, GROUND, LAWN_GLSL, TERR_GLSL, CURB } from './ground.js';
 import { TURF } from './extras/turf.js';
 import { INDOORS } from './grotto/plan.js';
+import { LENS } from './instances.js';
 
 // The sixteen photographed leaves of assets/walks/leaves.webp, four to a row from the top: seven maples, four oaks, three beeches, a red compound one, a round one. Each cell's mean colour is
 // divided out, so a leaf keeps its veins and spots and takes the colour of the tree it fell from.
@@ -82,6 +83,10 @@ export class Lying {
     for (let t = 0; t <= L + 0.99; t += 0.5) { const u = Math.min(t, L), k = Math.floor((s[0] + s[2] * u) / 2) * 65536 + Math.floor((s[1] + s[3] * u) / 2); if (seen.has(k)) continue; seen.add(k); if (!this.sg.has(k)) this.sg.set(k, []); this.sg.get(k).push(s); } } }
   joint(x, z) { // nearest point on a joint within 0.2 m, and the direction across it
     let m = 0.2, o = null; for (const [ax, az, ux, uz, L] of this.sg?.get(Math.floor(x / 2) * 65536 + Math.floor(z / 2)) || []) { const t = (x - ax) * ux + (z - az) * uz, e = Math.abs((z - az) * ux - (x - ax) * uz); if (t > 0 && t < L && e < m) { m = e; o = [ax + ux * t, az + uz * t, -uz, ux]; } } return o; }
+  // where the player looks, over the ground: direction, and how far to either side the picture reaches at its lower edge (a view downwards takes in more)
+  view() {
+    const c = LENS.camera; if (!c?.isPerspectiveCamera) return [0, 9]; const e = c.matrixWorld.elements, up = Math.tan(c.fov * 0.00873) / (c.zoom || 1), flat = Math.hypot(e[8], e[10]), low = flat - up * Math.max(0, e[9]);
+    return low < 0.15 || Math.abs(e[1]) > 0.1 ? [0, 9] : [Math.atan2(-e[10], -e[8]), Math.atan(up * c.aspect / low)]; }
   // the leaves of one patch of 16 x 16 cells
   patch(Z, pi, pj) {
     this.seams(); const S = SG * Z, W = S * SIDE, x0 = pi * W, z0 = pj * W, out = [], T = [], more = Z === 1 ? 1 : 2, [ax, ay, bx, by] = INDOORS;
@@ -103,13 +108,15 @@ export class Lying {
   }
   update(cam, trees, on) {
     this.group.visible = on; if (!on) return; const state = SURF.count + (SURF.steps ? 'e' : '') + (GROUND.maps ? 'm' : '') + (GROUND.seams ? 'j' : '');
-    if (state !== this.state) { this.state = state; this.patches.clear(); this.x = 1e9; } if (Math.hypot(cam.x - this.x, cam.z - this.z) < 0.4) return; this.x = cam.x; this.z = cam.z;
+    if (state !== this.state) { this.state = state; this.patches.clear(); this.x = 1e9; } const see = this.view(); if (Math.hypot(cam.x - this.x, cam.z - this.z) < 0.4 && (this.wide === 9 || Math.abs(Math.atan2(Math.sin(see[0] - this.yaw), Math.cos(see[0] - this.yaw))) + see[1] < this.wide)) return; this.x = cam.x; this.z = cam.z;
+    // only what lies before the eye, and 20 degrees more to either side for the next turn of the head
+    const yaw = this.yaw = see[0], wide = this.wide = see[1] + 0.35 < 2.2 ? see[1] + 0.35 : 9, lx = Math.cos(yaw), lz = Math.sin(yaw), least = Math.cos(Math.min(3.14, wide));
     if (!this.grid) { this.grid = new Map(); for (const t of trees) { if (t.con || t.h <= 4) continue; const k = Math.floor(t.x / 32) * 65536 + Math.floor(t.z / 32); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(t); } }
     const n = [0, 0]; let soft = 0; if (this.patches.size > 900) this.patches.clear();
     for (const Z of [1, 2, 4]) { if (Z === 2) soft = n[1]; /* the shade under leaves is only for the smallest cells, which come first */ const W = SG * Z * SIDE, r1 = this.R * Z + 0.4, r0 = Z === 1 ? 0 : this.R * Z * 0.375 - 0.4, b = Z === 1 ? 0 : 1, A = this.a[b].array, cap = A.length / N;
       for (let i = Math.floor((cam.x - r1) / W); i <= Math.floor((cam.x + r1) / W); i++) for (let j = Math.floor((cam.z - r1) / W); j <= Math.floor((cam.z + r1) / W); j++) {
         const key = (i * 65536 + j) * 8 + Z; let p = this.patches.get(key); if (!p) this.patches.set(key, p = this.patch(Z, i, j));
-        for (let o = 0; o < p.length && n[b] < cap; o += N) { const d = Math.hypot(p[o] - cam.x, p[o + 1] - cam.z); if (d < r1 && d > r0) { const k = Z === 1 && d > FINE ? 1 : b, B = this.a[k].array; if (n[k] >= cap) continue; for (let q = 0; q < N; q++) B[n[k] * N + q] = p[o + q]; n[k]++; } }
+        for (let o = 0; o < p.length && n[b] < cap; o += N) { const d = Math.hypot(p[o] - cam.x, p[o + 1] - cam.z); if (d < r1 && d > r0 && (d < 1.5 || (p[o] - cam.x) * lx + (p[o + 1] - cam.z) * lz > d * least)) { const k = Z === 1 && d > FINE ? 1 : b, B = this.a[k].array; if (n[k] >= cap) continue; for (let q = 0; q < N; q++) B[n[k] * N + q] = p[o + q]; n[k]++; } }
       } }
     this.a.forEach((a, i) => { a.clearUpdateRanges(); if (n[i]) { a.addUpdateRange(0, n[i] * N); a.needsUpdate = true; } }); this.count = n;
     this.meshes.forEach((o, i) => { const k = i === 3 ? soft : n[i % 2]; o.geometry.instanceCount = k; o.visible = k > 0; });
