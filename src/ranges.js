@@ -1,6 +1,6 @@
 // One mesh, one buffer, one or two draw calls, of which only the parts in view are drawn. Three can draw a single range of an index; the others follow
 // straight after it with multiDrawElements while its program and buffers are still bound, so any material works unchanged.
-// parts: [{ start, count (of the index), sphere (in the world), of?: the mesh it was, thin?: see cull.js }]
+// parts: [{ start, count (of the index), sphere (in the world), of?: the mesh it was, thin?: see cull.js, coarse?: { start, count, from }: the same corners in fewer triangles, drawn from that many metres on }]
 import * as THREE from 'three';
 import { RULES, LENS } from './instances.js';
 
@@ -9,7 +9,7 @@ const there = (o) => { for (; o; o = o.parent) if (!o.visible) return false; ret
 
 export class Ranges {
   constructor(mesh, parts) {
-    this.mesh = mesh; this.parts = parts; this.start = new Int32Array(parts.length); this.count = new Int32Array(parts.length); this.n = 0; this.wide = mesh.geometry.index.array.BYTES_PER_ELEMENT; this.caster = null; this.sorted = false; this.wait = 0; this.at = new THREE.Vector3(1e9, 0, 0); mesh.userData.ranges = this; mesh.userData.extra = 0; mesh.frustumCulled = false;
+    this.mesh = mesh; this.parts = parts; this.start = new Int32Array(parts.length); this.count = new Int32Array(parts.length); this.n = 0; this.wide = mesh.geometry.index.array.BYTES_PER_ELEMENT; this.caster = null; this.sorted = false; this.wait = 0; this.at = new THREE.Vector3(1e9, 0, 0); this.eye = new THREE.Vector3(); mesh.userData.ranges = this; mesh.userData.extra = 0; mesh.frustumCulled = false;
     mesh.onBeforeRender = (r, s, c) => this.view(r, c); mesh.onAfterRender = (r) => this.rest(r); mesh.onBeforeShadow = (r, o, c, light) => { if (this.caster) this.pick(this.caster); else this.view(r, light); }; mesh.onAfterShadow = (r) => this.rest(r);
   }
   // Three sorts opaque things by material and then front to back; inside one mesh that is up to us, now and then as the eye moves
@@ -20,11 +20,12 @@ export class Ranges {
   // main: the player's camera leaves out what is smaller than 1.2 pixels, a mirror below 3, as cull.js does with whole meshes
   view(r, cam) {
     frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements, persp = cam.isPerspectiveCamera, main = persp && cam === LENS.camera, k = !persp || !LENS.camera ? 0 : main ? LENS.k / LENS.pixels : cam.projectionMatrix.elements[5] * (r.getRenderTarget()?.height ?? r.domElement.height) / 2 / LENS.mirrorPixels; if (main) this.sort(cam);
+    const C = LENS.camera?.matrixWorld.elements || e; this.eye.set(C[12], C[13], C[14]); // which form a part has follows the player's eye, in mirrors too
     this.pick((s, p) => { if (!frustum.intersectsSphere(s)) return false; if (!k || this.glows) return true; const d = Math.hypot(s.center.x - e[12], s.center.y - e[13], s.center.z - e[14]) - s.radius; return d < 40 || k * (main ? s.radius * 2 : Math.min(p.thin || Infinity, s.radius * 2)) > d; });
   }
   pick(sees) {
     const all = !RULES.ranges; let n = 0, end = -1, tris = 0;
-    for (const p of this.parts) { if (p.own || (p.of && !there(p.of))) continue; if (!all && !sees(p.sphere, p)) continue; if (p.start === end) this.count[n - 1] += p.count; else { this.start[n] = p.start; this.count[n++] = p.count; } end = p.start + p.count; tris += p.count / 3; }
+    for (const p of this.parts) { if (p.own || (p.of && !there(p.of))) continue; if (!all && !sees(p.sphere, p)) continue; const q = p.coarse && !all && p.sphere.center.distanceTo(this.eye) - p.sphere.radius > p.coarse.from ? p.coarse : p; if (q.start === end) this.count[n - 1] += q.count; else { this.start[n] = q.start; this.count[n++] = q.count; } end = q.start + q.count; tris += q.count / 3; }
     this.n = n; this.mesh.geometry.setDrawRange(n ? this.start[0] : 0, n ? this.count[0] : 0); this.mesh.userData.extra = n > 1 ? tris - this.count[0] / 3 : 0;
   }
   some(sees) { for (const p of this.parts) if (!p.own && (!p.of || there(p.of)) && (!RULES.ranges || sees(p.sphere))) return true; return false; }
@@ -73,13 +74,13 @@ export function fuse(scene, { take = TAKE, least = 3 } = {}) {
     for (const c of o.children) go(c); };
   go(scene); const hold = new THREE.Box3(); let on = true;
   for (const list of groups.values()) {
-    if (list.length < least) continue; const f = list[0], g = new THREE.BufferGeometry(); let nv = 0, ni = 0; for (const o of list) { nv += o.geometry.attributes.position.count; const L = o.userData.levels; if (L) for (const h of L.geos.slice(1)) ni += h.index.count; else ni += (o.geometry.index || o.geometry.attributes.position).count; }
+    if (list.length < least) continue; const f = list[0], g = new THREE.BufferGeometry(); let nv = 0, ni = 0; for (const o of list) { nv += o.geometry.attributes.position.count; const L = o.userData.levels; if (L) for (const h of L.geos.slice(1)) ni += h.index.count; else ni += (o.geometry.index || o.geometry.attributes.position).count; ni += o.userData.coarse?.index.length || 0; }
     for (const k in f.geometry.attributes) { const a = f.geometry.attributes[k], out = new a.array.constructor(nv * a.itemSize); let q = 0; for (const o of list) { const s = o.geometry.attributes[k]; out.set(s.array.subarray(0, s.count * s.itemSize), q); q += s.count * s.itemSize; } const b = new THREE.BufferAttribute(out, a.itemSize, a.normalized); b.gpuType = a.gpuType; g.setAttribute(k, b); }
     const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), parts = []; let v0 = 0, i0 = 0; hold.makeEmpty();
     for (const o of list) { const h = o.geometry, L = o.userData.levels, at = []; let n = (h.index || h.attributes.position).count, s0 = i0;
       if (L) { at.push(L.geos[0].index.array); let e = i0; for (const { index: { array: s } } of L.geos.slice(1)) { at.push({ start: e, count: s.length }); for (let i = 0; i < s.length; i++) I[e + i] = s[i] + v0; e += s.length; } n = e - i0; }
       else if (h.index) for (let i = 0, s = h.index.array; i < n; i++) I[i0 + i] = s[i] + v0; else for (let i = 0; i < n; i++) I[i0 + i] = i + v0;
-      if (!h.boundingBox) h.computeBoundingBox(); if (!h.boundingSphere) h.computeBoundingSphere(); hold.union(h.boundingBox); parts.push({ start: L ? at[L.at].start : s0, count: L ? at[L.at].count : n, levels: L && at, v0, sphere: h.boundingSphere.clone().applyMatrix4(o.matrixWorld), of: o, thin: o.userData.thin, world: o.matrixWorld.clone(), view: null }); i0 += n; v0 += h.attributes.position.count; }
+      if (!h.boundingBox) h.computeBoundingBox(); if (!h.boundingSphere) h.computeBoundingSphere(); hold.union(h.boundingBox); parts.push({ start: L ? at[L.at].start : s0, count: L ? at[L.at].count : n, levels: L && at, v0, sphere: h.boundingSphere.clone().applyMatrix4(o.matrixWorld), of: o, thin: o.userData.thin, world: o.matrixWorld.clone(), view: null }); i0 += n; const Q = o.userData.coarse; if (Q) { for (let i = 0; i < Q.index.length; i++) I[i0 + i] = Q.index[i] + v0; parts.at(-1).coarse = { start: i0, count: Q.index.length, from: Q.from }; i0 += Q.index.length; o.userData.coarse = null; } v0 += h.attributes.position.count; }
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingBox = hold.clone(); g.boundingSphere = hold.getBoundingSphere(new THREE.Sphere());
     const m = new THREE.Mesh(g, f.material), e = f.material; Object.assign(m, { castShadow: f.castShadow, receiveShadow: f.receiveShadow, renderOrder: f.renderOrder, matrixAutoUpdate: false }); m.matrix.copy(f.matrixWorld); m.matrixWorld.copy(f.matrixWorld); if (f.userData.treatAsOpaque) m.userData.treatAsOpaque = true; if (f.userData.sight) m.userData.sight = f.userData.sight;
     m.name = 'fused ' + (e.userData.key || '').replace(/^\|/, '').slice(0, 24); scene.add(m);
