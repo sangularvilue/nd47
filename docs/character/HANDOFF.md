@@ -2109,3 +2109,15 @@ The 320 px Cycles pair uses the same lens, five samples, exposure and inflection
 The WebGL Studio sheet compares Niko, Ellis and Soren at 0, 45 and 90. Each view uses frame 165 at 384 px before cropping. At the highest value the right temple on Soren has a conspicuous strip of exposed scalp below the silvery shell, and Niko has a sharp part edge. The underlying root field and the browser shell need a softer transition. The Cycles trim changes the outline convincingly enough to see the edit but the crown still reflects a broad bright band. No new sustained speech pass.
 
 On the port 3000 package the Hair link opened Soren at 165, the Home key moved recession from 90 to 0 and Undo restored 90 in the renderer and slider. All ten refreshed entries matched the archive and the served copies. Cast playback, links, image sizes and phone layout passed.
+
+## 118 · Silver strand response
+
+Based on a05c054. Cycles combed and tousled portraits now broaden the reflection as gray increases and reduce the pigment range between tufts. Use locks.py, silver.py and filaments.py together. The curve archive stores a pigment_gain scalar to partially restore contrast after the lighting pass. Old archives default to 1. The exported centre lines, radii, motion and performance do not change. This test reuses the §117 recession 90 cache.
+
+The old silver ramp had a red channel of 0.57 before multiplying by tuft tint. 3,530 of 35,280 hairs had multipliers that could push a silver fibre beyond 1. This is an upper bound because each hair is independently assigned a pigment. The revised ramp and tint bring the count to zero on this actor. Darker pigment and other amounts of gray may behave differently. These are shader inputs, not clipped screen pixels.
+
+The initial softer version showed less visible shimmer but looked too fuzzy. Measured over high-coverage hair pixels, median brightness went from 145 to 150, the 99th percentile from 210 to 193, and the mean tracked frame difference from 11.51 to 7.35. The final resolve restores part of the high-frequency variation. The lighting and motion remain unchanged between the two revised resolves.
+
+Final measured mean tracked change was 9.68 digital levels compared with 11.51 at baseline. The 99th percentile was 204 instead of 210. Median brightness rose to 150. The check uses the revised Strand coverage above 80% for both images, rigid head reprojection and 25 mm depth agreement on 18,921 tracked samples across 23 transitions. The change includes actual lighting, Monte Carlo noise, hair movement and reprojection error. No human realism score is inferred.
+
+I added the gain field to the working curves.npz after rendering and repeated the resolve. The value now comes from the same pigment_gain function in locks.py. The visible test uses the existing §117 clip and camera. Verified matching radii and all 35,280 paths. 56 Python passes and one skip.

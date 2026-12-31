@@ -108,6 +108,8 @@ class Filaments:
         self.hits = 0
         self.ss, self.strength = ss, strength
         with np.load(passes / "curves.npz") as hair:
+            # Older caches store uncompressed tuft tint.
+            self.strength *= float(hair.get("pigment_gain", 1))
             self.paths = hair["strands"]
             self.radii = hair["radii"]
             self.tint = np.log(np.clip(hair["tint"], 0.1, 5))

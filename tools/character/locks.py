@@ -85,10 +85,11 @@ def hair_material(recipe, interview=False, combed=False):
     bs.inputs["Radial Roughness"].default_value = 0.235 if interview else 0.29
     bs.inputs["Random Roughness"].default_value = 0.14
     bs.inputs["IOR"].default_value = 1.55
+    silver = recipe["gray"] / 100 if combed else 0
     if combed:
         # Widen the longitudinal reflection on the aligned temple hairs.
-        bs.inputs["Roughness"].default_value = 0.286
-        bs.inputs["Radial Roughness"].default_value = 0.325
+        bs.inputs["Roughness"].default_value = 0.286 + 0.122 * silver
+        bs.inputs["Radial Roughness"].default_value = 0.325 + 0.085 * silver
         bs.inputs["Random Roughness"].default_value = 0.24
         bs.inputs["IOR"].default_value = 1.475
     h = recipe["color"]
@@ -99,6 +100,8 @@ def hair_material(recipe, interview=False, combed=False):
     cutoff = 1 - recipe["gray"] / 100
     start.color = [*(v * 0.36 for v in pigment), 1]
     end.color = (0.57, 0.53, 0.47, 1)
+    if silver:
+        end.color = (0.48, 0.47, 0.45, 1)
     if cutoff > 0:
         point = ramp.color_ramp.elements.new(cutoff * 0.9999)
         point.color = [*(min(v * 1.46, 1) for v in pigment), 1]
@@ -144,10 +147,12 @@ def bind_groom(head, take, interview=False, archive=None, tousled=False):
         strands, radii, tint = fibers(take["guides"], bend=bend, interview=interview)
     else:
         from comb import comb
+        from silver import pigment_gain, silver_tint
 
         strands, radii, tint = comb(take["guides"], bend, tousled=tousled)
+        tint = silver_tint(tint, recipe["gray"])
         # Retain the actual posed inputs to Cycles for the detail pass.
-        np.savez(archive, strands=strands, radii=radii, tint=tint)
+        np.savez(archive, strands=strands, radii=radii, tint=tint, pigment_gain=pigment_gain(recipe["gray"]))
     count, steps = strands.shape[:2]
     curves.add_curves([steps] * count)
     curves.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", radii.ravel())
