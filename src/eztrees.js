@@ -671,6 +671,8 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const pair = (lg, wg, mat, cap, sh) => { const l = mesh(attrs(lg, cap), mat.m, cap), w = mesh(wg, bk.m, cap, l); if (sh) { l.customDepthMaterial = mat.d; w.customDepthMaterial = bk.d; shadowOnly(l, true); shadowOnly(w, true); } if (lite) scene.add(l); /* behind the wood, whose points are still there to be read */ return slot(l, w, cap); };
     v.L0 = pair(v.leaf0, v.wood0, near, cap0); if (v.trunk) { v.trunk.computeBoundingSphere(); v.N = mesh(v.trunk, bk.m, cap0, v.L0.leaf); v.N.name = 'trunk'; v.N.visible = false; v.nearN = bk.near; } v.L1 = pair(v.leaf1, v.wood1, mid, cap1); v.SH = pair(v.leaf1, v.wood1, mid, cap1, true);
     v.SH.leaf.geometry.setDrawRange(0, Math.round(v.leaf1.index.count / 6 * CAST / KEEP) * 6);          // sprays are stored in rank order
+    // of the crowns round the eye only those whose shadow can fall into the first cascade (src/cull.js asks before each picture of it)
+    if (!lite && first) { const S = v.SH; S.list = []; const ball = new THREE.Sphere(); S.leaf.userData.choose = (cast, i) => { if (i) return false; S.n = 0; for (const t of S.list) { ball.center.set(t.x, t.gy + t.h / 2, t.z); ball.radius = Math.hypot(t.h / 2, t.cr * 1.6) + 1; if (cast(ball)) put(S, S.n++, t); } S.leaf.userData.n = S.wood.userData.n = S.n; send(S, S.n); return S.n > 0; }; S.wood.userData.choose = (cast, i) => !i && S.n > 0; }
     const f = mesh(attrs(quad, v.n), im.m, v.n); f.customDepthMaterial = im.d; f.castShadow = true; f.onBeforeShadow = (r, o, c, sc2) => { f.count = !first || sc2 === first ? f.userData.n : 0; }; f.onAfterShadow = () => { f.count = f.userData.n; }; f.userData.n = 0; v.F = slot(f, null, v.n);
     if (first) { const a = shadowOnly(mesh(attrs(quad, v.n), im.m, v.n), false); a.customDepthMaterial = im.d; a.userData.n = v.n; v.A = slot(a, null, v.n); let k = 0; for (const t of trees) if (t.v === v) put(v.A, k++, t); send(v.A, v.n); }
     await new Promise((r) => setTimeout(r, 0));
@@ -694,9 +696,9 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const lim1 = near.length > max1 ? Math.sqrt(near[max1 - 1].d) : r1, lim0 = n0 > max0 ? Math.sqrt(near[max0 - 1].d) : r0, e1 = Math.min(r1, lim1), e0 = Math.min(r0, lim0, e1 * 0.8);
     U.lod.value.set(e0 * 0.6, e0, e1 * 0.86, e1); const out2 = e1 * e1, in2 = out2 * 0.865;
     for (const t of trees) { const far = t.d > (t.far && !snap ? in2 : out2); if (snap || t.far === undefined || t.d >= R2) { t.f = far ? 1 : 0; moving.delete(t); } else if (far !== t.far) moving.add(t); t.far = far; t.inst[1] = t.f; }
-    for (const v of used) { v.F.n = 0; v.SH.n = 0; }
+    for (const v of used) { v.F.n = 0; v.SH.n = 0; if (v.SH.list) v.SH.list.length = 0; }
     for (const t of trees) if (t.f > 0 || t.far) { t.fi = t.v.F.n; put(t.v.F, t.v.F.n++, t); }
-    let i = 0; for (const t of near) { if (t.f === 1 && t.far) continue; near[i] = t; if (t.v.SH.n < t.v.SH.cap) put(t.v.SH, t.v.SH.n++, t); i++; } near.length = i;
+    let i = 0; for (const t of near) { if (t.f === 1 && t.far) continue; near[i] = t; if (t.v.SH.n < t.v.SH.cap) { t.v.SH.list?.push(t); put(t.v.SH, t.v.SH.n++, t); } i++; } near.length = i;
     for (const v of used) { v.F.leaf.count = v.F.leaf.userData.n = v.F.n; send(v.F, v.F.n); v.SH.leaf.userData.n = v.SH.wood.userData.n = v.SH.n; send(v.SH, v.SH.n); }
   }
   // Which of the near ones are in view: also when it turns

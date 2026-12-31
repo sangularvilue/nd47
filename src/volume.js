@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Pass } from 'postprocessing';
 import { sunThrough } from './clouds.js';
+import { depthAt } from './shadows.js';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 const mat = (uniforms, fragmentShader, extra = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
@@ -18,7 +19,7 @@ export class SunVolumePass extends Pass {
     this.sunUv = new THREE.Vector2(); this.sunOn = 0; // 0..1: in front of the camera and near the frame
     const u = { tD: { value: null }, uPI: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() }, uCP: { value: new THREE.Vector3() }, uFar: { value: camera.far }, uGround: { value: groundY }, uDensity: { value: density }, uEnds: { value: new THREE.Vector3(0, 0, 0) }, uSunUv: { value: this.sunUv }, uMix: { value: new THREE.Vector2(0.04, 3.0) }, uSunOn: { value: 0 }, uAsp: { value: 1 } };
     for (let i = 0; i < n; i++) { u['uS' + i] = { value: blank }; u['uM' + i] = { value: new THREE.Matrix4() }; }
-    const pick = (i) => `{ vec4 s = uM${i} * vec4(p, 1.0); if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) lit = step(s.z - 0.0001, unpackRGBAToDepth(texture2D(uS${i}, s.xy))); }`;
+    const pick = (i) => `{ vec4 s = uM${i} * vec4(p, 1.0); if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) lit = step(s.z - 0.0001, ${depthAt('uS' + i, 's.xy')}); }`;
     this.march = mat(u, `
       #include <packing>
       varying vec2 vUv; uniform sampler2D tD; uniform mat4 uPI, uCW; uniform vec3 uCP, uEnds; uniform vec2 uSunUv, uMix; uniform float uSunOn, uAsp; uniform float uFar, uGround, uDensity;

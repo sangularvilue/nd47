@@ -5,6 +5,12 @@ import { splitInstances } from './tiles.js';
 import { streamMural } from './stream.js';
 export { warmUp, prefetch } from './boot.js';
 
+// the pictures that materials of the scene hold, in their own slots or in the uniforms of what was patched into them
+function shown(scene, renderer) {
+  const S = new Set(), see = (v) => { for (const t of Array.isArray(v) ? v : [v]) if (t?.isTexture) S.add(t.source); };
+  scene.traverse((o) => { for (const m of [o.material, o.customDepthMaterial].flat()) if (m) { for (const k in m) see(m[k]); const u = m.uniforms || renderer.properties.get(m).uniforms; for (const k in u || {}) see(u[k]?.value); } });
+  return (s) => S.has(s);
+}
 export function installPerf({ renderer, scene, camera, csm, post, T, quality, lite, sys, data, TER }) {
   const Q = new URLSearchParams(location.search), stream = !lite && quality !== 'low' && !Q.has('nostream');
   const tiles = Q.has('nosplit') ? null : splitInstances(scene);
@@ -12,6 +18,6 @@ export function installPerf({ renderer, scene, camera, csm, post, T, quality, li
   const mural = stream ? streamMural(renderer, scene, camera, 'assets/tex/word_of_life.webp') : null;
   let n = 0; const compose = post.composer.render.bind(post.composer);
   post.composer.render = (dt) => { if (mural && ++n % 30 === 0) mural.update(); compose(dt); };
-  const refined = stream && T?.scan?.refine ? T.scan.refine() : Promise.resolve(); // full-size textures, now that nothing more urgent is loading
+  const refined = stream && T?.scan?.refine ? T.scan.refine(undefined, shown(scene, renderer)) : Promise.resolve(); // full-size textures, now that nothing more urgent is loading
   return { cull, mural, tiles, refined, sys };
 }

@@ -5,7 +5,7 @@ import * as store from './report/store.js';
 import { writeZip, readZip } from './report/zip.js';
 import { CATEGORIES, STATUS, NOTE, categoryName, statusName, newId, clean, isJpeg, whereText, pointText, issuesJson, issuesHtml } from './report/sheet.js';
 import { readDepth, pickPoint, nameThing, meshAt } from './report/pick.js';
-import { makeShared } from './report/shared.js';
+import { shared, plain, share, sent, sendQueued, watch } from './report/queue.js';
 import { isTouch } from './touch.js';
 import { parseView, viewOf, viewLink } from './viewlink.js';
 
@@ -56,17 +56,9 @@ async function gameVersion() {
 // host: { renderer, camera, scene, render, depthTexture(), ground(x, y), data, people(), info() → { mode, level, roll, place, quality, dpr, scale, fps, credit }, go(view), closed({ back, saved }) }
 export function makeReport(host) {
   document.head.append(el('style', {}, CSS)); gameVersion();
-  let root = null, shot = null, urls = [], esc = null, busy = false, sending = null; const shared = makeShared();
+  let root = null, shot = null, urls = [], esc = null, busy = false; watch();
   const PUBLIC = 'Everyone can see your report: picture, note and name.';
   // a record's `shared`: 'queued' = saved under that sentence and still to be sent, 'public' = sent by this browser; without it the report is only here
-  const plain = ({ remote, mine, ...r }) => r; // as it is stored here
-  const onWay = new Map(), sent = new Set(); // a report on its way is not sent a second time
-  function share(r, jpeg) { let p = onWay.get(r.id); if (!p) { p = shared.add(r, jpeg).then(() => { r.shared = 'public'; sent.add(r.id); return store.put(plain(r)).catch(() => {}); }).finally(() => onWay.delete(r.id)); onWay.set(r.id, p); } return p; }
-  // reports that could not be sent when they were saved go out the next time the tool is open
-  const sendQueued = () => (sending ||= (async () => {
-    let trouble = ''; if ((await shared.probe()).open) for (const r of await store.all()) if (r.shared === 'queued') try { await share(r, await store.photo(r.id)); } catch (e) { trouble = e.message; if (![400, 409, 413].includes(e.status)) break; } // one bad report does not hold up the others, a list out of reach does
-    return trouble;
-  })().catch((e) => e.message).then((t) => { if (t) console.warn('report: not sent', t); return t; }).finally(() => { sending = null; }));
 
   // While the tool is open the game must not hear anything: not the note being typed, not the mouse
   function keys(e) {
@@ -161,7 +153,7 @@ export function makeReport(host) {
       if (!kept) { // nothing typed is lost: it can still leave as a file
       busy = false; if (shot !== s) return; s.go.disabled = false; say(s.msg, e.message, true); s.msg.append(' ', button('Download this report', () => saveFile(pack([rec], new Map([[rec.id, new Uint8Array(jpeg)]])), `${rec.id}.zip`))); return;
       } }
-    const n = await store.count().catch(() => 0); close({ back: true, saved: n || 1 }); if (rec.shared === 'queued') share(rec, jpeg).then(() => host.say('Report shared', 'Everyone can see it in the list'), (e) => { console.warn('report: not sent', e.message); host.say('Report saved, not shared yet', `It stays in this browser (${e.message}) and is sent the next time you ${isTouch ? 'open the reports' : 'press B'}.`); });
+    const n = await store.count().catch(() => 0); close({ back: true, saved: n || 1 }); if (rec.shared === 'queued') share(rec, jpeg).then(() => host.say('Report shared', 'Everyone can see it in the list'), (e) => { console.warn('report: not sent', e.message); host.say('Report saved, not shared yet', `It stays in this browser (${e.message}) and is sent by itself when the list can be reached.`); });
   }
   const say = (m, text, err = false) => { m.textContent = text; m.classList.toggle('err', err); };
 
@@ -205,7 +197,7 @@ export function makeReport(host) {
     file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; if (!fs.length) return; const r = await work((q) => importFiles(fs, q)); if (r) list(...r); });
     // reports from before, or saved where there was no list, go out only when the player says so
     const only = shared.open ? l.filter((r) => !r.shared && !r.imported) : [], offer = only.length ? el('div', { class: 'offer' }, el('span', {}, `${only.length === 1 ? 'One of your reports is' : only.length + ' of your reports are'} only in this browser. ${PUBLIC}`), button(only.length === 1 ? 'Share it with everyone' : `Share these ${only.length} with everyone`, async () => {
-      const r = await work(async () => { for (const o of only) { o.shared = 'queued'; await store.put(plain(o)); } say(m, 'Sending…'); await sending; const e = await sendQueued(); if (e) throw new Error(`Not everything could be sent: ${e}. The rest follows the next time you press B.`); return only.length === 1 ? 'Your report is shared.' : `Your ${only.length} reports are shared.`; }); if (r) list(...r);
+      const r = await work(async () => { for (const o of only) { o.shared = 'queued'; await store.put(plain(o)); } say(m, 'Sending…'); await sendQueued(); const e = await sendQueued(); if (e) throw new Error(`Not everything could be sent: ${e}. The rest follows by itself.`); return only.length === 1 ? 'Your report is shared.' : `Your ${only.length} reports are shared.`; }); if (r) list(...r);
     })) : null;
     root.replaceChildren(el('div', { class: 'rlist' }, el('div', { class: 'rhead' }, el('div', {}, el('h2', {}, `Problem reports (${l.length})`), el('p', {}, shared.open ? 'Everyone’s reports, newest first. Everyone can see them: picture, note and name.' : 'Kept in this browser only. Nothing is uploaded.')), el('div', { class: 'btns' }, exp, imp, file, button('Close', () => leave())), ...(offer ? [offer] : []), m), items)); say(m, text, err);
     if (!l.length) items.append(el('p', { class: 'empty' }, 'No reports yet. Close this list, press B where something looks wrong, and click the spot. Import adds reports from a ZIP or an issues.json.'));

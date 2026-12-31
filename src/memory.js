@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { longestEdge } from './earlyz.js';
 import { TAKE } from './ranges.js';
-import { pack } from './pack.js';
+import { pack, weld } from './pack.js';
 import { choose, idle, squeeze, squeezeEnd, squeezed } from './astc.js';
 
 const nap = () => new Promise((r) => setTimeout(r, 0)), test = navigator.webdriver, box = new THREE.Box3(), ball = new THREE.Sphere();
@@ -56,7 +56,8 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite
 
 // Uploads geometries and lets go of their arrays. geos: geometry -> { keep: the page still reads it, some: only its positions, batched }
 async function hand(renderer, scene, camera, geos, turn, lite) {
-  if (lite) for (const [g, q] of geos) if (!q.keep && !q.batched) { longestEdge(g); pack(g); } // src/earlyz.js asks for the edges when the arrays are gone
+  const shares = new Map(); for (const g of geos.keys()) for (const k in g.attributes) { const d = g.attributes[k].data || g.attributes[k]; shares.set(d, (shares.get(d) || 0) + 1); }
+  if (lite) for (const [g, q] of geos) if (!q.keep && !q.batched) { const alone = !q.some && Object.values(g.attributes).every((a) => shares.get(a.data || a) === (a.data ? Object.values(g.attributes).filter((b) => b.data === a.data).length : 1)); longestEdge(g); pack(g); if (alone) weld(g); } // src/earlyz.js asks for the edges when the arrays are gone
   // ---- geometry: a stand-in with an invisible material makes three upload the buffers and draw nothing
   const stub = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false })), sc = new THREE.Scene(), done = new Set(); stub.frustumCulled = false; sc.add(stub);
   // every bound three would work out at first sight, before the first release: some geometries share arrays, and an empty array gives NaN

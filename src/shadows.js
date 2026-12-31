@@ -6,7 +6,20 @@ import { RULES } from './instances.js';
 
 const DEPTH = 3400; // light camera range in metres (near is 1)
 
+// How a shader reads the sun's maps. On computers they are depth pictures and nothing else: three's own keep the depth a second time as colours, as large again.
+// Phones keep three's. No other light casts shadows.
+let plain = false; export const depthAt = (map, at) => (plain ? `texture2D( ${map}, ${at} ).r` : `unpackRGBAToDepth( texture2D( ${map}, ${at} ) )`);
+function depthMap(renderer, light) {
+  const s = light.shadow, n = s.mapSize.x, near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }, depth = new THREE.DepthTexture(n, n, THREE.UnsignedIntType), rt = new THREE.WebGLRenderTarget(n, n, { ...near, format: THREE.RedFormat, depthTexture: depth });
+  depth.name = light.name + '.shadowMap'; renderer.initRenderTarget(rt); const gl = renderer.getContext(), P = renderer.properties, fb = P.get(rt).__webglFramebuffer, colour = P.get(rt.textures[0]).__webglTexture;
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { gl.deleteTexture(colour); renderer.state.unbindTexture(); } else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colour, 0); // a card that insists on colours gets one byte a texel
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null); renderer.setRenderTarget(renderer.getRenderTarget());
+  Object.defineProperty(rt, 'texture', { get: () => depth }); s.map = rt; s.camera.updateProjectionMatrix(); s.needsUpdate = true; // what the materials are handed
+}
+
 export function installSoftShadows(sunDir, quality, lite) {
+  plain = !lite; if (plain) { const c = THREE.ShaderChunk, a = 'unpackRGBAToDepth( texture2D( depths, uv ) )'; if (!c.shadowmap_pars_fragment.includes(a)) throw new Error('three has another way to read shadows'); c.shadowmap_pars_fragment = c.shadowmap_pars_fragment.replace(a, depthAt('depths', 'uv')); }
   const [nb, np] = lite ? [4, 7] : quality === 'ultra' ? [9, 18] : quality === 'high' ? [7, 12] : [4, 8];
   const z = sunDir.clone().normalize(), u = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), z).normalize(), v = new THREE.Vector3().crossVectors(z, u);
   const g = (a) => `vec3(${a.x.toFixed(6)}, ${a.y.toFixed(6)}, ${a.z.toFixed(6)})`;
@@ -34,14 +47,14 @@ export function installSoftShadows(sunDir, quality, lite) {
     for ( int i = 0; i < ${nb}; i ++ ) {
       vec2 o = d * ( search * sqrt( float( i ) / ${nb}.0 ) ); // the first look is dead centre, or thin casters (arms, legs) are missed and their shadows break into dots
       d = turn * d;
-      float b = unpackRGBAToDepth( texture2D( shadowMap, sc.xy + o * shadowRadius ) );
+      float b = ${depthAt('shadowMap', 'sc.xy + o * shadowRadius')};
       if ( b < zr + dot( o, slope ) ) { sum += b; hits += 1.0; }
     }
     if ( hits < 0.5 ) return 1.0;
     float gap = max( 0.0, zr - sum / hits ) / DZ, pen = clamp( gap * 0.0062, 1.1 * texel, max( 0.42, 1.6 * texel ) ), lit = 0.0;
     for ( int i = 0; i < ${np}; i ++ ) {
       vec2 o = d * ( pen * sqrt( ( float( i ) + 0.5 ) / ${np}.0 ) ); d = turn * d;
-      lit += step( zr + dot( o, slope ), unpackRGBAToDepth( texture2D( shadowMap, sc.xy + o * shadowRadius ) ) );
+      lit += step( zr + dot( o, slope ), ${depthAt('shadowMap', 'sc.xy + o * shadowRadius')} );
     }
     return mix( 1.0, lit / ${np}.0, shadowIntensity );
   }
@@ -59,12 +72,13 @@ export function cascadeOptions(quality, lite) {
 }
 
 export class SunShadows {
-  constructor(csm, camera) { this.csm = csm; this.camera = camera; this.frame = 0; this.pose = csm.lights.map(() => ({ p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3() })); this.dir = new THREE.Vector3(); this.key = ''; }
+  constructor(csm, camera, renderer) { this.renderer = renderer; this.csm = csm; this.camera = camera; this.frame = 0; this.pose = csm.lights.map(() => ({ p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3() })); this.dir = new THREE.Vector3(); this.key = ''; this.maps(); }
+  maps() { if (plain) for (const l of this.csm.lights) if (!l.shadow.map) depthMap(this.renderer, l); }
   fit() {
     const c = this.csm; c.updateFrustums();
     for (const l of c.lights) { const s = l.shadow, w = s.camera.right - s.camera.left, texel = w / s.mapSize.x; s.radius = 1 / w; s.normalBias = Math.min(0.5, 0.012 + texel * 0.9); s.bias = -(0.02 + texel * 1.1) / DEPTH; s.autoUpdate = false; s.needsUpdate = true; }
   }
-  resize(n) { let changed = false; for (const l of this.csm.lights) { const s = l.shadow; if (s.mapSize.x === n) continue; s.mapSize.set(n, n); s.map?.dispose(); s.map = null; changed = true; } if (changed) this.key = ''; }
+  resize(n) { let changed = false; for (const l of this.csm.lights) { const s = l.shadow; if (s.mapSize.x === n) continue; s.mapSize.set(n, n); s.map?.dispose(); s.map = null; changed = true; } if (changed) { this.key = ''; this.maps(); } }
   // The near cascade follows every frame, the middle one every second and the far one every fourth, unless the view turns or jumps
   update() {
     const cam = this.camera, c = this.csm, key = `${cam.fov}|${cam.aspect.toFixed(4)}`; if (key !== this.key) { this.key = key; this.fit(); }

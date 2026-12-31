@@ -60,6 +60,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const cast = (s) => { if (s.radius * 2 < min) return false; const r = s.radius + pad + slack * s.center.distanceTo(eye), far = travel(s.center.y + s.radius, L, floor); for (const p of planes) { const t = p.normal.dot(L); if (p.distanceToPoint(s.center) + (t > 1e-4 ? t * far : 0) < -r) return false; } return true; };
     next: for (const o of casters) {
       const R = o.userData.ranges; if (R) { R.caster = cast; if (R.some(cast)) list.push(o); continue; } // src/ranges.js draws the parts this cascade needs
+      if (o.userData.choose) { if (o.userData.choose(cast, i)) list.push(o); continue; } // picks its own instances for this cascade (the crowns of src/eztrees.js)
       if (o.userData.thing < min) continue; // a batch that says how large one of its things is (the crowd's cards)
       if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min, floor); if (m.count) list.push(m); continue; }
       if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }

@@ -28,3 +28,19 @@ function small(name, a) {
 export function pack(g) { if (Object.keys(g.morphAttributes).length || g.isInstancedBufferGeometry) return g; for (const k in g.attributes) { const a = g.attributes[k], b = small(k, a); if (a !== b) g.setAttribute(k, b); }
   const ix = g.index; if (ix && !gone.has(ix) && ix.array instanceof Uint32Array && ix.count > 300 && ix.usage === THREE.StaticDrawUsage && g.attributes.position.count <= 65535) { if (!done.has(ix)) { const b = new THREE.BufferAttribute(new Uint16Array(ix.array), 1); done.set(ix, b); } g.setIndex(done.get(ix)); } return g; }
 export const packed = kinds;
+
+// Corners that are the same in every number are stored once: walls come as loose triangles, six corners to a stone face where four do. Nothing is rounded. Only where it saves a tenth or more.
+const weldable = (a) => a.isBufferAttribute && !a.isInstancedBufferAttribute && !a.isGLBufferAttribute && !gone.has(a) || (a.isInterleavedBufferAttribute && !a.data.isInstancedInterleavedBuffer && !gone.has(a.data));
+export function weld(g) {
+  if (g.index || g.isInstancedBufferGeometry || Object.keys(g.morphAttributes).length || !g.attributes.position || g.attributes.aK || g.attributes.aN /* people and needles count their corners */) return g; const N = g.attributes.position.count, tables = new Map(); if (N < 300 || N % 3) return g;
+  for (const k in g.attributes) { const a = g.attributes[k]; if (!weldable(a)) return g; const d = a.data || a, T = d.array.BYTES_PER_ELEMENT, row = (d.stride || a.itemSize) * T; if (row & 3 || a.count !== N || d.array.byteOffset & 3 || d.array.byteLength < row * N || (a.usage ?? d.usage) !== THREE.StaticDrawUsage) return g; tables.set(d, { d, w: row >> 2, s: new Uint32Array(d.array.buffer, d.array.byteOffset, (row >> 2) * N) }); }
+  const L = [...tables.values()], size = 1 << Math.ceil(Math.log2(N * 1.5)), at = new Int32Array(size).fill(-1), first = new Uint32Array(N), ix = new Uint32Array(N); let n = 0;
+  for (let i = 0; i < N; i++) {
+    let h = 0x811c9dc5; for (const { w, s } of L) for (let k = i * w, e = k + w; k < e; k++) h = Math.imul(h ^ s[k], 0x01000193) ^ h >>> 15; h = (h ^ h >>> 13) & size - 1;
+    for (;; h = h + 1 & size - 1) { const j = at[h]; if (j < 0) { at[h] = n; first[n] = i; ix[i] = n++; break; } const f = first[j]; let same = true; for (const { w, s } of L) { for (let k = 0; k < w; k++) if (s[f * w + k] !== s[i * w + k]) { same = false; break; } if (!same) break; } if (same) { ix[i] = j; break; } }
+  }
+  const words = L.reduce((q, t) => q + t.w, 0) * 4, was = words * N, now = words * n + N * (n > 65535 ? 4 : 2); if (now > was * 0.9) return g;
+  const made = new Map(); for (const { d, w, s } of L) { const o = new Uint32Array(n * w); for (let i = 0; i < n; i++) for (let k = 0, f = first[i] * w; k < w; k++) o[i * w + k] = s[f + k]; made.set(d, new d.array.constructor(o.buffer)); }
+  const tab = new Map(); for (const k in g.attributes) { const a = g.attributes[k]; let b; if (a.data) { let t = tab.get(a.data); if (!t) { t = new THREE.InterleavedBuffer(made.get(a.data), a.data.stride); if (a.data.isFloat16BufferAttribute) t.isFloat16BufferAttribute = true; tab.set(a.data, t); } b = new THREE.InterleavedBufferAttribute(t, a.itemSize, a.offset, a.normalized); } else b = new THREE.BufferAttribute(made.get(a), a.itemSize, a.normalized); if (a.isFloat16BufferAttribute) b.isFloat16BufferAttribute = true; if (a.gpuType) b.gpuType = a.gpuType; g.setAttribute(k, b); }
+  g.setIndex(new THREE.BufferAttribute(n > 65535 ? ix : new Uint16Array(ix), 1)); kinds.welded = (kinds.welded || 0) + was - now; return g;
+}
