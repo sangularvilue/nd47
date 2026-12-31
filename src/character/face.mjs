@@ -468,9 +468,10 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   head.add(hair.mesh);
   // Cycles shades individual welded teeth separately. Leave its source
   // pigmentation intact while baking occlusion into the WebGL preview.
+  const incisorEdges = [];
   const shading = tier.face < 2 ? hair.roots.slice() : hair.roots;
   if (tier.face < 2) {
-    tintMouth(a, shading, r.dentalShade);
+    tintMouth(a, shading, r.dentalShade, incisorEdges);
     for (const [name, roughness] of [['teeth', 0.46], ['cavity', 0.84], ['tongue', 0.72]]) {
       const mat = mats[name];
       mat.userData.bindSurface = { color: mat.color.toArray(), roughness: mat.roughness };
@@ -598,7 +599,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
   const compressOrbit = tier.face < 2 ? orbitalRig(a, 100) : null;
-  function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0) {
+  function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0, rounding = r.crownRound ?? 0) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
@@ -612,6 +613,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     // A contact midpoint can clear the incisor tips but still intersect
     // the curved crown at the edges of the gesture.
     if (values.incisorGuard) seatIncisors?.(dynamic, 0, 0, values.incisorGuard);
+    if (rounding) for (const [k, cut] of incisorEdges) dynamic[k] += cut * rounding / 100;
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
     // A shared fixation approximately one metre away. The visual axis

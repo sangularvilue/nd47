@@ -20,6 +20,7 @@ def assemble(original, cache, rendered, output):
     # Old caches predate the optional dental controls.
     for scene in (old, new):
         scene['recipe'].setdefault('dentalShade', 0)
+        scene['recipe'].setdefault('crownRound', 0)
     if not old['fps'] == new['fps'] == 24 or dict(old['recipe'], eyeSmile=0) != new['recipe']:
         raise ValueError('Use the original 24 fps actor without the extra eye response')
     for key in ['frames', 'hairOffsets']:

@@ -27,9 +27,11 @@ const choices = audition
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
-const shade = Number(query.get('dentalShade'));
-if (audition && query.has('dentalShade') && Number.isInteger(shade) && shade >= 0 && shade <= 100)
-  for (const actor of choices) actor.dentalShade = shade;
+for (const key of ['dentalShade', 'crownRound']) {
+  const value = Number(query.get(key));
+  if (audition && query.has(key) && Number.isInteger(value) && value >= 0 && value <= 100)
+    for (const actor of choices) actor[key] = value;
+}
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
 let reference = null,
   referenceRequest = 0;
@@ -564,6 +566,8 @@ if (audition) {
       if (accentValues) next.set('accents', accentValues.join(','));
       for (const [key, value] of Object.entries(expressionValues)) if (value) next.set(key, value);
       if (flow && query.get('eyeSmile') === '0') next.set('eyeSmile', '0');
+      for (const key of ['dentalShade', 'crownRound'])
+        if (query.has(key)) next.set(key, query.get(key));
       if (!ages) next.set('cast', 'ages');
       if (testing) next.set('test', '1');
       other.href = '?' + next;
@@ -755,7 +759,7 @@ if (audition) {
   );
   if (!stage.actor) await refresh();
 } else await refresh();
-if (['eyeSmile', 'dentalShade'].includes(query.get('edit'))) {
+if (['eyeSmile', 'dentalShade', 'crownRound'].includes(query.get('edit'))) {
   tab = 'Face';
   controls();
   $('edit-' + query.get('edit')).scrollIntoView({ block: 'center' });

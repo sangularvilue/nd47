@@ -23,3 +23,4 @@ for variant in original enamel;do
 done
 montage "$out"/{original,enamel}/{0013,0015,0017,0021}.png -tile 4x2 -geometry +1+1 -quality 95 "$out/dental.jpg"
 node tools/character/dental-ui.cjs "$out/web"
+montage "$out"/web/web-{0,100}.png -tile 2x1 -crop 238x108+307+448 -geometry +1+1 "$out/dental-web.png"

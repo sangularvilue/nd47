@@ -63,3 +63,30 @@ for (const { face } of [tiers.film, tiers.studio]) {
     assert.ok(means[1] > means[0], 'canine enamel should attenuate more than central enamel');
   });
 }
+
+for (const { face } of [tiers.film, tiers.studio]) {
+  test('rounding stays on the upper incisor edges and respects UV splits at LOD ' + face, () => {
+    const url = new URL('../../assets/character/face' + face + '.bin.gz', import.meta.url);
+    const asset = readPack(Uint8Array.from(gunzipSync(readFileSync(url))).buffer);
+    const edges = [];
+    const colors = new Float32Array(asset.pos.length);
+    tintMouth(asset, colors, 0, edges);
+    assert.ok(edges.length > 0);
+    const cut = new Map(edges);
+    const sources = new Map();
+    for (let i = 0; i < asset.src.length; i++) {
+      const value = cut.get(3 * i + 1) || 0;
+      const id = asset.src[i];
+      if (sources.has(id)) assert.equal(value, sources.get(id));
+      sources.set(id, value);
+      if (!value) continue;
+      assert.ok(value > 0 && value < 0.00126);
+      assert.ok(Math.abs(asset.pos[3 * i]) < 0.019);
+      assert.ok(asset.pos[3 * i + 2] > 0.010);
+      assert.ok(id !== 18074 && id !== 18150);
+    }
+    const tinted = [];
+    tintMouth(asset, colors, 100, tinted);
+    assert.deepEqual(tinted, edges);
+  });
+}

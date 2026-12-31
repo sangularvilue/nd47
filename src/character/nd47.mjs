@@ -264,7 +264,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     actor.head.position.copy(state.eye);
     actor.head.quaternion.copy(state.rotation);
     if (mode === 'Talk') state.hairOffset = tipOffset(clip, seconds, r.length);
-    actor.animate(values, seconds, state, r.eyeSmile);
+    actor.animate(values, seconds, state, r.eyeSmile, r.crownRound);
     updateLashes?.();
     const g = outfit.geometry;
     g.attributes.position.array.set(state.positions);
@@ -278,16 +278,17 @@ export async function character(recipe, level = 'studio', performance = null) {
     const [{ bindLashes }, guides] = await Promise.all([import('./lashes.mjs'), lashGuides()]);
     updateLashes = bindLashes(actor, face, guides);
   }
+  const inPlace = new Set(['name', 'eyeSmile', 'dentalShade', 'crownRound']);
   function refit(next) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
     if (changes.includes('growth')) return false;
-    if (changes.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit' || k === 'name' || k === 'eyeSmile' || k === 'dentalShade')))
+    const bodyChanges = changes.filter((key) => !inPlace.has(key));
+    if (bodyChanges.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit')))
       return false;
     if (changes.length) {
       if (changes.includes('dentalShade')) actor.shadeMouth(candidate.dentalShade);
-      if (changes.some((key) => key !== 'eyeSmile' && key !== 'dentalShade' && key !== 'name'))
-        rig = makeRig(body, candidate);
+      if (bodyChanges.length) rig = makeRig(body, candidate);
       r = candidate;
       last = null;
     }

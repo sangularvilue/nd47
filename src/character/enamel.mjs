@@ -5,7 +5,7 @@ function smooth(lo, hi, x) {
   return t * t * (3 - 2 * t);
 }
 
-function tintTeeth(asset, indices, colors, protectedVertices, dentalShade) {
+function tintTeeth(asset, indices, colors, protectedVertices, dentalShade, edges) {
   // Weld UV splits by source ID to recover the individual crowns on both
   // dental LODs. Keep the original vertex indices for writing colors.
   const neighbors = new Map();
@@ -76,6 +76,14 @@ function tintTeeth(asset, indices, colors, protectedVertices, dentalShade) {
             ? [0.20, 0.48, 0.12][rank] * (1 + side * 0.24) + 0.35 * u ** 2 * (1 + 0.24 * u)
             : 0;
           const edge = y - tip;
+          // Only trim toward the gum, with a larger radius at the outside
+          // corner. Keep the central contact tips and the lower arch fixed.
+          if (edges && up === 1 && rank < 2 && edge < 4 &&
+              asset.src[i] !== 18074 && asset.src[i] !== 18150) {
+            const radius = u > 0 ? (rank ? 1.25 : 1.04) : (rank ? 0.75 : 0.41);
+            const cut = radius * smooth(0.24, 1, Math.abs(u)) * (1 - edge / 4) ** 2;
+            if (cut > 0) edges.push([i * 3 + 1, cut * 0.001]);
+          }
           const thin = Math.exp(-edge / (0.85 + wear));
           const neck = smooth(2.8, 9.5, edge);
           const depth = 0.38 + 0.62 * smooth(-26, 25, 0.65 * tooth.z + 0.35 * z);
@@ -101,7 +109,7 @@ function tintTeeth(asset, indices, colors, protectedVertices, dentalShade) {
 
 // Supply the head's existing RGB buffer. Enamel is absolute linear RGB
 // (white material base); tissue colors attenuate the existing material bases.
-export function tintMouth(asset, colors, dentalShade = 0) {
+export function tintMouth(asset, colors, dentalShade = 0, edges = null) {
   if (!Number.isFinite(dentalShade) || dentalShade < 0 || dentalShade > 100)
     throw RangeError('Invalid dental shade');
   const { ix, groups, pos } = asset;
@@ -117,7 +125,7 @@ export function tintMouth(asset, colors, dentalShade = 0) {
 
   for (const [name, indices] of Object.entries(oral)) {
     if (name === 'teeth') {
-      tintTeeth(asset, indices, colors, protectedVertices, dentalShade);
+      tintTeeth(asset, indices, colors, protectedVertices, dentalShade, edges);
       continue;
     }
     for (const i of new Set(indices)) {
