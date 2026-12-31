@@ -52,6 +52,8 @@ export async function build(ctx) {
       const hinge = new THREE.Group(), leaf = basilicaLeaf(s, tex); hinge.position.set(s * DOOR.u, DOOR.y, DOOR.v); hinge.add(leaf); hung.add(hinge); doors.leaves.push({ o: hinge, s }); leaf.traverse((o) => { if (o.isMesh) { o.geometry.userData.keep = true; o.castShadow = o.receiveShadow = true; o.geometry = half(o.geometry, true); if (ctx.stage) installMaterial(o.material, null); } });
       leaves.push({ inner(mat) { const p = leafParts(s), b = new Mesher(), hang = new THREE.Group(); hang.position.copy(hinge.position); for (const [n, g] of Object.entries(p)) { const q = half(g, false), c = q.attributes.color, start = b.count; q.setIndex([...Array(q.attributes.position.count).keys()]); b.add(q, n === 'wood' ? M.honey : { ...M.iron, r: 0.34, m: 0.1 }); for (let i = 0; i < c.count; i++) { const carved = c.getX(i) < 0.016 && q.attributes.position.getY(i) > 0.3; for (let k = 0; k < 3; k++) b.c[(start + i) * 4 + k] = Math.sqrt(Math.min(1, carved ? [0.062, 0.033, 0.021][k] : c.getComponent(i, k) * (n === 'wood' ? [0.62, 0.66, 0.72][k] : 1))) * 255; } /* the carving is dark brown wood on this side */ } hang.add(new THREE.Mesh(b.geometry(), mat)); root.add(hang); doors.leaves.push({ o: hang, s }); } });
     } }
+  // the two leaves do not meet to the millimetre: while they are shut, a dark board behind them keeps the daylight of the shell out of the gap
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.u * 2, DOOR.h1), new THREE.MeshBasicMaterial({ color: 0x060403, side: THREE.DoubleSide })); board.position.set(0, DOOR.y + DOOR.h1 / 2, DOOR.v - 0.16); board.name = 'basilica door board'; hung.add(board); board.updateMatrixWorld(true);
   const lit = personLight({ renderer, scene, toWorld: root.matrixWorld, amb: U.uAmb.value, hero: !lite && quality !== 'low' }); let body = null, feet = FLOOR;
   // Repeated pieces, sorted anew whenever the camera moves: what is out of view is not drawn, what is far away is drawn from a coarser level.
   const NEAR = { capA: [6, 14, 24], capX: [8, 18, 30], footA: [5, 12, 20], footX: [6, 13, 22], scap: [3.5, 9, 17], corb: [3, 8, 16], boss: [5, 13, 22], vine: [7, 12, 18], pewend: [2.6, 9], lamp: [3.5, 10, 20], saint0: [4, 12, 22], saint1: [4, 12, 22] }, crowd = [], eye = new THREE.Vector3(), frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), last = new Float32Array(17); let culling = false;
@@ -68,11 +70,11 @@ export async function build(ctx) {
   let rooms = null, state = 0, beams = null, dust = null;
 
   async function raise() {
-    state = 1; const t0 = performance.now(), hero = !lite && quality !== 'low', tl = new THREE.TextureLoader(), dir = DIR + (small(lite) ? '512/' : '');
+    state = 1; const t0 = performance.now(), mark = (n) => (stats.steps ||= []).push([n, Math.round(performance.now() - t0)]), hero = !lite && quality !== 'low', tl = new THREE.TextureLoader(), dir = DIR + (small(lite) ? '512/' : '');
     const tex = (n) => new Promise((ok, no) => tl.load(dir + n, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, no));
     const [atlas, glass, paint, sceneTex, gi, shade, shrine, chapel, vault, carved] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()).then((a) => (hero ? { ...a, ...a.hi } : a)), tex('glass.webp'), tex('paint.webp'), tex(hero ? 'vault.webp' : 'scene.webp'), giVolume(DIR + 'gi.webp'), shadeMap(DIR + 'shade.webp'), hero ? loadParts(DIR + 'altar.bin', ALTAR) : null, hero ? loadParts(DIR + 'lady.bin', LADY) : null, hero ? tex('heaven.webp') : null, hero ? loadParts(DIR + 'nave.bin', { x: 0, y: 0, z: 0 }) : null]); U.uShade.value = shade; if (vault) { U.uHeaven.value = vault; U.uHeavenOn.value = 1; }
-    U.uHero.value = hero ? 1 : 0; U.uGI.value = gi; U.uPaint.value = paint; U.uScene.value = sceneTex; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3', 'wing0', 'wing1', 'wing2', 'wing3', 'heaven', 'seat4', 'seat5', 'seat6', 'seat7'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n] || atlas['seat' + (i - 15)]));
-    const m = await buildModel(atlas, { lite: lite || quality === 'low', hero, tick: pause }); await pause();
+    mark('files'); U.uHero.value = hero ? 1 : 0; U.uGI.value = gi; U.uPaint.value = paint; U.uScene.value = sceneTex; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3', 'wing0', 'wing1', 'wing2', 'wing3', 'heaven', 'seat4', 'seat5', 'seat6', 'seat7'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n] || atlas['seat' + (i - 15)]));
+    const m = await buildModel(atlas, { lite: lite || quality === 'low', hero, tick: pause }); await pause(); mark('shapes');
     const S = solid(U), D = solid(U, { side: THREE.DoubleSide }), casters = [];
     const add = (o, cast) => { o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = false; root.add(o); if (cast) casters.push(o); return o; };
     const many = (geo, mat, list, extra) => { const q = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((x, i) => q.setMatrixAt(i, x)); if (extra) geo.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(extra), 1)); q.computeBoundingSphere(); return q; };
@@ -88,9 +90,9 @@ export async function build(ctx) {
     { const g = lathe([[0, 0.002], [0.02, 0], [0.03, 0.012], [0.034, 0.045], [0.031, 0.072]], 10); add(many(g, glowMat(U, 1), m.cups.map(([x, y, z]) => at(x, y, z)), m.cups.map((c) => c[3]))); const f = new THREE.PlaneGeometry(1, 1); f.translate(0, 0.32, 0); const fl = add(many(f, glowMat(U, 2), m.flames.map(([x, y, z]) => at(x, y - 0.02, z)), m.flames.map((_, i) => i * 0.618 % 1))); fl.renderOrder = 19; }
     for (const l of leaves) l.inner(S); // the church side of the doors takes the light of the church
     beams = makeBeams(U, lite ? 9 : quality === 'ultra' ? 36 : quality === 'high' ? 24 : 12); add(beams); if (!lite) { dust = makeDust(U, quality === 'ultra' ? 2600 : 1200); add(dust); }
-    await pause(); await compileWorld(renderer, scene, ctx.camera, { root }); // in the driver's own threads, not in the first frame inside
+    mark('placing'); await pause(); await compileWorld(renderer, scene, ctx.camera, { root }); mark('programs'); // in the driver's own threads, not in the first frame inside
     shootSun(renderer, casters, m.glass, glass, sunL, U, lite ? 1024 : quality === 'ultra' ? 2560 : 2048); culling = hero;
-    if (!lite) await pause(), snapshot();
+    mark('sun'); if (!lite) await pause(), snapshot(); mark('reflections');
     if (!lite) { await pause(); for (const t of [glass, paint, sceneTex, vault]) if (t) { renderer.initTexture(t); squeeze(renderer, t); await pause(); } squeezeEnd(); }
     stats.ms = Math.round(performance.now() - t0); stats.tris = Math.round(root.children.reduce((s, o) => s + (o.geometry?.index ? o.geometry.index.count / 3 * (o.count || 1) : 0), 0)); stats.draws = root.children.length; state = 2;
   }
@@ -162,8 +164,8 @@ export async function build(ctx) {
     const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6) || (Math.abs(c.x) < 6 && c.y < 9 && c.z > 38 && c.z < 66)) ? 1 : 0; /* for a flying camera too, from further off: it is fast */ doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
     for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1); // unloaded by godquad.js: let its arrays go now, not on the next visit
-    veil(state !== 2 && !ctx.stage && !FILM && c.y < 20 && c.y > -1 && inRoom(c.x, c.z));
-    if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; lit.rest(); return; }
+    { const dark = state !== 2 && tries < 7 && !ctx.stage && !FILM && c.y < 20 && c.y > -1 && inRoom(c.x, c.z); veil(dark); scene.userData.dark = dark; /* the canvas goes dark too (src/perf.js): a photo saved now must not show the bare walls */ }
+    board.visible = doors.open === 0 && !inRoom(c.x, c.z); if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; lit.rest(); return; }
     const cin = c.y < 18 && c.y > 0 && (inRoom(c.x, c.z) || (pin && Math.hypot(c.x - px, c.z - py) < 9)), front = c.z > 46 && c.z < 85 && Math.abs(c.x) < 3 + (c.z - 46) * 0.62 && c.y < 14;
     root.visible = ctx.stage || cin || (front && doors.open > 0); deep = !ctx.stage && cin && pin && c.z < 41 && doors.open === 0; me = player; for (const g of shells) if (cin) g.visible = false;
     if (!root.visible) { lit.rest(); return; }

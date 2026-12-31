@@ -17,7 +17,8 @@ export function installPerf({ renderer, scene, camera, csm, post, T, quality, li
   const cull = installCulling({ renderer, scene, camera, csm, post, data, TER, pixels: lite || quality === 'low' ? 2 : 1.2, mirrorPixels: lite ? 6 : 3, texels: lite ? 2 : 1.5 });
   const mural = stream ? streamMural(renderer, scene, camera, 'assets/tex/word_of_life.webp') : null;
   let n = 0; const compose = post.composer.render.bind(post.composer);
-  post.composer.render = (dt) => { if (mural && ++n % 30 === 0) mural.update(); compose(dt); };
+  const dim = () => { const gl = renderer.getContext(); renderer.setRenderTarget(null); gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.clearColor(28 / 255, 19 / 255, 12 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); renderer.resetState(); };
+  post.composer.render = (dt) => { if (scene.userData.dark) return dim(); /* inside a church that is not built yet (extras/basilica.js) */ if (mural && ++n % 30 === 0) mural.update(); compose(dt); };
   const refined = stream && T?.scan?.refine ? T.scan.refine(undefined, shown(scene, renderer)) : Promise.resolve(); // full-size textures, now that nothing more urgent is loading
   return { cull, mural, tiles, refined, sys };
 }
