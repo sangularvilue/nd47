@@ -19,6 +19,7 @@ export async function loadMasonry(renderer, dir, lite) {
 // One cube of the finished campus, seen from the middle of South Quad: what every pane and the gold leaf reflects.
 export function captureSurroundings(renderer, scene, at, { size = 384, prepare = null, sunDir }) {
   const rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  if (size > 128) { rt.texture.format = THREE.RGBFormat; rt.texture.internalFormat = 'R11F_G11F_B10F'; } // light needs no fourth channel: half the memory
   const cam = new THREE.CubeCamera(1, 20000, rt); cam.position.copy(at); scene.add(cam);
   const auto = renderer.shadowMap.autoUpdate; prepare?.(cam.position);
   renderer.shadowMap.needsUpdate = true;
