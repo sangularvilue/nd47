@@ -67,7 +67,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
   const { scene, renderer, sunDir } = ctx, L = lite ? LEVEL.lite : LEVEL[quality] || LEVEL.high; let kit = ctx.kit, mine = false;
   if (!kit && ctx.stage) { kit = await stageKit(ctx); mine = true; } if (!kit) return null;
   const every = Object.values(kit.avatars).filter((a) => !a.child && !/Security/.test(a.name)), cast = CAST.map((n) => kit.avatars[n]).filter(Boolean); for (const a of every) if (cast.length < L.bodies && !cast.includes(a)) cast.push(a); cast.length = Math.min(cast.length, L.bodies);
-  const { W, rows } = wardrobe(cast), dirs = L.reach ? 8 : 5, sheet = bakeFans(renderer, cast, W, { cell: L.cell, dirs, small: L.small }), LIT = L.reach ? [1.5, 0.7] : [1, 1]; // near cards in the light the bodies stand in
+  const { W, rows } = wardrobe(cast), dirs = L.reach ? 8 : 5, sheet = bakeFans(renderer, cast, W, { cell: L.cell, dirs, small: L.small, soft: L.soft }), LIT = L.reach ? [1.5, 0.7] : [1, 1]; // near cards in the light the bodies stand in
   let s = 4711; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   // ---- people: friends sit together and dress alike, some seats of a party stay empty; blocks differ in how full they are, the last rows and the corners fill last
   const H = (a, b, n) => { const v = Math.sin(a * 127.1 + b * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); }, pick = (r) => { let k = r * TOT, c = 0; while ((k -= TOPS[c][1]) > 0) c++; return Math.min(c, TOPS.length - 1); };

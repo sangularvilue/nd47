@@ -18,7 +18,7 @@ const ROOT = process.env.ROOT || path.join(__dirname, '..'), CDN = process.env.C
 const rules = opt('rules', 'speck,sight,mirror').split(','), tall = +opt('tall', 1800), stills = +opt('stills', 8), walk = opt('walk'), only = opt('views'), quality = opt('quality', 'ultra'), query = opt('query', 'squeeze'), nums = (s) => s.split(',').map(Number);
 const views = only ? only.split(';').map((s) => { const [n, v] = s.split('='); return [n, nums(v)]; }) : VIEWS;
 if (walk) { const [a, b] = walk.split('>').map(nums); for (let i = 0; i < stills; i++) views.push([`walk${i + 1}`, a.map((v, k) => v + (b[k] - v) * i / (stills - 1))]); }
-const pics = args.includes('--pictures'), check = args.includes('--budget'), limits = check ? JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/budget.json'), 'utf8')) : null; let over = 0;
+const pics = args.includes('--pictures'), noChurch = args.includes('--nochurch') /* the inside of the Basilica is not waited for */, check = args.includes('--budget'), limits = check ? JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/budget.json'), 'utf8')) : null; let over = 0;
 const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive: true }); const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
 
 (async () => {
@@ -51,9 +51,10 @@ const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive
   const k = (n) => (n / 1e6).toFixed(2) + 'M', line = (q) => `${Math.round(q.draws)} draws ${k(q.tris)} (shadows ${k(q.shadow[1])}, mirror ${Math.round(q.mirror[0])}/${k(q.mirror[1])})`, res = {};
   // what is built while the draws are left out would be built from nothing (pictures are squeezed by drawing): black windows in the Basilica
   const built = (v) => pg.evaluate(async (v) => { const L = __nd.extras.live.find((e) => e.name === 'basilica'); if (!L?.busy) return; __gl.nodraw = false; if (v) __stand(v); for (let i = 0; i < 3; i++) __adv(0); for (let i = 0; i < 3000 && L.busy(); i++) await new Promise((r) => setTimeout(r, 200)); __gl.nodraw = true; }, v);
-  await built(null);
+  if (!noChurch) await built(null);
+  if (pics) { res.card = await gpu(); fs.writeFileSync(out + '/result.json', JSON.stringify(res)); console.log(`card before the first view, MB: ${res.card.textures} + ${res.card.buffers} + ${res.card.targets}, peak ${res.card.peak}`); } // a run cut short by its time limit has told this much
   for (const [full, v] of views) {
-    await built(v); const [name, some] = full.split('@'), these = some ? some.split('+') : null;
+    if (!noChurch) await built(v); const [name, some] = full.split('@'), these = some ? some.split('+') : null;
     const R = res[name] = {};
     if (pics) { await pg.evaluate(([v]) => { __rules(true, null); __stand(v); }, [v]); for (let i = 0, last = -1; i < 80; i++) { await new Promise((r) => setTimeout(r, 1000)); const n = await pg.evaluate((s) => { __adv(s); return __nd.scene.getObjectByName('basilica-interior')?.children.length || 0; }, i > 4 ? 0 : 300); if (i > 6 && n === last && (n > 40 || !/^in_/.test(name))) break; last = n; }
       const u = await pg.evaluate(([v]) => { __stand(v); return __shot(); }, [v]); fs.writeFileSync(`${out}/${name}.png`, Buffer.from(u.split(',')[1], 'base64')); console.log(name); continue; }

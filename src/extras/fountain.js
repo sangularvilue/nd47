@@ -9,6 +9,7 @@ import { limestone, patch } from '../materials.js';
 import { waterSurface } from '../water.js';
 import { granite } from './statues.js';
 import { mulberry } from '../geo.js';
+import { forms } from '../instances.js';
 
 const POST = { w: 1.15, d: 1.3, top: 4.95, foot: -0.7 }, GAP = 1.05, OUT = 3.45, LINTEL = { l: 2.5, h: 0.76, d: 1.02, y: 4.86 }, RIM = 0.46, WET = -0.018, BOX = { w: 0.95, d: 0.66, h: 0.42 }, BALL = { r: 0.8, y: 0.5 }, G = 9.8;
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -104,13 +105,16 @@ export async function build(ctx) {
   const uT = { value: 0 }, r = mulberry(1986), add = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; root.add(o); return o; };
 
   // ---- the four gates
-  { const parts = [], step = quality === 'low' ? 0.14 : 0.065, H = POST.top - POST.foot, yc = (POST.top + POST.foot) / 2;
+  const gates = (step) => { const parts = [], H = POST.top - POST.foot, yc = (POST.top + POST.foot) / 2;
     for (let k = 0; k < 4; k++) { const M = new THREE.Matrix4().makeRotationY(k * Math.PI / 2);
       for (const e of [-1, 1]) { const wet = (x, y, z, f) => { const Y = y + yc, inner = f === (e > 0 ? 1 : 0), arch = inner ? ss(-0.25, 0.35, 4.35 * Math.sqrt(Math.max(0, 1 - (z / 0.66) ** 2)) - Y) : 0, back = f === 5 ? ss(1.9, 0.5, Y) * 0.75 : 0, foot = ss(0.55, 0.1, Y); return Math.max(arch, back, foot, f > 3 && x * -e > 0.35 ? ss(3.4, 1.6, Y) * 0.6 * ss(0.35, 0.57, x * -e) : 0); };
         const g = block(POST.w, H, POST.d, 11 + k * 7 + e * 2, [0, 0, 1, 0, 1, 1], step, wet); g.translate(e * (GAP + POST.w) / 2, yc, OUT); g.applyMatrix4(M); parts.push(g); }
       const l = block(LINTEL.l, LINTEL.h, LINTEL.d, 90 + k * 5, [1, 1, 0, 0, 0, 1], step, (x, y, z, f) => (f === 3 && Math.abs(x) < 0.6 ? 0.55 : 0), 4); { const p = l.attributes.position, n = l.attributes.normal, A = l.attributes.aCut; for (let i = 0; i < p.count; i++) if (p.getZ(i) > LINTEL.d / 2 - 0.12 && n.getZ(i) > 0.5) A.setXYZ(i, p.getX(i) / 2.16 + 0.5, 1 - (k + 0.5 - p.getY(i) / 0.54) / 4, Math.abs(p.getX(i)) < 1.09 && Math.abs(p.getY(i)) < 0.27 ? 1 : 0); }
       l.translate(0, LINTEL.y + LINTEL.h / 2, OUT + 0.04); l.applyMatrix4(M); parts.push(l); }
-    add(mergeGeometries(parts), stone()); }
+    return mergeGeometries(parts); };
+  { // every split face is modelled only within some 90 m, and in the shadows only of the first cascade; beyond that the same blocks in coarse pieces
+    const ball = new THREE.Sphere(), m = stone(), near = add(gates(quality === 'low' ? 0.14 : 0.065), m), far = add(gates(0.3), m); far.name = 'clarke gates far'; forms([near], [far], { x: mid[0], y: hi + RIM + 3, z: -mid[1] }, 6, [104, 0]);
+    for (const [o, first] of [[near, true], [far, false]]) o.userData.choose = (cast, i) => (i === 0) === first && cast((o.geometry.boundingSphere || o.geometry.computeBoundingSphere(), ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld))); }
 
   // ---- the pool: polished black slabs on edge round it, a finger wide joint of shadow between them, water almost to the brim
   { const parts = [], wall = 0.34; const row = (x0, x1, y0, y1, along) => { const len = along ? x1 - x0 : y1 - y0, n = Math.round(len / 1.45), d = len / n; for (let i = 0; i < n; i++) { const g = new RoundedBoxGeometry(along ? d - 0.005 : x1 - x0, 1.5, along ? y1 - y0 : d - 0.005, 1, 0.007); g.translate(along ? x0 + d * (i + 0.5) : (x0 + x1) / 2, -0.75 - r() * 0.0015, -(along ? (y0 + y1) / 2 : y0 + d * (i + 0.5))); parts.push(g); } };
