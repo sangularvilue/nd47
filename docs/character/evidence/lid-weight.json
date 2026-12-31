@@ -1,0 +1,272 @@
+[
+  {
+    "actor": "Reed",
+    "growth": "Age 5",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.1500903032970031,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 8.95244747637938,
+          "on": 7.246448111224031,
+          "delta": -1.705999365155349
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 8.808786498476229,
+          "on": 6.841687108452004,
+          "delta": -1.9670993900242246
+        }
+      }
+    }
+  },
+  {
+    "actor": "Mina",
+    "growth": "Age 9",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.1433191719409048,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 8.730083777078281,
+          "on": 7.034128444578032,
+          "delta": -1.6959553325002492
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 8.637040989273173,
+          "on": 6.681522852391694,
+          "delta": -1.9555181368814782
+        }
+      }
+    }
+  },
+  {
+    "actor": "Amara",
+    "growth": "Age 13",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.2521715502321475,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.74332964870279,
+          "on": 7.885907148231773,
+          "delta": -1.8574225004710172
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 9.285195978536217,
+          "on": 7.1434981690082155,
+          "delta": -2.1416978095280017
+        }
+      }
+    }
+  },
+  {
+    "actor": "Celia",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.280810641975588,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.977762705672466,
+          "on": 8.077857973132417,
+          "delta": -1.8999047325400493
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.108835266758721,
+          "on": 7.91815352346049,
+          "delta": -2.1906817432982306
+        }
+      }
+    }
+  },
+  {
+    "actor": "Niko",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.326696023019709,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 10.810519061920676,
+          "on": 8.842549628726507,
+          "delta": -1.9679694331941686
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.496505280306945,
+          "on": 8.227341791333396,
+          "delta": -2.2691634889735486
+        }
+      }
+    }
+  },
+  {
+    "actor": "Ellis",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.1674911338314298,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 10.261014483142038,
+          "on": 8.529203618091719,
+          "delta": -1.7318108650503188
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.175900386645667,
+          "on": 8.179038650097686,
+          "delta": -1.9968617365479808
+        }
+      }
+    }
+  },
+  {
+    "actor": "Lane",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.4351960945001752,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 10.986523244768604,
+          "on": 8.857608997549011,
+          "delta": -2.1289142472195923
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.618711280643357,
+          "on": 8.163970673668862,
+          "delta": -2.454740606974495
+        }
+      }
+    }
+  },
+  {
+    "actor": "Tomas",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.2712773714808092,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.644117648552744,
+          "on": 7.758354088039425,
+          "delta": -1.8857635605133183
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 9.288159040796168,
+          "on": 7.113782880182608,
+          "delta": -2.1743761606135603
+        }
+      }
+    }
+  },
+  {
+    "actor": "Imani",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.2500498556281898,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 11.018533165391531,
+          "on": 9.164257901704515,
+          "delta": -1.8542752636870166
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.759814869832507,
+          "on": 8.62174597624832,
+          "delta": -2.1380688935841867
+        }
+      }
+    }
+  },
+  {
+    "actor": "Soren",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "openMeanDrop": 1.383320822145111,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.634222866792472,
+          "on": 7.582258512848817,
+          "delta": -2.0519643539436547
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 9.801505111782411,
+          "on": 7.435491203067061,
+          "delta": -2.3660139087153507
+        }
+      }
+    }
+  }
+]

@@ -264,7 +264,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     actor.head.position.copy(state.eye);
     actor.head.quaternion.copy(state.rotation);
     if (mode === 'Talk') state.hairOffset = tipOffset(clip, seconds, r.length);
-    actor.animate(values, seconds, state, r.eyeSmile, r.crownRound);
+    actor.animate(values, seconds, state, r.eyeSmile, r.crownRound, r.lidWeight);
     updateLashes?.();
     const g = outfit.geometry;
     g.attributes.position.array.set(state.positions);
@@ -279,7 +279,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     updateLashes = bindLashes(actor, face, guides);
   }
   const contours = ['cheekVolume', 'chinDepth', 'noseWidth'];
-  const inPlace = new Set([...contours, 'name', 'eyeSmile', 'dentalShade', 'crownRound']);
+  const inPlace = new Set([...contours, 'name', 'lidWeight', 'eyeSmile', 'dentalShade', 'crownRound']);
   function refit(next) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);

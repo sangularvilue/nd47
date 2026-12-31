@@ -117,6 +117,7 @@ export const fields = {
     lipWidth: scale,
     asymmetry: scale,
     cheekDetail: amount,
+    lidWeight: amount,
     eyeSmile: amount,
     dentalShade: amount,
     crownRound: amount,
@@ -189,6 +190,7 @@ export const labels = {
   nose: 'Nose projection',
   asymmetry: 'Left cheek lift',
   cheekDetail: 'Cheek response',
+  lidWeight: 'Upper lid weight',
   eyeSmile: 'Smile around eyes',
   dentalShade: 'Enamel shade',
   crownRound: 'Round incisor corners',
@@ -215,7 +217,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, eyeSmile: 0, dentalShade: 0, crownRound: 0, maturity: 0, lipDetail: 60, ...r };
+  r = { lidWeight: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, eyeSmile: 0, dentalShade: 0, crownRound: 0, maturity: 0, lipDetail: 60, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

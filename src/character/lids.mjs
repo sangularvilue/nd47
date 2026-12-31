@@ -129,3 +129,40 @@ export function upperMargin(asset, sign, level) {
     };
   };
 }
+
+// Resting coverage and opening effort vary between actors. Borrow the
+// upper-lid travel of each pack's blink without changing the blink clock,
+// dragging the lower edge or transmitting the action into the lower face.
+export function weightedLids(asset) {
+  const sides = ['L', 'R'].map(side => {
+    const key = 'eyeBlink_' + side;
+    const vertices = [];
+    asset[key + '$']?.forEach((id, j) => {
+      const k = 3 * id;
+      const descent = -asset[key][3 * j + 1] * 0.00001;
+      if (asset.src[id] >= 11248 || descent <= 0 || asset.pos[k + 1] < -0.009) return;
+      const mask = smooth(0.0002, 0.002, descent) * smooth(0.058, 0.043, Math.abs(asset.pos[k]));
+      if (!mask) return;
+      // The upper rim travels over the convex cornea before folding in.
+      vertices.push([k, descent * mask, mask * 0.00042 * smooth(0.002, 0.008, descent)]);
+    });
+    return { side, key, vertices };
+  });
+  return (p, values, strength) => {
+    if (!strength) return;
+    for (const { side, key, vertices } of sides) {
+      const blink = values[key] ?? 0;
+      const raised = values['cheekRaiser_' + side] ?? 0;
+      const wide = values['eyeWide_' + side] ?? 0;
+      const down = Math.max(-0.12, Math.min(0.12, -(values.gazeY ?? 0)));
+      const rest = 0.16 - 0.09 * smooth(0.1, 0.55, raised) + 0.32 * down;
+      const travel = strength / 100 * smooth(0.68, 0.07, blink) *
+        (rest * (side === 'L' ? 1.07 : 0.93) + 0.25 * wide);
+      if (!travel) continue;
+      for (const [k, drop, arc] of vertices) {
+        p[k + 1] -= drop * travel;
+        p[k + 2] += arc * travel;
+      }
+    }
+  };
+}

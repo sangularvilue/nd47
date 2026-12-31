@@ -1972,3 +1972,24 @@ Soren uses two saved recipes, a 95 mm portrait setup and six samples per exposur
 Scratch space note for this Cloud instance only. The obsolete generated face.bin files in /dev/shm/acting/guard, /dev/shm/acting/run/speech, /dev/shm/may/speech and /dev/shm/brow/final were losslessly archived alongside their caches as face.bin.zst. Restore with zstd -d if needed. The active Flow and §106 caches remain available.
 
 The release archive and the live page matched for all 14 refreshed files. Playwright passed both shape sets, all ten links, video playback and phone layout.
+
+## 110 · Upper lid weight
+
+[Compare the glance](cast.html#lid-weight) · [One second at one-third speed](evidence/lid-weight.mp4) · [Both takes on five frames](evidence/lid-weight.jpg) · [Ten-actor geometry](evidence/lid-weight.json)
+
+In Face, Upper lid weight is a per-actor amount from 0 to 100. It uses each pack’s upper blink travel with a small forward arc, slight side variation, gaze following, and less weight when the cheek rises. The effect releases during closure. Existing v1 recipes default to zero. The track, eye rotation, and audio clock stay unchanged. The 51-vertex mobile mesh lacks a resolved eyelid.
+
+Use the §106 take, 4173 server, §96 dependencies, HDR and fresh output directory. Run the audit and browser tests separately from Blender to fit the CPU machine’s memory.
+
+```sh
+export CHARACTER_CPU_CANVAS=1 OPENBLAS_NUM_THREADS=1
+bash tools/character/lid-weight.sh "$work/weight" "$work/inflection/take.json"
+node tools/character/lid-weight-audit.mjs "$work/inflection/take.json" > "$work/weight/lid-weight.json"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+node tools/character/contour-ui.cjs --lids
+node tools/character/cast-page.cjs
+```
+
+The audit used Film head geometry and contact solvers without textured eyeballs or hair strands. Over frames 50–235 on the ten age-study actors with contour presets, no changes to checked mouth vertices or the 60 closed eye samples at blink >= 0.98. No newly crossed margins at the upper central landmark. This samples one location per eye and does not establish full cornea clearance. The gap uses the interpolated lower rim at the same X with head and body scaling. At 165 Soren’s left gap changes from 9.80 to 7.44 mm at maximum and the right from 9.63 to 7.58 mm. 119 JS tests passed. Soren’s exported edit and undo passed at 165.
+
+The muted 640 × 320 clip shows two 320 px Cycles views, five samples per frame, with filament processing. The source spans 156–179 at 24 fps. The three-second playback repeats exposures at one-third speed. Full strength softens the startled look but gives a sleepy squint. An independent agent preferred the open eye response of the original. No live-action judgment or sustained new take.

@@ -8,7 +8,7 @@ import { ageFace } from './aging.mjs';
 import { identities } from './identities.mjs';
 import { stageOf, headScale } from './recipe.mjs';
 import { lipContact, incisorContact } from './lips.mjs';
-import { upperMargin, lidContact, lidFold, socketLift, socketDepth } from './lids.mjs';
+import { weightedLids, upperMargin, lidContact, lidFold, socketLift, socketDepth } from './lids.mjs';
 import { cheekRig } from './cheeks.mjs';
 import { orbitalRig } from './orbit.mjs';
 import * as T from 'three';
@@ -599,6 +599,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       }
     }
   }
+  const lowerLids = weightedLids(a);
   const seatLids = tier.face === 0 ? lidContact(a) : null;
   const fold = tier.face === 0 ? lidFold(a, youth ? 0 : r.maturity) : null;
   // Bind scalp, eye sockets and neck weights once. Each sculpt starts
@@ -616,13 +617,14 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
   const compressOrbit = tier.face < 2 ? orbitalRig(a, 100) : null;
-  function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0, rounding = r.crownRound ?? 0) {
+  function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0, rounding = r.crownRound ?? 0, lidWeight = r.lidWeight ?? 0) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
     animateBrow?.(dynamic, values);
     moveCheeks?.(dynamic, values);
     compressOrbit?.(dynamic, values, eyeSmile);
+    lowerLids(dynamic, values, lidWeight);
     fold?.(dynamic, values);
     seatLids?.(dynamic, values);
     seatIncisors?.(dynamic, values.incisorContact, values.autoSeal, values.incisorExit, values.incisorLead);
