@@ -1,7 +1,7 @@
 // Main Building, walk-in: up the steps, through the great door, along the hall and into the rotunda under the Dome. Built when somebody comes near, drawn only from inside or through the open door.
 // Parts: mainhall/plan.js (sizes, sources, collision), model.js (geometry), shade.js (surfaces and light). Light bake: tools/mainhall.
 import * as THREE from 'three';
-import { compileWorld } from '../compile.js';
+import { alone, compileWorld } from '../compile.js';
 import { ID, BASE, C, R, HALL, DOOR, GRIDS, SUN, sunLocal, floorAt, STAIR, offWell, uv, site, inRoom, segments, hanging } from './mainhall/plan.js';
 import { buildModel, leafInside, leafOutside, backing } from './mainhall/model.js';
 import { solid, orb } from './mainhall/shade.js';
@@ -46,8 +46,8 @@ export async function build(ctx) {
   async function inflate(b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
   function look(p) { // a picture of the room for the polished floor to mirror
     const rt = new THREE.WebGLCubeRenderTarget(quality === 'ultra' ? 256 : 128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cam = new THREE.CubeCamera(0.05, 60, rt); root.add(cam); cam.position.set(...p); cam.updateMatrixWorld(true);
-    const hid = scene.children.filter((o) => o !== root && !o.isLight && o.visible), vis = root.visible, sh = renderer.shadowMap.autoUpdate, bg = scene.background, fog = scene.fog, tm = renderer.toneMapping; for (const o of hid) o.visible = false; root.visible = true; scene.background = null; scene.fog = null; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NoToneMapping;
-    try { cam.update(renderer, scene); } finally { for (const o of hid) o.visible = true; root.visible = vis; scene.background = bg; scene.fog = fog; renderer.shadowMap.autoUpdate = sh; renderer.toneMapping = tm; root.remove(cam); } return rt.texture;
+    const back = alone(scene, root), vis = root.visible, sh = renderer.shadowMap.autoUpdate, bg = scene.background, fog = scene.fog, tm = renderer.toneMapping; root.visible = true; scene.background = null; scene.fog = null; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NoToneMapping;
+    try { cam.update(renderer, scene); } finally { back(); root.visible = vis; scene.background = bg; scene.fog = fog; renderer.shadowMap.autoUpdate = sh; renderer.toneMapping = tm; root.remove(cam); } return rt.texture;
   }
 
   // with the doors shut nothing of the campus can be seen from inside: leave it out of the frame (the baked shell has floors of its own in the way of the rotunda)
