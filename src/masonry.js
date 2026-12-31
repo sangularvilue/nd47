@@ -16,14 +16,17 @@ export async function loadMasonry(renderer, dir, lite) {
   if (d) MAS.d.value = d; if (n) MAS.n.value = n; MAS.lite = lite;
 }
 
+const nap = () => new Promise((r) => setTimeout(r, 0));
 // One cube of the finished campus, seen from the middle of South Quad: what every pane and the gold leaf reflects.
-export function captureSurroundings(renderer, scene, at, { size = 384, prepare = null, sunDir }) {
+export async function captureSurroundings(renderer, scene, at, { size = 384, prepare = null, sunDir }) {
   const rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   if (size > 128) { rt.texture.format = THREE.RGBFormat; rt.texture.internalFormat = 'R11F_G11F_B10F'; } // light needs no fourth channel: half the memory
   const cam = new THREE.CubeCamera(1, 20000, rt); cam.position.copy(at); scene.add(cam);
   const auto = renderer.shadowMap.autoUpdate; prepare?.(cam.position);
   renderer.shadowMap.needsUpdate = true;
-  try { cam.update(renderer, scene); } finally { renderer.shadowMap.autoUpdate = auto; scene.remove(cam); }
+  // as CubeCamera.update() does it, with a pause after every side. The lakes keep still: seen from South Quad they lie behind the halls, and their mirror would draw the campus again for every side
+  const back = renderer.getRenderTarget(), mips = rt.texture.generateMipmaps, still = scene.userData.still; scene.userData.still = size > 128; cam.updateMatrixWorld(true); if (cam.coordinateSystem !== renderer.coordinateSystem) { cam.coordinateSystem = renderer.coordinateSystem; cam.updateCoordinateSystem(); cam.updateMatrixWorld(true); }
+  try { for (let i = 0; i < 6; i++) { rt.texture.generateMipmaps = i === 5 && mips; renderer.setRenderTarget(rt, i); renderer.render(scene, cam.children[i]); renderer.setRenderTarget(back); await nap(); } rt.texture.needsPMREMUpdate = true; } finally { rt.texture.generateMipmaps = mips; renderer.setRenderTarget(back); scene.userData.still = still; renderer.shadowMap.autoUpdate = auto; scene.remove(cam); }
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); settle(renderer, rt);
   for (const m of MAS.metals) { m.envMap = env; m.needsUpdate = true; }
   if (sunDir) MAS.sun.value.copy(sunDir);

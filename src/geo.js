@@ -53,11 +53,8 @@ export const W = (p, h) => [p[0], h, -p[1]];
 export function area(r) { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return s / 2; }
 export function centroid(r) { let x = 0, y = 0; for (const p of r) { x += p[0]; y += p[1]; } return [x / r.length, y / r.length]; }
 export function pip(pt, r) {
-  let c = false;
-  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-    const [xi, yi] = r[i], [xj, yj] = r[j];
-    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
-  }
+  const n = r.length, x = pt[0], y = pt[1]; if (!n) return false; let c = false, q = r[n - 1], above = q[1] > y; // asked millions of times while loading: nothing is taken apart unless an edge crosses the height of the point
+  for (let i = 0; i < n; i++) { const p = r[i], up = p[1] > y; if (up !== above) { if (x < ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0]) c = !c; above = up; } q = p; }
   return c;
 }
 export function inPoly(pt, outer, holes = []) { if (!pip(pt, outer)) return false; for (const h of holes) if (pip(pt, h)) return false; return true; }
