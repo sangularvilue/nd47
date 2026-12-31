@@ -28,7 +28,8 @@ import { buildEzTrees, settleTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
-import { buildWorld, outskirts } from './world.js';
+import { worldSteps, outskirts } from './world.js';
+import { breather } from './breath.js';
 import { lakeEdge } from './signature/outdoors2.js';
 import { farTrees } from './signature/beyond.js';
 import { onCampus } from './signature/edge.js';
@@ -200,7 +201,7 @@ async function init() {
   GI.wanted = !new URLSearchParams(location.search).has('nogi'); await loadGI({ lite: LITE || quality === 'low' }).catch((e) => console.warn('no baked light, using the plain sky', e));
   status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick();
   T.skipTrees = true;
-  world = buildWorld(data, T, scene, { sunDir });
+  { const g = worldSteps(data, T, scene, { sunDir }), breath = breather(); for (let r; ;) { r = g.next(); if (r.done) { world = r.value; break; } await breath(); } }
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
   const survey = LITE ? data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
