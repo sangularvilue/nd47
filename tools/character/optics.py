@@ -87,10 +87,18 @@ def lid_tint(points, upper):
     return 0.43 + 0.57 * t * t * (3 - 2 * t)
 
 
-def bind_lid_shade(objects, parts, head):
+def lower_tint(points, lower):
+    rim = lower[np.argsort(lower[:, 0])]
+    gap = points[:, 1] - np.interp(points[:, 0], rim[:, 0], rim[:, 1])
+    t = np.clip((gap + 0.0004) / 0.004, 0, 1)
+    return 0.50 + 0.50 * t * t * (3 - 2 * t)
+
+
+def bind_lid_shade(objects, parts, head, enclosure=False):
     """Follow the posed upper rim independently on both moving eyes."""
     ids = parts[head]["sourceIds"]
     rims = [[ids.index(i + offset) for i in range(1533, 1546)] for offset in (0, 2214)]
+    lower = [[ids.index(i + offset) for i in range(1508, 1524)] for offset in (0, 2214)] if enclosure else []
     eyes = []
     for obj, part in zip(objects, parts):
         if part["name"] not in ("iris", "sclera"):
@@ -103,8 +111,33 @@ def bind_lid_shade(objects, parts, head):
         for obj, attr, points in eyes:
             relative = np.asarray(inverse @ obj.matrix_world)
             local = points @ relative[:3, :3].T + relative[:3, 3]
-            edge = rims[int(relative[0, 3] > 0)]
-            attr.data.foreach_set("value", lid_tint(local, vertices[edge]).astype("f"))
+            side = int(relative[0, 3] > 0)
+            shade = lid_tint(local, vertices[rims[side]])
+            if enclosure:
+                shade *= lower_tint(local, vertices[lower[side]])
+            attr.data.foreach_set("value", shade.astype("f"))
             obj.data.update()
 
     return update
+
+
+def iris_light(nodes, link, bs, slope):
+    """Keep the outer tear normal while lighting a shallow iris bowl.
+
+    This is an effective scattering direction, not a second ray interface.
+    Use eye-local coordinates in metres so the field follows the globe.
+    """
+    geo = nodes.new("ShaderNodeNewGeometry")
+    link(geo.outputs["Normal"], bs.inputs["Coat Normal"])
+    coord = nodes.new("ShaderNodeTexCoord")
+    axis = nodes.new("ShaderNodeVectorMath")
+    axis.operation = "MULTIPLY_ADD"
+    link(coord.outputs["Object"], axis.inputs[0])
+    axis.inputs[1].default_value = (-slope, -slope, 0)
+    axis.inputs[2].default_value = (0, 0, 1)
+    normal = nodes.new("ShaderNodeVectorTransform")
+    normal.vector_type = "NORMAL"
+    normal.convert_from = "OBJECT"
+    normal.convert_to = "WORLD"
+    link(axis.outputs[0], normal.inputs[0])
+    link(normal.outputs[0], bs.inputs["Normal"])

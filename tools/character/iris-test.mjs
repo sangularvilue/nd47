@@ -70,3 +70,44 @@ test('the cast has twenty repeatable iris patterns with the same pupil aperture'
     }
   }
 });
+
+test('the pale iris correction preserves aperture and reduces ring variation', () => {
+  const size = 128, seed = irisSeed('Soren', 1);
+  function measure(layered) {
+    const p = irisPixels('#829097', size, seed, layered);
+    const samples = [];
+    for (let i = 0; i < size * size; i++) {
+      const radius = Math.hypot(i % size + 0.5 - 64, Math.floor(i / size) + 0.5 - 64) / 64;
+      if (radius <= 0.40) assert.deepEqual([...p.slice(i * 4, i * 4 + 4)], [12, 10, 9, 255]);
+      if (radius > 0.61 && radius < 0.8) samples.push(p[i * 4 + 1]);
+    }
+    const average = a => a.reduce((sum, v) => sum + v, 0) / a.length;
+    const mean = average(samples);
+    return { mean, relative: Math.sqrt(average(samples.map(v => (v - mean) ** 2))) / mean };
+  }
+  const a = measure(false), b = measure(true);
+  assert.ok(b.mean < a.mean * 0.8 && b.mean > a.mean * 0.7);
+  assert.ok(b.relative > 0.04 && b.relative < 0.7 * a.relative);
+});
+
+test('only the layered eye responds when the lower lid rises', () => {
+  for (const level of [0, 1]) {
+    const bytes = readFileSync(new URL('../../assets/character/face' + level + '.bin.gz', import.meta.url));
+    const asset = readPack(Uint8Array.from(gunzipSync(bytes)).buffer);
+    for (const side of [-1, 1]) {
+      const shade = upperMargin(asset, side, level, true);
+      const p = asset.pos.slice();
+      const x = side * 0.032;
+      const upperOnly = upperMargin(asset, side, level);
+      const original = upperOnly(p)(x, -0.003);
+      const before = shade(p)(x, -0.003);
+      for (let i = 0; i < asset.src.length; i++) {
+        const id = asset.src[i] - (side > 0 ? 2214 : 0);
+        if ((id >= 1508 && id <= 1523) || [1553,1561,1563].includes(id)) p[3 * i + 1] += 0.003;
+      }
+      assert.equal(upperOnly(p)(x, -0.003), original);
+      assert.ok(shade(p)(x, -0.003) < before * 0.7);
+      assert.ok(shade(p)(x, 0.008) > 0.42);
+    }
+  }
+});

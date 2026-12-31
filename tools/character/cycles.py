@@ -172,6 +172,10 @@ def material(name, m, index, use_pigment=False):
         bs.inputs["Coat Weight"].default_value = 0.93
         bs.inputs["Coat IOR"].default_value = 1.336
         bs.inputs["Coat Roughness"].default_value = 0.065
+    if portrait and name == "iris" and not chamber and "irisSlope" in take.get("optics", {}):
+        from optics import iris_light
+
+        iris_light(nodes, link, bs, take["optics"]["irisSlope"])
     if portrait and name == "sclera":
         bs.inputs["Base Color"].default_value = (0.31, 0.28, 0.255, 1)
         bs.inputs["Subsurface Weight"].default_value = 0.32
@@ -507,7 +511,7 @@ if tousled:
     from eyelids import bind_eyelids
     from optics import bind_lid_shade
 
-    shade_eyes = bind_lid_shade(objects, take["meshes"], head_id)
+    shade_eyes = bind_lid_shade(objects, take["meshes"], head_id, "irisSlope" in take.get("optics", {}) and not chamber)
 
     update_lids = bind_eyelids(
         objects[head_id], take["meshes"][head_id], take["meshes"][hair_id]["mats"][0]["color"]

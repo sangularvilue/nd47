@@ -115,17 +115,27 @@ export function socketDepth(r, sign) {
 
 // The coarser pack keeps the next inner ring instead of the full margin.
 // Return a head-local sampler so eye rotation cannot drag the shadow.
-export function upperMargin(asset, sign, level) {
+export function upperMargin(asset, sign, level, enclosure = false) {
   const ids = level === 0 ? Array.from({length: 13}, (_, i) => 1533 + i) :
     [1568, 1570, 1572, 1576, 1578];
   const edge = ids.map(id => asset.src.indexOf(id + (sign > 0 ? 2214 : 0)) * 3);
   if (edge.some(i => i < 0)) throw Error('Missing upper lid margin');
   const heights = new Float32Array(edge.length);
+  const lower = !enclosure ? [] : (level === 0
+    ? Array.from({ length: 16 }, (_, i) => 1523 - i)
+    : sign > 0 ? [1523, 1561, 1518, 1515, 1553, 1510] : [1563, 1519, 1517, 1514, 1508])
+    .map(id => asset.src.indexOf(id + (sign > 0 ? 2214 : 0)) * 3);
+  if (lower.some(i => i < 0)) throw Error('Missing lower lid margin');
+  const base = new Float32Array(lower.length);
   return positions => {
     for (let i = 0; i < edge.length; i++) heights[i] = positions[edge[i] + 1];
+    for (let i = 0; i < lower.length; i++) base[i] = positions[lower[i] + 1];
     return (x, y) => {
       const gap = profile(positions, edge, heights, Math.abs(x)) - y;
-      return 0.43 + 0.57 * smooth(-0.0007, 0.0055, gap);
+      const top = 0.43 + 0.57 * smooth(-0.0007, 0.0055, gap);
+      if (!enclosure) return top;
+      const below = y - profile(positions, lower, base, Math.abs(x));
+      return top * (0.50 + 0.50 * smooth(-0.0004, 0.0036, below));
     };
   };
 }

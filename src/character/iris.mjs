@@ -12,7 +12,7 @@ export function irisSeed(identity, side) {
 
 // Shared frontal cap atlas. Radius 1 spans 6.125 mm on the eye.
 // Keep the 0.406 pupil radius synchronized with eye_motion.py.
-export function irisPixels(color, size = 512, seed = 792) {
+export function irisPixels(color, size = 512, seed = 792, layered = false) {
   const random = rng(seed),
     pixels = new Uint8ClampedArray(size * size * 4);
   const tint = new T.Color(color).toArray();
@@ -24,6 +24,9 @@ export function irisPixels(color, size = 512, seed = 792) {
   const rgb = tint.map(pigment);
   const gray = 0.213 * rgb[0] + 0.715 * rgb[1] + 0.072 * rgb[2];
   const [red, green, blue] = rgb.map(c => 0.72 * c + 0.23 * gray);
+  // Calibrate the reflected colour of light irises separately from the
+  // wet surface. Retain the character's hue and the original pupil.
+  const transmission = layered ? 1 - 0.28 * smooth(54, 149, gray) : 1;
   const table = (length) => Array.from({ length }, () => random() * 2 - 1);
   const broad = table(24),
     bundles = table(108),
@@ -101,7 +104,8 @@ export function irisPixels(color, size = 512, seed = 792) {
       const limbus = 0.37 * smooth(0.826, 0.955, rim) + 0.10 * smooth(0.91, 0.975, rim);
       const outer = smooth(0.942, 1.016, rim);
       const pupil = smooth(0.406, 0.433, radius + 0.002 * bundle);
-      const exposure = (stroma + ridge + lip - recess - furrow) * (1 - limbus)
+      const structure = stroma + ridge + lip - recess - furrow;
+      const exposure = (layered ? 1 + 0.54 * (structure - 1) : structure) * transmission * (1 - limbus)
         * (1 - 0.18 * inner);
       const warmth = (0.4 * inner + ridge) * (1 - limbus);
       pixels[k] = T.MathUtils.lerp(12, T.MathUtils.lerp(red * exposure + 13 * warmth, scleraEdge[0], outer), pupil);

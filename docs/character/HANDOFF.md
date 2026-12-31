@@ -2039,3 +2039,20 @@ I ran the components separately, using §110 --quarter for the three stills and 
 The green cast is much weaker, and the jaw retains a shadow. Fine strands are hard to distinguish at this resolution and Soren's lower face still looks soft. The original sustained reading predates this change. No claim of live-action quality.
 
 The deployed editor opened Soren on Hair with stubble 78, gray 91 and lid weight 25 at 165. Playback, ten actor links and mobile layout passed. All 12 refreshed archive entries matched the served page.
+
+## 114 · Portrait iris lighting and lower lid contact
+
+Based on e306125. Adopt face.mjs, lids.mjs and iris.mjs together. For offline work include cycles.py and optics.py and regenerate the portrait cache. A new optics.irisSlope (58 per metre) drives the local iris lighting direction. Old caches without the field still use their original lighting and upper margin only. Gameplay uses the original atlas. Neither the recipe nor the performance contract changed.
+
+The highlight follows the outward tear normal while diffuse pigment uses a shallow inward slope. This approximates a recessed iris without tracing refraction. The first slope-only crop still looked glassy. The revision also reduces radial contrast, attenuates pale pigment and samples the animated lower lid. Studio keeps different points on each side of its decimated rim. Both sides are covered by the regression. WebGL has no room environment, so the shader lifts the diffuse contribution of light pigment separately from the wet reflection. Inspect pale irises in squints, where the result can become too dark.
+
+Tests on Cloud with §96 dependencies and PYTHONPATH set for OpenEXR
+
+```sh
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character
+```
+
+124 JS passes, 54 Python passes and one skip. The two 24-frame export folders differ only in scene.json and the two iris textures. Face and outfit streams are byte identical. The maximum absolute change in ViewLayer.Eye.R across the two 12-sample renders was zero at each of frames 157, 165 and 173. This checks coverage only.
+
+Cloud scratch storage note. Under /workspace/hero/look the generated scene.json files in ease, study, roll, voice, fresh, folds and inflection were losslessly compressed and verified to make room for this study. Run `zstd -d scene.json.zst` in the desired folder before reusing one of those caches.

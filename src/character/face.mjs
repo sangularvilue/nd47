@@ -18,7 +18,7 @@ import { rng } from '../people2/outfit.js';
 
 // Fixed binocular calibration of the human.v1 portrait rig. The optical
 // offset is in radians and the shared fixation distance in head-local metres.
-export const optics = Object.freeze({ angleKappa: 0.074, distance: 0.90 });
+export const optics = Object.freeze({ angleKappa: 0.074, distance: 0.90, irisSlope: 58 });
 
 export function geometry(asset, position, uv) {
   const g = new T.BufferGeometry();
@@ -222,12 +222,42 @@ function portraitSkin(material) {
 // The browser portrait has no HDR environment. Evaluate a broad window
 // reflection on the wet surface rather than attaching a dot to the pupil.
 // The light is in world space and the reflection follows the viewer.
-function portraitEye(material) {
+function portraitEye(material, iris = false) {
+  // Three uses the function body as a cache key. Keep the two variants
+  // distinct even when sharing the same renderer across cast changes.
+  material.customProgramCacheKey = () => iris ? 'iris-layers' : 'sclera';
   material.onBeforeCompile = (shader) => {
+    if (iris) {
+      // Position is in eye-local metres. Carry the two lighting directions
+      // independently through globe rotations. Keep the silhouette intact.
+      const varyings = 'varying vec3 vIrisNormal, vTearNormal;\n';
+      shader.uniforms.irisSlope = { value: optics.irisSlope };
+      shader.vertexShader = varyings + 'uniform float irisSlope;\n' + shader.vertexShader.replace(
+        '#include <beginnormal_vertex>',
+        `
+          #include <beginnormal_vertex>
+          vIrisNormal = normalMatrix * vec3(-irisSlope * position.xy, 1.0);
+          vec2 cornea = position.xy / 0.0081;
+          vTearNormal = normalMatrix * vec3(cornea, sqrt(max(0.0, 1.0 - dot(cornea, cornea))));
+        `,
+      );
+      shader.fragmentShader = varyings + shader.fragmentShader.replace(
+        '#include <clearcoat_normal_fragment_begin>',
+        `
+          #include <clearcoat_normal_fragment_begin>
+          // The browser lacks the film room's indirect fill. Restore
+          // diffuse light in pale pigment without lifting the pupil.
+          float pigment = dot(diffuseColor.rgb, vec3(0.213, 0.715, 0.072));
+          diffuseColor.rgb *= 1.0 + 0.65 * smoothstep(0.005, 0.075, pigment);
+          normal = normalize(vIrisNormal);
+          clearcoatNormal = normalize(vTearNormal);
+        `,
+      );
+    }
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
-        vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+        vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), ${iris ? 'clearcoatNormal' : 'normal'}), viewMatrix);
 
         vec2 pane = abs(reflected.xy - vec2(-0.255, 0.265));
         vec2 angular = pane / vec2(0.105, 0.150);
@@ -254,7 +284,7 @@ function scleraMap(side) {
 
 function iris(color, seed) {
   const c = canvas(512, 512);
-  c.putImageData(new ImageData(irisPixels(color, 512, seed), 512, 512), 0, 0);
+  c.putImageData(new ImageData(irisPixels(color, 512, seed, seed !== undefined), 512, 512), 0, 0);
   return texture(c);
 }
 function apply(base, a, k, weight) {
@@ -427,7 +457,14 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       for (let j = 0; j < position.count; j++)
         uv.setXY(j, 0.5 + position.getX(j) / 0.01225, 0.5 + position.getY(j) / 0.01225);
       const map = sharedIris ?? iris(r.iris, irisSeed(r.identity, sign));
-      const disc = new T.Mesh(cap, new T.MeshStandardMaterial({ map, roughness: 0.18 }));
+      // At normal incidence Three's clear coat reflects about 4%.
+      // A tear layer at IOR 1.336 reflects about 2.1%.
+      const pigment = tier.face < 2
+        ? new T.MeshPhysicalMaterial({
+            map, roughness: 0.36, specularIntensity: 0, clearcoat: 0.52, clearcoatRoughness: 0.065,
+          })
+        : new T.MeshStandardMaterial({ map, roughness: 0.18 });
+      const disc = new T.Mesh(cap, pigment);
       disc.name = 'iris';
       const glint = new T.Mesh(
         new T.SphereGeometry(0.00065, 10, 8),
@@ -443,9 +480,9 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
         for (let i = 0; i < globe.position.count; i++)
           globe.uv.setXY(i, 0.5 + globe.position.getX(i) / (2 * radius), 0.5 + globe.position.getY(i) / (2 * radius));
         portraitEye(ball.material);
-        portraitEye(disc.material);
+        portraitEye(disc.material, true);
         glint.visible = false;
-        const margin = upperMargin(a, sign, tier.face);
+        const margin = upperMargin(a, sign, tier.face, true);
         const point = new T.Vector3();
         for (const surface of [ball, disc]) {
           const vertices = surface.geometry.attributes.position;
