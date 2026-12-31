@@ -2020,3 +2020,22 @@ python -m unittest discover -s tools/character
 ```
 
 122 JavaScript tests passed. Python ran 54 tests with one optional check skipped. The synthetic triangle tests cover outward growth on the chin, side, and underside of the jaw. The tests do not guarantee clearance from adjacent skin triangles.
+
+## 113 · Soren in motion and three WebGL pairs (5a242c0)
+
+[Play the comparison](cast.html#stubble) · [Cycles](evidence/stubble-film.jpg) · [WebGL](evidence/stubble-web.jpg) · [Skin atlas](evidence/stubble.json) · [Motion](evidence/stubble-motion.json)
+
+Start with the §106 take, a complete §110–111 output directory made at df6c9bf, the §96 environment with CHARACTER_HDR set and checkout served at 4173. Use a clean output path. The browser comparison reads the two original modules from git at df6c9bf.
+
+```sh
+bash tools/character/stubble-proof.sh "$work/stubble" "$work/inflection/take.json" "$work/weight"
+python tools/character/stubble-motion.py "$work/weight" "$work/stubble"
+node tools/character/stubble-ui.cjs
+node tools/character/cast-page.cjs
+```
+
+I ran the components separately, using §110 --quarter for the three stills and stubble-proof.sh --motion-only followed by --assemble. The film proof uses two 320 px Cycles views, 95 mm lens, five samples, matched poses and identical exposure. The 96-frame muted clip uses zero lid weight and shows frames 156–179 at 24 fps followed by the same second at one-third speed. The stills use 25% weight. The old and new WebGL skin textures share one posed head per actor. In the side beard patches (absolute X offset 148–244, Y 550–735 in the 1536 px atlas) mean horizontal red-minus-green channel change on Soren fell from 1.99 to 0.81 digital levels. The zero-beard control on Imani was identical. Motion measurements are in 8-bit luma over the fixed jaw crop. Mean adjacent-frame changes fell from 6.40 to 5.58. This includes the lips and camera-relative motion. It cannot isolate flicker.
+
+The green cast is much weaker, and the jaw retains a shadow. Fine strands are hard to distinguish at this resolution and Soren's lower face still looks soft. The original sustained reading predates this change. No claim of live-action quality.
+
+The deployed editor opened Soren on Hair with stubble 78, gray 91 and lid weight 25 at 165. Playback, ten actor links and mobile layout passed. All 12 refreshed archive entries matched the served page.

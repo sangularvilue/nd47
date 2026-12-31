@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Stubble and jaw motion · 5a242c0
+
+[Play the one-second comparison and slow replay](../docs/character/cast.html#stubble) · [Reproduce §§112–113](../docs/character/HANDOFF.md). Use face.mjs and shave.mjs together. studio.mjs adds direct Hair links. Cycles needs both fibers.py and whiskers.py. The existing gray and beard values now control the underlying beard shadow, and the strands follow the moving skin. No change to the rig contract. Regenerate bearded portraits when adopting. Only a short motion study has been reviewed.
+
 ## Upper lid weight · 9998599
 
 [Compare Soren in motion](../docs/character/cast.html#lid-weight) · [Reproduce §§110–111](../docs/character/HANDOFF.md). Use lids.mjs, face.mjs, nd47.mjs, recipe.mjs, studio.mjs and ages.json together. The Face slider saves lidWeight on each actor. The setting is independent of the clip and defaults to zero. Try 25 for Soren. Full strength suppressed his eye opening too much during emphasis. The 25 setting has three film exposures so far. This remains an optional study.

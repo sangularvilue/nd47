@@ -1,0 +1,77 @@
+[
+  {
+    "name": "Niko",
+    "beard": 37,
+    "gray": 6,
+    "before": {
+      "lumaStep": 3.7854533865425566,
+      "redGreenStep": 1.0173206961534198,
+      "changed": 0
+    },
+    "after": {
+      "lumaStep": 3.0798414809887835,
+      "redGreenStep": 0.786248752909877,
+      "changed": 357483
+    }
+  },
+  {
+    "name": "Lane",
+    "beard": 55,
+    "gray": 38,
+    "before": {
+      "lumaStep": 7.197220374681275,
+      "redGreenStep": 1.729021172818978,
+      "changed": 0
+    },
+    "after": {
+      "lumaStep": 4.854971732623829,
+      "redGreenStep": 0.8622658241880058,
+      "changed": 496275
+    }
+  },
+  {
+    "name": "Soren",
+    "beard": 78,
+    "gray": 91,
+    "before": {
+      "lumaStep": 8.005498281786966,
+      "redGreenStep": 1.990244983926394,
+      "changed": 0
+    },
+    "after": {
+      "lumaStep": 3.9763136015962646,
+      "redGreenStep": 0.8144607028045672,
+      "changed": 579424
+    }
+  },
+  {
+    "name": "Tomas",
+    "beard": 61,
+    "gray": 28,
+    "before": {
+      "lumaStep": 5.890655138011319,
+      "redGreenStep": 1.4800465580312603,
+      "changed": 0
+    },
+    "after": {
+      "lumaStep": 4.060026604589186,
+      "redGreenStep": 0.8951612903225806,
+      "changed": 446554
+    }
+  },
+  {
+    "name": "Imani",
+    "beard": 0,
+    "gray": 66,
+    "before": {
+      "lumaStep": 1.5960425673430014,
+      "redGreenStep": 0.6335772087351735,
+      "changed": 0
+    },
+    "after": {
+      "lumaStep": 1.5960425673430014,
+      "redGreenStep": 0.6335772087351735,
+      "changed": 0
+    }
+  }
+]
