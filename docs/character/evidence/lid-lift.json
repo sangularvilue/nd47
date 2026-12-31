@@ -1,0 +1,292 @@
+[
+  {
+    "actor": "Reed",
+    "growth": "Age 5",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.2139501225592655,
+    "openMeanDrop": -1.1074010108816876,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 8.95244747637938,
+          "on": 9.467467987487225,
+          "delta": 0.5150205111078456
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 8.808786498476229,
+          "on": 9.187088168293416,
+          "delta": 0.37830166981718705
+        }
+      }
+    }
+  },
+  {
+    "actor": "Mina",
+    "growth": "Age 9",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.2068030186847354,
+    "openMeanDrop": -1.1008812283816976,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 8.730083777078281,
+          "on": 9.24207211658204,
+          "delta": 0.511988339503759
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 8.637040989273173,
+          "on": 9.013115416570384,
+          "delta": 0.37607442729721186
+        }
+      }
+    }
+  },
+  {
+    "actor": "Amara",
+    "growth": "Age 13",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.3216992978752575,
+    "openMeanDrop": -1.205693178590709,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.74332964870279,
+          "on": 10.304063034161306,
+          "delta": 0.5607333854585157
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 9.285195978536217,
+          "on": 9.697075450258424,
+          "delta": 0.41187947172220696
+        }
+      }
+    }
+  },
+  {
+    "actor": "Celia",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.3519288269071552,
+    "openMeanDrop": -1.2332692461430728,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.977762705672466,
+          "on": 10.55132092892736,
+          "delta": 0.5735582232548939
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.108835266758721,
+          "on": 10.530135057572819,
+          "delta": 0.4212997908140981
+        }
+      }
+    }
+  },
+  {
+    "actor": "Niko",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.4003620302645334,
+    "openMeanDrop": -1.2774514289669434,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 10.810519061920676,
+          "on": 11.404625158341165,
+          "delta": 0.5941060964204894
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.496505280306945,
+          "on": 10.93289824617346,
+          "delta": 0.4363929658665153
+        }
+      }
+    }
+  },
+  {
+    "actor": "Ellis",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.2323169358663986,
+    "openMeanDrop": -1.1241559459094208,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 10.261014483142038,
+          "on": 10.783827235268843,
+          "delta": 0.5228127521268053
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.175900386645667,
+          "on": 10.559925746540262,
+          "delta": 0.3840253598945953
+        }
+      }
+    }
+  },
+  {
+    "actor": "Lane",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.5148866782227994,
+    "openMeanDrop": -1.3819242118578936,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 10.986523244768604,
+          "on": 11.629216627956332,
+          "delta": 0.6426933831877282
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.618711280643357,
+          "on": 11.090793410959643,
+          "delta": 0.4720821303162861
+        }
+      }
+    }
+  },
+  {
+    "actor": "Tomas",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.3418662117699451,
+    "openMeanDrop": -1.2240898390240602,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.644117648552744,
+          "on": 10.213406789334858,
+          "delta": 0.5692891407821143
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 9.288159040796168,
+          "on": 9.706323032174694,
+          "delta": 0.4181639913785258
+        }
+      }
+    }
+  },
+  {
+    "actor": "Imani",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.3194597962828052,
+    "openMeanDrop": -1.2036502374426021,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 11.018533165391531,
+          "on": 11.578316438134019,
+          "delta": 0.5597832727424876
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 10.759814869832507,
+          "on": 11.170996448520873,
+          "delta": 0.4111815786883657
+        }
+      }
+    }
+  },
+  {
+    "actor": "Soren",
+    "growth": "Adult",
+    "frames": 186,
+    "closed": 6,
+    "minLift": 0,
+    "maxLift": 1.460130859150599,
+    "openMeanDrop": -1.3319744354642724,
+    "newlyCrossed": 0,
+    "held": {
+      "frame": 165,
+      "eyesMm": {
+        "R": {
+          "blink": 0.04094365,
+          "fullyClosed": false,
+          "off": 9.634222866792472,
+          "on": 10.253686047694616,
+          "delta": 0.6194631809021445
+        },
+        "L": {
+          "blink": 0.04323620817,
+          "fullyClosed": false,
+          "off": 9.801505111782411,
+          "on": 10.256524041509156,
+          "delta": 0.4550189297267444
+        }
+      }
+    }
+  }
+]

@@ -117,7 +117,7 @@ export const fields = {
     lipWidth: scale,
     asymmetry: scale,
     cheekDetail: amount,
-    lidWeight: amount,
+    lidWeight: scale,
     eyeSmile: amount,
     dentalShade: amount,
     crownRound: amount,

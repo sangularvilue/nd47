@@ -7,15 +7,17 @@ import { sample } from '../../src/character/performance.mjs';
 import { withContour } from '../../src/character/contour.mjs';
 
 const [track, option] = process.argv.slice(2);
-if (!track || (option && option !== '--smoke')) {
-  throw Error('Usage: node tools/character/lid-weight-audit.mjs track.json [--smoke]');
+if (!track || (option && !['--smoke', '--lift'].includes(option))) {
+  throw Error('Usage: node tools/character/lid-weight-audit.mjs track.json [--smoke|--lift]');
 }
 const read = (file) => readFileSync(new URL('../../assets/character/' + file, import.meta.url));
 const clip = JSON.parse(readFileSync(track));
 const asset = readPack(Uint8Array.from(gunzipSync(read('face0.bin.gz'))).buffer);
 const cast = JSON.parse(read('ages.json'));
-const actors = option ? cast.slice(0, 1) : cast;
-const frames = Array.from({ length: option ? 1 : 186 }, (_, i) => 50 + i);
+const smoke = option === '--smoke';
+const strength = option === '--lift' ? -100 : 100;
+const actors = smoke ? cast.slice(0, 1) : cast;
+const frames = Array.from({ length: smoke ? 1 : 186 }, (_, i) => 50 + i);
 const source = (id) => {
   const i = asset.src.indexOf(id);
   if (i < 0) throw Error('Missing landmark ' + id);
@@ -65,7 +67,7 @@ const audit = actors.map((actor) => {
     const values = sample(clip, t, true);
     face.animate(values, t, undefined, recipe.eyeSmile, recipe.crownRound, 0);
     before.set(p);
-    face.animate(values, t, undefined, recipe.eyeSmile, recipe.crownRound, 100);
+    face.animate(values, t, undefined, recipe.eyeSmile, recipe.crownRound, strength);
     if (!sameVertices(before, p, mouth)) throw Error(actor.name + ' mouth moved at frame ' + frame);
     const eyesMm = Object.fromEntries(eyes.map((eye) => {
       const blink = values['eyeBlink_' + eye.side];
@@ -83,6 +85,10 @@ const audit = actors.map((actor) => {
   const held = rows.find(r => r.frame === 165) ?? rows[0];
   return { actor: recipe.name, growth: recipe.growth, frames: rows.length,
     closed: samples.filter(s => s.fullyClosed).length,
+    ...(strength < 0 ? {
+      minLift: Math.min(...samples.map(s => s.delta)),
+      maxLift: Math.max(...samples.map(s => s.delta)),
+    } : {}),
     openMeanDrop: opened.reduce((v,s) => v - s.delta, 0) / opened.length,
     newlyCrossed: samples.filter(s => s.on <= 0 && s.off > 0).length,
     held };

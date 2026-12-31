@@ -140,6 +140,38 @@ export function upperMargin(asset, sign, level, enclosure = false) {
   };
 }
 
+// Each film lash card has six rows of nineteen vertices. Translate each
+// shaft with the nearest point along the lid, preserving curl and length.
+// Use the same row and column order as eyelids.lash_grid in Cycles.
+function bindLashTravel(asset, side, vertices) {
+  const offset = side === 'L' ? 2214 : 0;
+  const first = side === 'L' ? 25351 : 26035;
+  const cards = [[], [], []];
+  asset.src.forEach((id, i) => {
+    const card = Math.floor((id - first) / 114);
+    if (card >= 0 && card < 3) cards[card].push(i);
+  });
+  if (!cards[0].length) return;
+  const rim = Array.from({ length: 13 }, (_, j) => asset.src.indexOf(offset + 1533 + j) * 3);
+  if (rim.some(k => k < 0)) return;
+  const lookup = new Map(vertices.map(v => [v[0], v]));
+  const drops = rim.map(k => lookup.get(k)?.[1] ?? 0);
+  const arcs = rim.map(k => lookup.get(k)?.[2] ?? 0);
+  for (const card of cards) {
+    if (card.length !== 114) continue;
+    card.sort((a, b) => asset.uv[b * 2 + 1] - asset.uv[a * 2 + 1]);
+    const rows = Array.from({ length: 6 }, (_, j) => card.slice(j * 19, (j + 1) * 19)
+      .sort((a, b) => asset.uv[a * 2] - asset.uv[b * 2]));
+    rows[0].forEach((root, col) => {
+      const x = Math.abs(asset.pos[root * 3]);
+      const fade = smooth(0.015, 0.023, x) * smooth(0.049, 0.044, x);
+      const drop = fade * profile(asset.pos, rim, drops, x);
+      const arc = fade * profile(asset.pos, rim, arcs, x);
+      for (const row of rows) vertices.push([row[col] * 3, drop, arc]);
+    });
+  }
+}
+
 // Resting coverage and opening effort vary between actors. Borrow the
 // upper-lid travel of each pack's blink without changing the blink clock,
 // dragging the lower edge or transmitting the action into the lower face.
@@ -156,6 +188,7 @@ export function weightedLids(asset) {
       // The upper rim travels over the convex cornea before folding in.
       vertices.push([k, descent * mask, mask * 0.00042 * smooth(0.002, 0.008, descent)]);
     });
+    bindLashTravel(asset, side, vertices);
     return { side, key, vertices };
   });
   return (p, values, strength) => {
@@ -166,8 +199,12 @@ export function weightedLids(asset) {
       const wide = values['eyeWide_' + side] ?? 0;
       const down = Math.max(-0.12, Math.min(0.12, -(values.gazeY ?? 0)));
       const rest = 0.16 - 0.09 * smooth(0.1, 0.55, raised) + 0.32 * down;
-      const travel = strength / 100 * smooth(0.68, 0.07, blink) *
-        (rest * (side === 'L' ? 1.07 : 0.93) + 0.25 * wide);
+      // A lighter upper lid retracts less when the gaze drops. Leave room
+      // for the actor's own widening and release before the blink seats.
+      const effort = strength < 0
+        ? 0.165 * (1 - 0.75 * smooth(0, 0.12, down)) * (1 - smooth(0, 0.58, wide))
+        : rest * (side === 'L' ? 1.07 : 0.93) + 0.25 * wide;
+      const travel = strength / 100 * smooth(0.68, 0.07, blink) * effort;
       if (!travel) continue;
       for (const [k, drop, arc] of vertices) {
         p[k + 1] -= drop * travel;

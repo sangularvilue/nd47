@@ -2159,3 +2159,20 @@ node --test tools/character/warning-test.mjs
 [Ten-actor aperture check](evidence/warning-cast.json). This uses the age study with contour edits, Film landmarks 5533 and 5517 and scaled local vertical distances. All ten retain their original central M gap within 0.001 mm at 211 and 212. At 217 the added vowel opening ranges from 4.756 to 5.970 mm. Negative gaps mean slight vertical overlap of the two reference points. This check does not measure the entire contact surface. The ten-actor study includes young versions. The film uses the adult audition Reed. One complete sparse export at 24 fps had zero incisor-to-lower-lip patch crossings at all 186 measured source frames. The first three unit tests passed.
 
 The Cloud restart discarded previous /dev/shm working folders, including the old reading passes. The new proof script rebuilds a full take from tracked inputs. It needs the §96 dependencies, room HDR and local server. Only the original audio stream of the archived film is reused.
+
+## 121 · Upper lid travel and lash attachment
+
+[Compare the eye crops](evidence/lid-lift.jpg) · [Ten-actor geometry results](evidence/lid-lift.json). The Face panel now accepts −100 through 100 for Upper lid weight. Existing defaults and positive skin travel are unchanged. Negative values retract the upper rim, tapering off with downward gaze, widening and blink closure. The film mesh previously moved the skin while leaving the lash cards behind. Both signs now translate the six points of each upper lash column with the rim. This feeds both the browser groom and Cycles export. Lower lashes stay in place. Only full topology has the lash strips.
+
+Reproduce using the §120 warning take and the §96 render environment. The second command requires a fresh output folder. The UI test uses the served checkout.
+
+```sh
+bash tools/character/warning-proof.sh "$work/warning"
+bash tools/character/lid-lift.sh "$work/warning" "$work/lids"
+CHARACTER_CPU_CANVAS=1 node tools/character/lid-lift-ui.cjs
+node --test --test-concurrency=1 tools/character/*test.mjs
+```
+
+At 960 square with a fixed sensor crop and nine samples the left column is adult Reed at zero, the right at −100. Source frames 200, 217, 228 and 230 test opening, stress, closure and release. Compare the openness at 217 with the startled look at 200. Keep the current default. A separate 35% reduction in the lower orbital tint barely changed the pink margin. Dropped that experiment and used the original surface8 texture for both columns. The pink rim, smooth lid crease and weak visibility of individual upper lashes remain issues.
+
+The age study checked two rims over 186 frames for each of ten actors. At −100 the maximum increase per actor was 1.214–1.515 mm. No central gap changed from open to crossed, no mouth region changed, and all 60 rim samples with blink at least 0.98 stayed identical. These are landmark tests. They do not establish skin contact everywhere. The editor held adult Reed on frame 217 during an edit from −50 to +25 and undo.

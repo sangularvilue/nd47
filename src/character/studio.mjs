@@ -32,7 +32,7 @@ if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
 for (const key of ['lidWeight', 'dentalShade', 'crownRound', 'recession']) {
   const value = Number(query.get(key));
-  if (audition && query.has(key) && Number.isInteger(value) && value >= 0 && value <= 100)
+  if (audition && query.has(key) && Number.isInteger(value) && value >= (key === 'lidWeight' ? -100 : 0) && value <= 100)
     for (const actor of choices) actor[key] = value;
 }
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
