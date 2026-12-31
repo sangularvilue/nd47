@@ -1,7 +1,8 @@
 // What stands behind buildings or a rise of the ground need not be drawn. Once, at the end of loading, the campus is drawn from straight above into a map of heights, one
 // step per metre. A thing is hidden when every line from the eye to its upper edge runs into a building (inside its surveyed outline, below its lowest roof there) or
 // into the ground on the way. The question is asked for a circle around the eye, so that an answer stays true for a few steps; whoever has gone further than that
-// sees the thing again until it is asked anew. Shadows are cast all the same.
+// sees the thing again until it is asked anew. It casts its shadow all the same, unless the whole space the shadow
+// falls through is hidden as well and lies more than 60 m away.
 import * as THREE from 'three';
 
 const CELL = 2, ROOM = 2.4, UP = 0.7, WIDE = 3, RAYS = 40; // metres: cell of the map; how far the eye may go before an answer is worthless, sideways and up; between two lines at the thing
@@ -61,16 +62,20 @@ export function topsOf(renderer, scene, skip) {
 // What can be asked about: single meshes that stay where they are, no larger than a hall
 export function standing(scene) {
   const out = [], b = new THREE.Box3(); scene.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || !o.frustumCulled || !o.layers.mask || o.userData.dynamic || o.userData.ranges || o.geometry.part || o.material.uniforms?.mirrorSampler) return; for (let p = o; p; p = p.parent) if (p.isCamera || p.isBone || p.userData.dynamic) return;
-    const g = o.geometry; if (!g.boundingBox || g.boundingBox.isEmpty()) return; b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); const r = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2; if (!(r < 58)) return; out.push([o, { x: (b.min.x + b.max.x) / 2, y: -(b.min.z + b.max.z) / 2, z: (b.min.y + b.max.y) / 2, r, t: b.max.y }]); }); return out;
+    const g = o.geometry; if (!g.boundingBox || g.boundingBox.isEmpty()) return; b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); const r = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2; if (!(r < 58)) return; out.push([o, { x: (b.min.x + b.max.x) / 2, y: -(b.min.z + b.max.z) / 2, z: (b.min.y + b.max.y) / 2, r, t: b.max.y, b: b.min.y }]); }); return out;
 }
 
 // Asks for a share of the things every frame, those that were asked longest ago first. out(o): hidden from where the camera is now?
-export async function installHide({ renderer, scene, data, TER, things }) {
+export async function installHide({ renderer, scene, data, TER, things, sun = null }) { // sun: the way the light goes, y up
   const skip = (o) => o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || !o.castShadow || [].concat(o.material).some((m) => m.transparent || m.alphaTest > 0) || /tree|leaf|bark|crowd|stadium-inside/.test(o.name);
   const H = makeHide(await heightMap({ buildings: data.buildings, ground: (x, y) => TER.h(x, y), tops: topsOf(renderer, scene, skip) })), of = new WeakMap(), list = []; let at = 0;
-  for (const [o, s] of things) { const m = o.matrixWorld.elements, e = { m, w: [m[0], m[12], m[13], m[14]], s: H.spot(s.x, s.y, s.z, s.r, s.t), x: 1e9, y: 0, z: 0, yes: false }; of.set(o, e); list.push(e); }
+  for (const [o, s] of things) { const m = o.matrixWorld.elements, e = { m, w: [m[0], m[12], m[13], m[14]], s: H.spot(s.x, s.y, s.z, s.r, s.t), q: o.castShadow ? s : null, d: null, x: 1e9, y: 0, z: 0, yes: false, dark: false }; of.set(o, e); list.push(e); }
+  // the shadow: from the thing down along the light to 3 m below its foot, under one round lid as high as its top
+  const dark = (e, x, y, z) => { const s = e.q; if (!s || !sun || sun.y > -0.05 || Math.hypot(s.x - x, s.y - y) - s.r < 60) return false; if (!e.d) { const k = (s.t - s.b + 3) / -sun.y / 2, u = sun.x * k, v = -sun.z * k; e.d = H.spot(s.x + u, s.y + v, s.z, s.r + Math.hypot(u, v) + 1, s.t); } return H.hidden(e.d, x, y, z); };
+  const fits = (e, p) => e.w[1] === e.m[12] && e.w[2] === e.m[13] && e.w[3] === e.m[14] && e.w[0] === e.m[0] && Math.hypot(e.x - p.x, e.y + p.z) < ROOM && p.y - e.z < UP;
   return { H, count: list.length,
-    look(p, n = 80) { const x = p.x, y = -p.z, z = p.y; for (let k = Math.min(n, list.length); k--;) { const e = list[at = (at + 1) % list.length]; if (Math.abs(e.x - x) + Math.abs(e.y - y) + Math.abs(e.z - z) < 0.3) continue; e.yes = H.hidden(e.s, x, y, z); e.x = x; e.y = y; e.z = z; } },
-    out(o, p) { const e = of.get(o); return !!e && e.yes && e.w[1] === e.m[12] && e.w[2] === e.m[13] && e.w[3] === e.m[14] && e.w[0] === e.m[0] && Math.hypot(e.x - p.x, e.y + p.z) < ROOM && p.y - e.z < UP; },
+    look(p, n = 80) { const x = p.x, y = -p.z, z = p.y; for (let k = Math.min(n, list.length); k--;) { const e = list[at = (at + 1) % list.length]; if (Math.abs(e.x - x) + Math.abs(e.y - y) + Math.abs(e.z - z) < 0.3) continue; e.yes = H.hidden(e.s, x, y, z); e.dark = e.yes && dark(e, x, y, z); e.x = x; e.y = y; e.z = z; } },
+    out(o, p) { const e = of.get(o); return !!e && e.yes && fits(e, p); },
+    dark(o, p) { const e = of.get(o); return !!e && e.dark && fits(e, p); }, // nor can its shadow be seen
     all(p) { this.look(p, list.length); } };
 }
