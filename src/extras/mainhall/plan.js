@@ -31,7 +31,8 @@ export const floorAt = (u, v) => { const [t, e] = offWell(u, v), q = STAIR; retu
 const inside = (ring, u, v) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [d, e] = ring[j]; if ((b > v) !== (e > v) && u < (d - a) * (v - b) / (e - b) + a) c = !c; } return c; };
 const strip = (k, s, t0, t1) => [into(k, -s, t0), into(k, s, t0), into(k, s, t1), into(k, -s, t1)];
 const WALK = [oct(R.h), ...SIDES.map((_, k) => strip(k, HALL.w, -0.1, lens[k])), ...(({ t0, t1, mid, d, rope }) => [[t0, mid, -0.2, d], [mid - 0.1, t1, -0.2, 0.3], [mid - 0.1, t1, rope - 0.05, d]])(STAIR).map(([a, b, c, e]) => [well(a, c), well(b, c), well(b, e), well(a, e)]), [[-0.92, 2.1], [0.92, 2.1], [0.92, 3.2], [-0.92, 3.2]]];
-export const inRoom = (u, v) => WALK.some((r) => inside(r, u, v));
+const all = WALK.flat(), U0 = Math.min(...all.map((p) => p[0])), U1 = Math.max(...all.map((p) => p[0])), V0 = Math.min(...all.map((p) => p[1])), V1 = Math.max(...all.map((p) => p[1])); // nearly every question while the crowd is laid out is about somewhere else on campus
+export const inRoom = (u, v) => u >= U0 && u <= U1 && v >= V0 && v <= V1 && WALK.some((r) => inside(r, u, v));
 
 /** What stops a walker, with the great door open: the skin of the building with a gap, then the rooms */
 export function segments(outline) {

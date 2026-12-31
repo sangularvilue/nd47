@@ -101,7 +101,9 @@ export function outskirts([x0, y0, x1, y1], n) {
   return out;
 }
 
-export function buildWorld(data, T, scene, env) {
+export function buildWorld(...a) { const g = worldSteps(...a); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+// the same in steps, for a page that has to answer in between
+export function* worldSteps(data, T, scene, env) {
   prepareSignature(data); if (!T.lite) levelDoors(TER, data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
@@ -143,7 +145,7 @@ export function buildWorld(data, T, scene, env) {
   // wrap a draped geometry into culled tile meshes; returns a Group so callers can keep treating it as one object
   const tileMeshes = (g, mat) => { const grp = new THREE.Group(); for (const t of splitTiles(g, 560)) { const m = new THREE.Mesh(t, mat); m.receiveShadow = true; grp.add(m); } return grp; };
 
-  // ---------------- laid surfaces ----------------
+  yield; // ---------------- laid surfaces ----------------
   const AREA = { playground: [0x5a3a30, 0.95], sand: [0x947b53, 1], track: [0x6e332a, 0.9], court: [0x34564a, 0.8] }, waterPolys = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain');
   for (const [t, [color, roughness]] of Object.entries(AREA)) {
     const gb = new GeoBuilder(); for (const a of data.areas) if (a.t === t && !a.col) capPoly(gb, a.o, a.hl, t === 'sand' ? 0.11 : 0.02, 4, [1, 1, 1], true);
@@ -151,7 +153,7 @@ export function buildWorld(data, T, scene, env) {
     if (gb.count) scene.add(tileMeshes(draped(gb, 1.6), decal(addDetail(new THREE.MeshStandardMaterial(S && S.concrete_pavement ? S.set('concrete_pavement', 1, { color: new THREE.Color(color).multiplyScalar(1.8) }) : { color, roughness }), 4.3, 0.3))));
   }
 
-  // ---------------- water ----------------
+  yield; // ---------------- water ----------------
   {
     const pos = [], idx = [];
     // One mirror for the big lakes at their real level; ponds/pools elsewhere get glossy standard water (no extra pass)
@@ -189,15 +191,15 @@ export function buildWorld(data, T, scene, env) {
       const kb = new GeoBuilder(), out2 = outset(r, 0.61), top = Math.max(...out2.map((p) => TER.h(p[0], p[1]))) + 0.388; pool.kerbTop = top + 0.012; for (let i = 0; i < r.length; i++) { const j2 = (i + 1) % r.length, V = (p, y) => [p[0], y, -p[1]], L = Math.hypot(r[j2][0] - r[i][0], r[j2][1] - r[i][1]), uv = [[0, 0], [L, 0], [L, 0.6], [0, 0.6]], q = (A, B, C, D) => kb.quad(A, B, C, D, ...uv, [1, 1, 1]); q(V(out2[i], top - 1.4), V(out2[j2], top - 1.4), V(out2[j2], top), V(out2[i], top)); q(V(out2[i], top), V(out2[j2], top), V(r[j2], top), V(r[i], top)); q(V(r[i], top), V(r[j2], top), V(r[j2], lv - 0.3), V(r[i], lv - 0.3)); }
       const km = new THREE.Mesh(kb.build(), limestone(new THREE.MeshStandardMaterial({ color: 0x6a5e57, roughness: 0.8, side: THREE.DoubleSide }))); km.castShadow = km.receiveShadow = true; scene.add(km);
     }
-    thicketFloor(maps, data.trees); const shore = shoreline(waterPolys.filter((a) => a.o.length > 20 && a.level != null), scene, T, data.trees); out.updateShore = shore.update;
+    yield; thicketFloor(maps, data.trees); yield; const shore = shoreline(waterPolys.filter((a) => a.o.length > 20 && a.level != null), scene, T, data.trees); out.updateShore = shore.update;
     out.waterPolys = waterPolys;
   }
 
-  // ---------------- road furniture: curbs, paint, rails ----------------
+  yield; // ---------------- road furniture: curbs, paint, rails ----------------
   {
     const cb = T.lite ? null : curbs(maps, groundMat, 96, data.props.filter((p) => p.k === 'crossing').flatMap((c) => [-1, 1].map((s) => [c.x - Math.sin(c.a) * s * (c.w || 7) / 2, c.y + Math.cos(c.a) * s * (c.w || 7) / 2, 2.4]))); if (cb) { scene.add(cb); const top = kerbTop(maps); SURF.add(top); SURF.kerb = (x, y) => { const r = maps.at(x, y)[1]; return r > -0.14 && r < 0.34 && [0, 0.12, 0.24].some((o) => top(x + o, y, 0) > 0.03 || top(x - o, y, 0) > 0.03 || top(x, y + o, 0) > 0.03 || top(x, y - o, 0) > 0.03); }; }
     out.updateGround = (cam) => { land.userData.update(cam, T.lite ? 80 : 150); out.updateShore?.(cam); if (cb) cb.userData.update(cam); };
-    const paint = streetPaint(data, maps, T.lite);
+    yield; const paint = streetPaint(data, maps, T.lite);
     const pm = T.lite ? paint.mesh() : tiled(paint.mesh(), 64); pm.receiveShadow = true; pm.renderOrder = 1; pm.userData.sight = { mirror: false }; scene.add(pm);
     const rail = new Paint(); for (const p of data.rails) for (let i = 0; i + 1 < p.length; i++) rail.line(p[i], p[i + 1], 4, 0);
     if (rail.x.length) { const m = rail.mesh(); m.material = decal(new THREE.MeshStandardMaterial({ color: 0x5a5048, roughness: 1 })); m.receiveShadow = true; scene.add(m); }
@@ -225,7 +227,7 @@ export function buildWorld(data, T, scene, env) {
       for (const o of posts(b)) out.colliders.push({ o, n: o.low ? '' : b.n, id: b.id }); // '': low, the camera looks over it
     };
     for (const b of data.buildings) {
-      flush(); here = b.id;
+      yield; flush(); here = b.id;
       if (SPECIAL.has(b.n)) { if (b.n !== 'Stepan Center') out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); if (b.n === 'Stepan Center') { pend = [allB().map((g) => g.pos.length), baseOf(b)]; stepanWalls(gbs, brickTint(b.id)); scene.add(stepanRoof(baseOf(b))); for (const o of stepanSolids()) out.colliders.push({ o, n: b.n, id: b.id }); } continue; }
       if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
       if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); for (const q of b.askew || []) for (const o of solids(b, q)) out.colliders.push({ o, n: b.n, id: b.id }); if (b.gq && b.mid) { pend = [allB().map((g) => g.pos.length), baseOf(b)]; drawMid(b, gbs, brickTint(b.id)); /* a porch before a baked wall */ } for (const o of b.id === MAIN ? [mainOutline(b.o)] : niche(b, b.o)) out.colliders.push({ o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }

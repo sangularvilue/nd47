@@ -337,20 +337,22 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thr
   return g;
 }
 
+const DENSE = new Float64Array(1 << 21); // empty between two trees
 // Leafy sprays on the thin wood
 function sprays(s, nodes, rng, share, cards) {
   const top = s.h, cy = (s.cb + top) / 2; if (!s.con) sprigs(s, nodes, rng, share, cards); else if (share < 1) cards = cards.filter(() => rng() < share);
   // light reaching each spray: march a coarse density grid towards the sky
-  const cs = s.r / 6.5, G = new Map(), key = (x, y, z) => ((x + 64) << 14) | ((y + 8) << 7) | (z + 64), at = (v) => Math.floor(v / cs);
-  for (const c of cards) { c.cx = c.x + c.d[0] * c.sz * 0.5; c.cy = c.y + c.d[1] * c.sz * 0.5; c.cz = c.z + c.d[2] * c.sz * 0.5; const k = key(at(c.cx), at(c.cy), at(c.cz)); G.set(k, (G.get(k) || 0) + c.sz * c.sz); }
+  const cs = s.r / 6.5, G = DENSE, used = [], key = (x, y, z) => (((x + 64) << 14) | ((y + 8) << 7) | (z + 64)) & 0x1fffff, at = (v) => Math.floor(v / cs);
+  for (const c of cards) { c.cx = c.x + c.d[0] * c.sz * 0.5; c.cy = c.y + c.d[1] * c.sz * 0.5; c.cz = c.z + c.d[2] * c.sz * 0.5; const k = key(at(c.cx), at(c.cy), at(c.cz)); if (!G[k]) used.push(k); G[k] += c.sz * c.sz; }
   const dirs = [[0, 1, 0, 1.4]]; for (let i = 0; i < 6; i++) dirs.push([Math.cos(i * 1.047) * 0.88, 0.47, Math.sin(i * 1.047) * 0.88, 1]); for (let i = 0; i < 4; i++) dirs.push([Math.cos(i * 1.57 + 0.4) * 0.94, -0.34, Math.sin(i * 1.57 + 0.4) * 0.94, 0.45]);
   const wsum = dirs.reduce((a, b) => a + b[3], 0), sd = rng() * 90;
   for (const c of cards) {
-    let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
+    let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G[key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))]; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
     c.ao = Math.min(1, 0.12 + 1.15 * a / wsum) * (c.under || 1);
     const t = (c.cy - s.cb) / (s.h - s.cb), out = Math.min(1.1, Math.hypot(Math.hypot(c.cx, c.cz) / s.r, (c.cy - cy) / (top - cy)));   // colour turns first at the top and on the outside, and works its way in
     if (s.con) c.mix = s.fans ? 0.25 + 0.6 * rng() * c.ao : Math.min(1, Math.max(0, 0.05 + 0.8 * (c.tip ?? 0.5) ** 1.6 * (0.45 + 0.6 * c.ao) * (s.sp === 'pine' ? 1 - 0.6 * Math.max(0, c.cy / s.h - 0.5) * 2 : 1) + 0.2 * rng())); else c.mix = Math.min(1, Math.max(0, 0.42 * t + 0.55 * out * out + 0.24 * (vnoise(c.cx / s.r * 1.3 + sd, c.cy / s.r * 1.3, c.cz / s.r * 1.3) - 0.5) + (rng() - 0.5) * 0.1));
   }
+  for (const k of used) G[k] = 0;
   if (s.shell) for (const c of cards) { const q = s.r * 0.42, patch = vnoise(c.cx / q + sd, c.cy / q, c.cz / q + 7) * 0.7 + 0.3 * vnoise(c.cx / q * 2.7, c.cy / q * 2.7 + sd, c.cz / q * 2.7); c.mix = Math.min(1, Math.max(0, 0.4 * c.mix + 0.75 * Math.min(1, Math.max(0, (c.ao - 0.3) / 0.5)) - 0.12 + 1.5 * (patch - 0.5))); }      // green lasts longest inside, and whole boughs turn before others
   // the simplified level keeps an even sample: of every twig its share, so that the outline stays where it is
   cards.sort((a, b) => a.turn - b.turn).forEach((c, i) => { c.rank = (i + 0.5) / cards.length; });
@@ -359,11 +361,17 @@ function sprays(s, nodes, rng, share, cards) {
 // How much sun gets through the rest of the crown to each spray, for a sun at its real height standing in each of the tree's own four quarters
 // (instances are turned, the shader mixes the two nearest). A fine grid, read between cells, so that leaf masses shade each other softly.
 function sunDepth(s, cards, sunY) {
-  const cs = Math.max(s.r / 11, (s.h - s.cb) / 40), N = 48, g = new Float32Array(N * N * N), y0 = s.cb - 2 * cs, ix = (v) => v / cs + N / 2, at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= N || y >= N || z >= N ? 0 : g[(y * N + z) * N + x]);
-  const each = (c, fn) => { const x = ix(c.cx) - 0.5, y = (c.cy - y0) / cs - 0.5, z = ix(c.cz) - 0.5, X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); for (let k = 0; k < 8; k++) { const a = X + (k & 1), b = Y + (k >> 1 & 1), d = Z + (k >> 2), w = (k & 1 ? x - X : 1 - x + X) * (k >> 1 & 1 ? y - Y : 1 - y + Y) * (k >> 2 ? z - Z : 1 - z + Z); if (a >= 0 && b >= 0 && d >= 0 && a < N && b < N && d < N) fn((b * N + d) * N + a, w); } };
-  for (const c of cards) each(c, (i, w) => { g[i] += c.sz * c.sz * w; });
-  const ch = Math.sqrt(1 - sunY * sunY), P = { cx: 0, cy: 0, cz: 0 }, k = (s.shell ? 0.15 : 0.13 * Math.min(1, 5200 / cards.length * (s.r / 5) ** 2 * (0.58 / s.tw) ** 2)) / (cs * cs), soft = s.shell ? 0.35 : 0.88;       // shell: leaf area 0.3 of the card, half of it across the ray
-  const ray = (X, Y, Z) => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => { let m = 0; for (let q = 1; q <= 13; q++) { const l = cs * (q + 0.1); P.cx = X + a * ch * l; P.cy = Y + sunY * l; P.cz = Z + b * ch * l; each(P, (i, w) => { m += g[i] * w; }); } return Math.exp(-m * k); });
+  const cs = Math.max(s.r / 11, (s.h - s.cb) / 40), N = 48, g = new Float32Array(N * N * N), y0 = s.cb - 2 * cs, ix = (v) => v / cs + N / 2;
+  const put = (cx, cy, cz, v) => { const x = ix(cx) - 0.5, y = (cy - y0) / cs - 0.5, z = ix(cz) - 0.5, X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); for (let k = 0; k < 8; k++) { const a = X + (k & 1), b = Y + (k >> 1 & 1), d = Z + (k >> 2), w = (k & 1 ? x - X : 1 - x + X) * (k >> 1 & 1 ? y - Y : 1 - y + Y) * (k >> 2 ? z - Z : 1 - z + Z); if (a >= 0 && b >= 0 && d >= 0 && a < N && b < N && d < N) g[(b * N + d) * N + a] += v * w; } };
+  for (const c of cards) put(c.cx, c.cy, c.cz, c.sz * c.sz);
+  const ch = Math.sqrt(1 - sunY * sunY), k = (s.shell ? 0.15 : 0.13 * Math.min(1, 5200 / cards.length * (s.r / 5) ** 2 * (0.58 / s.tw) ** 2)) / (cs * cs), soft = s.shell ? 0.35 : 0.88;       // shell: leaf area 0.3 of the card, half of it across the ray
+  const A = [1, 0, -1, 0], C = [0, 1, 0, -1], ray = (X, Y, Z) => { // the eight cells round each of 13 points, written out: this is asked for some 60,000 sprays
+    const out = [0, 0, 0, 0]; for (let e = 0; e < 4; e++) { let m = 0; for (let q = 1; q <= 13; q++) {
+      const l = cs * (q + 0.1), x = ix(X + A[e] * ch * l) - 0.5, y = (Y + sunY * l - y0) / cs - 0.5, z = ix(Z + C[e] * ch * l) - 0.5, a = Math.floor(x), b = Math.floor(y), d = Math.floor(z); if (a < -1 || b < -1 || d < -1 || a >= N || b >= N || d >= N) continue;
+      const x1 = x - a, x0 = 1 - x + a, y1 = y - b, v0 = 1 - y + b, z1 = z - d, z0 = 1 - z + d, i = (b * N + d) * N + a, l0 = a >= 0, l1 = a + 1 < N, b0 = b >= 0, b1 = b + 1 < N, d0 = d >= 0, d1 = d + 1 < N;
+      if (d0) { if (b0) { if (l0) m += g[i] * (x0 * v0 * z0); if (l1) m += g[i + 1] * (x1 * v0 * z0); } if (b1) { if (l0) m += g[i + N * N] * (x0 * y1 * z0); if (l1) m += g[i + N * N + 1] * (x1 * y1 * z0); } }
+      if (d1) { if (b0) { if (l0) m += g[i + N] * (x0 * v0 * z1); if (l1) m += g[i + N + 1] * (x1 * v0 * z1); } if (b1) { if (l0) m += g[i + N * N + N] * (x0 * y1 * z1); if (l1) m += g[i + N * N + N + 1] * (x1 * y1 * z1); } } }
+      out[e] = Math.exp(-m * k); } return out; };
   for (const c of cards) { const e = c.sz * 0.45; c.sun0 = ray(c.cx - c.d[0] * e, c.cy - c.d[1] * e, c.cz - c.d[2] * e); c.sun = ray(c.cx + c.d[0] * e, c.cy + c.d[1] * e, c.cz + c.d[2] * e); }     // at the foot and at the tip
   // light changes gently through a crown: spread every value over the sprays within about 2 m, and set the brightest tenth to 1
   const hs = Math.max(0.6, s.r / 5.5, (s.h - s.cb) / 18), M = 24, H = new Float32Array(M * M * M * 6), B = new Float32Array(M * M * M * 6), near = (c, fn) => { const x = c.cx / hs + M / 2 - 0.5, y = (c.cy - s.cb) / hs + 2.5, z = c.cz / hs + M / 2 - 0.5, X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); for (let k = 0; k < 8; k++) { const a = X + (k & 1), b = Y + (k >> 1 & 1), d = Z + (k >> 2); if (a >= 0 && b >= 0 && d >= 0 && a < M && b < M && d < M) fn(((b * M + d) * M + a) * 6, (k & 1 ? x - X : 1 - x + X) * (k >> 1 & 1 ? y - Y : 1 - y + Y) * (k >> 2 ? z - Z : 1 - z + Z)); } };
@@ -407,8 +415,8 @@ export function cardGeometry(cards, crown, fold) {
     const col = fold ? [[-1, lift], [0, -lift], [1, lift]] : [[-1, 0], [1, 0]];
     for (const [a, l] of col) for (const h of [0, 1]) {
       const x = c.x + D.x * c.sz * h + e.x * w * a + N.x * w * l, y = c.y + D.y * c.sz * h + e.y * w * a + N.y * w * l - (h ? c.sz * 0.05 : 0), z = c.z + D.z * c.sz * h + e.z * w * a + N.z * w * l;
-      pos.set([x, y, z], v * 3); b.set((x - crown.x) / crown.r, (y - crown.y) / crown.ry, (z - crown.z) / crown.r).normalize(); nor.set([b.x * 127, b.y * 127, b.z * 127, 0], v * 4);
-      uv.set([u0 + m + (uw - 2 * m) * ((c.flip ? -a : a) * 0.5 + 0.5), v0 + m + (0.25 - 2 * m) * h], v * 2); aC.set([c.cx, c.cy, c.cz, c.rank], v * 4); aV.set([c.mix * 255, c.ao * 255, (c.rank * 7919 % 1) * 255, (c.hi ?? 12) / 12 * 255], v * 4); if (aS) { aS.set((h > 0.5 ? c.sun : c.sun0).map((q) => q * 255), v * 4); aD.set([D.x * 127, D.y * 127, D.z * 127, 0], v * 4); aN.set([N.x * 127, N.y * 127, N.z * 127, 0], v * 4); } v++;
+      const i3 = v * 3, i4 = v * 4; pos[i3] = x; pos[i3 + 1] = y; pos[i3 + 2] = z; b.set((x - crown.x) / crown.r, (y - crown.y) / crown.ry, (z - crown.z) / crown.r).normalize(); nor[i4] = b.x * 127; nor[i4 + 1] = b.y * 127; nor[i4 + 2] = b.z * 127;
+      uv[v * 2] = u0 + m + (uw - 2 * m) * ((c.flip ? -a : a) * 0.5 + 0.5); uv[v * 2 + 1] = v0 + m + (0.25 - 2 * m) * h; aC[i4] = c.cx; aC[i4 + 1] = c.cy; aC[i4 + 2] = c.cz; aC[i4 + 3] = c.rank; aV[i4] = c.mix * 255; aV[i4 + 1] = c.ao * 255; aV[i4 + 2] = (c.rank * 7919 % 1) * 255; aV[i4 + 3] = (c.hi ?? 12) / 12 * 255; if (aS) { const l = h > 0.5 ? c.sun : c.sun0; for (let q = 0; q < 4; q++) aS[i4 + q] = l[q] * 255; aD[i4] = D.x * 127; aD[i4 + 1] = D.y * 127; aD[i4 + 2] = D.z * 127; aN[i4] = N.x * 127; aN[i4 + 1] = N.y * 127; aN[i4 + 2] = N.z * 127; } v++;
     }
     if (fold) { idx.set([base, base + 2, base + 3, base, base + 3, base + 1, base + 2, base + 4, base + 5, base + 2, base + 5, base + 3], ii); ii += 12; } else { idx.set([base, base + 2, base + 3, base, base + 3, base + 1], ii); ii += 6; }
   });

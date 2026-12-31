@@ -6,15 +6,15 @@ where these numbers are made: they are exact counts of what the page asks for, n
 ## Hard limits, `ultra`, counted for a screen 1800 lines high
 
 Draws / triangles, measured with the rebuilt halls and the merged ground. "Usual" refreshes the nearest shadow cascade only; "worst" every cascade and the water's
-reflection in one frame. The limits are the measured counts plus 5 % (two runs differ by up to 3 %, as people walk) and live in `tools/budget.json`.
+reflection in one frame. Counted again since the far shadow maps got lighter: hero, God Quad and lake path; the other two are older counts. The limits are the measured counts plus 5 % (two runs differ by up to 3 %, as people walk) and live in `tools/budget.json`.
 
 | view | usual | limit | worst | limit |
 |---|---|---|---|---|
-| hero (South Quad side, to the Dome) | 957 / 6.58M | 1010 / 7.0M | 1790 / 9.87M | 1880 / 10.4M |
-| God Quad | 850 / 6.33M | 900 / 6.7M | 1581 / 9.41M | 1670 / 9.9M |
+| hero (South Quad side, to the Dome) | 889 / 5.63M | 935 / 5.9M | 1631 / 8.87M | 1715 / 9.4M |
+| God Quad | 876 / 6.26M | 900 / 6.7M | 1566 / 9.88M | 1670 / 9.9M |
 | stadium car parks | 1396 / 6.13M | 1470 / 6.5M | 2703 / 10.36M | 2840 / 10.9M |
 | lakeside | 1230 / 6.86M | 1300 / 7.3M | 2471 / 11.05M | 2600 / 11.7M |
-| lake path, to the Grotto | 1278 / 6.31M | 1350 / 6.7M | 2518 / 11.23M | 2650 / 11.8M |
+| lake path, to the Grotto | 1016 / 5.81M | 1070 / 6.1M | 1962 / 10.98M | 2060 / 11.6M |
 
 Before a release:
 
@@ -48,6 +48,10 @@ Older tables counted another way (every cascade in every frame, smaller screen) 
 - Things smaller than a pixel are hidden unless they glow (src/cull.js). Check such a rule in a picture where the hidden thing would show.
 - Many still meshes of one material: `fuse` in src/ranges.js draws them as one mesh, of which only the parts in view are sent. Taken so far: ground tiles and plant beds. A mesh that is moved
   or given another geometry or material falls out and draws itself again; `scene.userData.fused.out` lists them and should be empty. Levels of detail go through `level(mesh, k)`.
+- A far shadow map skips what is hidden from the eye together with the space its shadow falls through (`dark` in src/hide.js), and people's shadows are never among it.
+- What only counts near one place is held at full size only near there, and something plain stands in for it at all times: the pictures of the people in the stands (`fanSheet` in
+  src/extras/stadium/fansheet.js) are the pattern. Load at least 120 m of walking ahead, let go later than you load, one small piece in a frame, swap when all pieces are done.
+- Long work while loading goes through the breather (src/breath.js), so that the page answers and the bar moves.
 - Geometry arrays are released after upload (src/memory.js). Set `geometry.userData.keep` if they are read later.
 - New files the loader needs before the title belong in `assets/preload.json`; regenerate it, do not edit it.
 

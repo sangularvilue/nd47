@@ -40,7 +40,8 @@ const inside = (ring, u, v) => { let c = false; for (let i = 0, j = ring.length 
 const box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 const WALK = [box(-9.25, -16.8, 9.25, 42.2), box(-16.3, 6.1, 16.3, 17.9), box(-3.4, 42, 3.4, 47.7), box(-1.5, 47.6, 1.5, 49.75), box(-4.6, -23.4, 4.6, -16.7), ladyEnd(),
   ...[-1, 1].flatMap((s) => P.chapV.map((v) => chapelRing(s, v)))];
-export const inRoom = (u, v) => WALK.some((r) => inside(r, u, v));
+const all = WALK.flat(), U0 = Math.min(...all.map((p) => p[0])), U1 = Math.max(...all.map((p) => p[0])), V0 = Math.min(...all.map((p) => p[1])), V1 = Math.max(...all.map((p) => p[1])); // nearly every question while the crowd is laid out is about somewhere else on campus
+export const inRoom = (u, v) => u >= U0 && u <= U1 && v >= V0 && v <= V1 && WALK.some((r) => inside(r, u, v));
 export const roomOf = (v) => (v < -17 ? 2 : v < 18 ? 1 : 0);                  // 0 nave, 1 transept and chancel, 2 Lady Chapel: drawn apart, so that what cannot be seen is left out
 export const inStep = (u, v) => Math.abs(u) < 2.2 && v >= 49.75 && v < 51.6; // the flight in front of the portal
 

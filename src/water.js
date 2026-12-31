@@ -64,7 +64,7 @@ ${rings ? `      { vec2 pl = vec2(q.x, -q.y); for (int i = 0; i < ${rings.length
   // Reflector's oblique near plane does not survive logarithmic depth, so clip explicitly during the mirror pass
   const orig = water.onBeforeRender.bind(water);
   water.onBeforeRender = (rd, s2, c) => {
-    if (near && Math.hypot(c.position.x - near[0], c.position.z + near[1]) > near[2]) return;
+    if (s2.userData.still || near && Math.hypot(c.position.x - near[0], c.position.z + near[1]) > near[2]) return;
     const back = MIRRORED.begin(c.position, hide); MIRROR_CLIP.constant = -(planeY - 0.05);
     try { orig(rd, s2, c); } finally { MIRROR_CLIP.constant = 1e6; back(); }
   };
