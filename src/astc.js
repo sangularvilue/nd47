@@ -45,7 +45,8 @@ const STACK = (f) => f.replace('highp sampler2D;', 'highp sampler2DArray;').repl
 let W = 256, H = 1040; // blocks: pictures up to 1024 across (computers 2048), all their smaller levels below one another
 let gl = null, X = null;
 const still = (im) => (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement);
-export const squeezed = { n: 0, was: 0, now: 0 };
+export const squeezed = { n: 0, of: 0, was: 0, now: 0, s: 0, left: 0 }; // done, asked for, bytes before and after, seconds by the measured pace, bytes left as they were for want of time
+const LIMIT = /[?&]squeeze\b/.test(globalThis.location?.search || '') ? Infinity : 8; // seconds squeezing may add to the start; ?squeeze: no limit, for counting where all is drawn in software
 
 // must run before anything is drawn: from then on a squeezed texture is bound wherever the original is asked for
 export function squeezeContext(renderer, big = false) {
@@ -54,7 +55,7 @@ export function squeezeContext(renderer, big = false) {
   const sh = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); return o; }, body = FS.replace('TOP', bc ? '15' : 'alpha ? 3 : 7').replace('OUT', () => (bc ? BC7 : ASTC));
   const make = (fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error('squeeze: ' + gl.getProgramInfoLog(p) + [].concat(gl.getAttachedShaders(p)).map((s) => gl.getShaderInfoLog(s)).join()); return null; } return { p, u: Object.fromEntries(['t', 'L', 'srgb', 'Y', 'layer'].map((n) => [n, gl.getUniformLocation(p, n)])) }; };
   const flat = make(body); if (!flat) return false;
-  X = { bc: !!bc, flat, get stack() { return (this.many ??= make(STACK(body)) || false); }, bind, del, make: sh, srgbFormat: bc ? bc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR, format: bc ? bc.COMPRESSED_RGBA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_ASTC_4x4_KHR, aniso: gl.getExtension('EXT_texture_filter_anisotropic') }; return true;
+  X = { bc: !!bc, direct: !!bc, pace: 0, flat, get stack() { return (this.many ??= make(STACK(body)) || false); }, bind, del, make: sh, srgbFormat: bc ? bc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR, format: bc ? bc.COMPRESSED_RGBA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_ASTC_4x4_KHR, aniso: gl.getExtension('EXT_texture_filter_anisotropic') }; return true;
 }
 function target() {
   X.rt = gl.createTexture(); X.fb = gl.createFramebuffer(); X.va = gl.createVertexArray(); X.bind(gl.TEXTURE_2D, X.rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, W, H); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -64,15 +65,21 @@ function target() {
 function encode(tex, w, h, levels, srgb, depth = 0) {
   const f = srgb ? X.srgbFormat : X.format, K = depth ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, { p, u } = depth ? X.stack : X.flat; if (!p) return null; while (gl.getError()); // what others left behind
   const S = []; let y = 0; for (let l = 0; l < levels; l++) { const a = Math.max(1, w >> l), b = Math.max(1, h >> l), bw = Math.ceil(a / 4), bh = Math.ceil(b / 4); S.push([a, b, bw, bh, y]); y += bh; } if (y > H) return null;
-  const data = new Uint32Array(S[0][2] * y * 4), n = gl.createTexture(); X.bind(K, tex); const P = [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER, gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].map((k) => [k, gl.getTexParameter(K, k)]), an = X.aniso && gl.getTexParameter(K, X.aniso.TEXTURE_MAX_ANISOTROPY_EXT);
+  const line = S[0][2] * 16, data = X.direct ? null : new Uint32Array(line / 4 * y), hold = X.direct && gl.createBuffer(), n = gl.createTexture(); X.bind(K, tex); const P = [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER, gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].map((k) => [k, gl.getTexParameter(K, k)]), an = X.aniso && gl.getTexParameter(K, X.aniso.TEXTURE_MAX_ANISOTROPY_EXT);
   X.bind(K, n); if (depth) gl.texStorage3D(K, levels, f, w, h, depth); else gl.texStorage2D(K, levels, f, w, h); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  if (hold) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, hold); gl.bufferData(gl.PIXEL_PACK_BUFFER, line * y, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, X.fb); gl.useProgram(p); gl.bindVertexArray(X.va); gl.uniform1i(u.t, 0); gl.uniform1f(u.srgb, srgb ? 1 : 0);
   for (let z = 0; z < Math.max(1, depth); z++) {
     X.bind(K, tex); if (depth) gl.uniform1i(u.layer, z); S.forEach(([a, b, bw, bh, y0], l) => { gl.viewport(0, y0, bw, bh); gl.uniform3i(u.L, a, b, l); gl.uniform1f(u.Y, y0); gl.drawArrays(gl.TRIANGLES, 0, 3); });
-    gl.readPixels(0, 0, S[0][2], y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, data); X.bind(K, n); squeezed.now += data.byteLength;
+    squeezed.now += line * y;
+    if (hold) { // from the frame buffer into the squeezed picture without a way through main memory: the page never waits for the card
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, hold); for (const [, , bw, bh, y0] of S) gl.readPixels(0, y0, bw, bh, gl.RGBA_INTEGER, gl.UNSIGNED_INT, y0 * line); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      X.bind(K, n); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, hold); S.forEach(([a, b, bw, bh, y0], l) => { if (depth) gl.compressedTexSubImage3D(K, l, 0, 0, z, a, b, 1, f, bw * bh * 16, y0 * line); else gl.compressedTexSubImage2D(K, l, 0, 0, a, b, f, bw * bh * 16, y0 * line); }); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); continue;
+    }
+    gl.readPixels(0, 0, S[0][2], y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, data); X.bind(K, n);
     S.forEach(([a, b, bw, bh, y0], l) => { let d = data.subarray(y0 * S[0][2] * 4, (y0 + bh) * S[0][2] * 4); if (bw !== S[0][2]) { const q = new Uint32Array(bw * bh * 4); for (let r = 0; r < bh; r++) q.set(d.subarray(r * S[0][2] * 4, (r * S[0][2] + bw) * 4), r * bw * 4); d = q; } if (depth) gl.compressedTexSubImage3D(K, l, 0, 0, z, a, b, 1, f, d); else gl.compressedTexSubImage2D(K, l, 0, 0, a, b, f, d); });
   }
-  for (const [k, v] of P) gl.texParameteri(K, k, v); if (an > 1) gl.texParameterf(K, X.aniso.TEXTURE_MAX_ANISOTROPY_EXT, an);
+  if (hold) gl.deleteBuffer(hold); for (const [k, v] of P) gl.texParameteri(K, k, v); if (an > 1) gl.texParameterf(K, X.aniso.TEXTURE_MAX_ANISOTROPY_EXT, an);
   if (gl.getError()) { X.del(n); return null; } return n;
 }
 // One known picture, squeezed and read back, once as colour and once as plain numbers, a third of it half transparent. Every phone decides for itself.
@@ -91,13 +98,34 @@ function check() {
 }
 // stacks: 'all', or only the ones in colour ('colour'), or none: a surface map with four unlike channels loses more than a picture
 const mipped = (t) => t.generateMipmaps || t.mipmaps?.length > 1;
-export function squeeze(renderer, t, stacks = '', bake = false) {
-  const arr = t.isDataArrayTexture; if (!X || X.ok === false || t.type !== 1009 || t.format !== 1023 || t.isCubeTexture || (t.isRenderTargetTexture && !bake) || t.userData.live || t.userData.exact) return 0;
-  const srgb = t.colorSpace === 'srgb'; if (arr ? !(stacks === 'all' || (stacks && srgb)) || !X.stack : !(still(t.image) || t.userData.still || (bake && mipped(t)) || (stacks && mipped(t) && ((t.isDataTexture && (srgb || stacks === 'all')) || t.isCanvasTexture || t.image instanceof HTMLCanvasElement)))) return 0;
-  const w = t.image.width, h = t.image.height, depth = arr ? t.image.depth : 0, tex = renderer.properties.get(t).__webglTexture; if (!tex || tex.squeezed || w * h < 16384 || w > W * 4 || h > H * 1.96 || (X.bc && ((w | h) & 3))) return 0; // BC7 wants whole blocks
-  const levels = t.generateMipmaps ? Math.floor(Math.log2(Math.max(w, h))) + 1 : t.isDataTexture ? Math.max(1, t.mipmaps.length) : 1;
-  for (const k of [gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.STENCIL_TEST]) gl.disable(k); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
-  if (!X.rt) { target(); if (X.ok) X.ok = check(); if (!X.ok) console.warn('squeeze: this graphics chip does not pass the check, pictures stay as they are'); }
+function fits(t, stacks, bake) {
+  const arr = t.isDataArrayTexture; if (!X || X.ok === false || t.type !== 1009 || t.format !== 1023 || t.isCubeTexture || (t.isRenderTargetTexture && !bake) || t.userData.live || t.userData.exact) return null;
+  const srgb = t.colorSpace === 'srgb'; if (arr ? !(stacks === 'all' || (stacks && srgb)) || !X.stack : !(still(t.image) || t.userData.still || (bake && mipped(t)) || (stacks && mipped(t) && ((t.isDataTexture && (srgb || stacks === 'all')) || t.isCanvasTexture || t.image instanceof HTMLCanvasElement)))) return null;
+  const w = t.image.width, h = t.image.height, depth = arr ? t.image.depth : 0; if (w * h < 16384 || w > W * 4 || h > H * 1.96 || (X.bc && ((w | h) & 3))) return null; // BC7 wants whole blocks
+  const levels = t.generateMipmaps ? Math.floor(Math.log2(Math.max(w, h))) + 1 : t.isDataTexture ? Math.max(1, t.mipmaps.length) : 1; return { arr, srgb, w, h, depth, levels, s: w * h / 16 * (levels > 1 ? 4 / 3 : 1) * (depth || 1) * X.pace };
+}
+// How long this card takes for a block, tried out once before anything else is drawn: a graphics card needs an instant for the whole campus, one that is worked out by the processor minutes.
+// Computers only: a phone needs every picture squeezed to stay alive, however long it takes.
+export async function tryOut(renderer) {
+  if (!X?.bc) return; const run = async (n) => {
+    const src = new Uint32Array(n * n); for (let i = 0, v = 1; i < src.length; i++) { v = Math.imul(v, 1664525) + 1013904223 | 0; src[i] = v | 0xff000000; }
+    const a = gl.createTexture(); X.bind(gl.TEXTURE_2D, a); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n, n); for (const k of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(k, false); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(src.buffer));
+    await idle(renderer); quiet(); const t = performance.now(), b = encode(a, n, n, 1, false); gl.bindFramebuffer(gl.FRAMEBUFFER, null); renderer.resetState(); await idle(renderer, 2); const s = (performance.now() - t) / 1000; X.del(a); if (b) X.del(b); renderer.resetState(); return s / (n * n / 16);
+  };
+  quiet(); ready(); if (X.ok) { X.pace = await run(1024); if (X.pace * 65536 < 0.1) X.pace = Math.min(X.pace, await run(2048)); } // the larger one: a wait is told in steps of some milliseconds
+  squeezed.now = 0; squeezeEnd(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); renderer.resetState();
+}
+const quiet = () => { for (const k of [gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.STENCIL_TEST]) gl.disable(k); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0); };
+function ready() { if (X.rt) return; target(); if (!X.ok || X.checked) return; X.checked = true; X.ok = check(); if (!X.ok && X.direct) { X.direct = false; X.ok = check(); } if (!X.ok) console.warn('squeeze: this graphics chip does not pass the check, pictures stay as they are'); }
+// the ones to squeeze out of many: all, or where that would take too long the largest that can be done in time
+export function choose(tex, stacks) {
+  const l = []; let sum = 0; for (const t of tex) { const q = fits(t, stacks); if (q) { l.push([t, q.s]); sum += q.s; } } if (squeezed.s + sum <= LIMIT) return null;
+  const out = new Set(); let left = LIMIT - squeezed.s; for (const [t, s] of l.sort((a, b) => b[1] - a[1])) if (s <= left) { left -= s; out.add(t); } return out;
+}
+export function squeeze(renderer, t, stacks = '', bake = false, picked = null) {
+  const q = fits(t, stacks, bake); if (!q) return 0; const { arr, srgb, w, h, depth, levels, s } = q, tex = renderer.properties.get(t).__webglTexture; if (!tex || tex.squeezed) return 0;
+  squeezed.of++; if (picked ? !picked.has(t) : squeezed.s + s > LIMIT * (bake ? 0.5 : 1)) { squeezed.left += w * h * (depth || 1) * (levels > 1 ? 16 / 3 : 4); return 0; } // what is drawn while the campus is built comes first and must leave something for the rest
+  quiet(); ready(); squeezed.s += s;
   if (X.ok) {
     const n = encode(tex, w, h, levels, srgb, depth); if (!n) { if (!arr) X.ok = false; } else {
     X.del(tex); tex.squeezed = n; squeezed.n++; if (!arr && !bake && !still(t.image)) fresh(t); squeezed.was += w * h * (depth || 1) * (levels > 1 ? 16 / 3 : 4); }
@@ -109,5 +137,5 @@ function fresh(t) { Object.defineProperty(t, 'needsUpdate', { configurable: true
 // for src/baked.js: a picture drawn once on the card. Its frame buffers must be gone
 export function squeezeBake(renderer, t) { if (!X?.bc) return; const rt = renderer.getRenderTarget(); if (squeeze(renderer, t, '', true)) { squeezeEnd(); renderer.setRenderTarget(rt); } }
 // everything asked for so far is drawn and linked: reading a picture back before that would hold the page until it is
-export async function idle(renderer) { const g = renderer.getContext(), f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; g.flush(); for (let i = 0; i < 6000; i++) { const s = g.clientWaitSync(f, 0, 0); if (s !== g.TIMEOUT_EXPIRED) break; await new Promise((r) => setTimeout(r, 20)); } g.deleteSync(f); }
+export async function idle(renderer, step = 20) { const g = renderer.getContext(), f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; g.flush(); for (let i = 0; i < 120000 / step; i++) { const s = g.clientWaitSync(f, 0, 0); if (s !== g.TIMEOUT_EXPIRED) break; await new Promise((r) => setTimeout(r, step)); } g.deleteSync(f); }
 export function squeezeEnd() { if (!X?.rt) return; X.del(X.rt); gl.deleteFramebuffer(X.fb); gl.deleteVertexArray(X.va); X.rt = null; }

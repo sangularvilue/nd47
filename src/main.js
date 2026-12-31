@@ -46,7 +46,7 @@ import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
 import { compileWorld, holdBakes } from './compile.js';
 import { foldContext } from './fold.js';
-import { squeezeContext } from './astc.js';
+import { squeezeContext, tryOut } from './astc.js';
 import { SMALL, small } from './small.js';
 import { handOver } from './memory.js';
 import { buildExtras } from './extras.js';
@@ -178,6 +178,7 @@ gref.onStatus = () => {
 };
 
 async function init() {
+  await tryOut(renderer);
   status('Painting brick & limestone…'); await tick();
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
