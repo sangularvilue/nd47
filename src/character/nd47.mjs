@@ -278,7 +278,8 @@ export async function character(recipe, level = 'studio', performance = null) {
     const [{ bindLashes }, guides] = await Promise.all([import('./lashes.mjs'), lashGuides()]);
     updateLashes = bindLashes(actor, face, guides);
   }
-  const inPlace = new Set(['name', 'eyeSmile', 'dentalShade', 'crownRound']);
+  const contours = ['cheekVolume', 'chinDepth', 'noseWidth'];
+  const inPlace = new Set([...contours, 'name', 'eyeSmile', 'dentalShade', 'crownRound']);
   function refit(next) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
@@ -287,6 +288,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     if (bodyChanges.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit')))
       return false;
     if (changes.length) {
+      if (contours.some(key => changes.includes(key))) actor.reshape(candidate);
       if (changes.includes('dentalShade')) actor.shadeMouth(candidate.dentalShade);
       if (bodyChanges.length) rig = makeRig(body, candidate);
       r = candidate;

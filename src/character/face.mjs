@@ -1,3 +1,4 @@
+import { sculptFace } from './contour.mjs';
 import { scleraPixels } from './sclera.mjs';
 import { irisPixels, irisSeed } from './iris.mjs';
 import { shave, beardCast } from './shave.mjs';
@@ -594,6 +595,16 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   }
   const seatLids = tier.face === 0 ? lidContact(a) : null;
   const fold = tier.face === 0 ? lidFold(a, youth ? 0 : r.maturity) : null;
+  // Bind scalp, eye sockets and neck weights once. Each sculpt starts
+  // from the same aged rest shape so dragging back never accumulates error.
+  let unedited;
+  function reshape(next) {
+    if (!unedited && !(next.cheekVolume || next.noseWidth || next.chinDepth)) return;
+    if (!unedited) unedited = neutral.slice();
+    else neutral.set(unedited);
+    sculptFace(a, neutral, next, youth);
+  }
+  reshape(r);
   const liftTongue = tongueRig(a.src, neutral);
   const seatLips = tier.face === 0 ? lipContact(a) : null;
   const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
@@ -640,5 +651,5 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     tintMouth(a, shading, amount);
     geo.attributes.color.needsUpdate = true;
   }
-  return { head, hair, animate, mesh, shadeMouth };
+  return { head, hair, animate, mesh, shadeMouth, reshape };
 }

@@ -1,5 +1,8 @@
 [
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Age 5",
     "neckLength": -13,
     "neckWidth": 14,
@@ -67,6 +70,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Age 9",
     "neckLength": 8,
     "neckWidth": -18,
@@ -134,6 +140,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Age 13",
     "neckLength": 5,
     "neckWidth": -9,
@@ -201,6 +210,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Adult",
     "neckLength": 10,
     "neckWidth": -14,
@@ -268,6 +280,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Adult",
     "neckLength": 4,
     "neckWidth": 4,
@@ -335,6 +350,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Adult",
     "neckLength": -18,
     "neckWidth": 34,
@@ -402,6 +420,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Adult",
     "neckLength": -6,
     "neckWidth": 0,
@@ -469,6 +490,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Adult",
     "neckLength": -7,
     "neckWidth": 15,
@@ -536,6 +560,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Adult",
     "neckLength": -3,
     "neckWidth": 4,
@@ -603,6 +630,9 @@
     "print": "Plain"
   },
   {
+    "cheekVolume": 0,
+    "chinDepth": 0,
+    "noseWidth": 0,
     "growth": "Adult",
     "neckLength": -9,
     "neckWidth": 22,

@@ -1,3 +1,4 @@
+import { withContour } from './contour.mjs';
 import { fields, labels, cast, styles, validate, stageOf, changeStage } from './recipe.mjs';
 import { voiceURL, character, narration, recital, filmTake, pack } from './nd47.mjs';
 import { importCapture } from './capture.mjs';
@@ -24,6 +25,8 @@ const audition = ages || mature || query.get('take') === 'audition';
 const choices = audition
   ? (await (await fetch(ages ? './assets/character/ages.json' : './assets/character/audition.json')).json()).map(validate)
   : cast;
+if (audition && query.get('contour') === '1')
+  for (const actor of choices) Object.assign(actor, withContour(actor));
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
@@ -569,6 +572,7 @@ if (audition) {
       if (flow && query.get('eyeSmile') === '0') next.set('eyeSmile', '0');
       for (const key of ['dentalShade', 'crownRound'])
         if (query.has(key)) next.set(key, query.get(key));
+      if (query.get('contour') === '1') next.set('contour', '1');
       if (!ages) next.set('cast', 'ages');
       if (testing) next.set('test', '1');
       other.href = '?' + next;
@@ -760,7 +764,7 @@ if (audition) {
   );
   if (!stage.actor) await refresh();
 } else await refresh();
-if (['eyeSmile', 'dentalShade', 'crownRound'].includes(query.get('edit'))) {
+if (['cheekVolume', 'chinDepth', 'noseWidth', 'eyeSmile', 'dentalShade', 'crownRound'].includes(query.get('edit'))) {
   tab = 'Face';
   controls();
   $('edit-' + query.get('edit')).scrollIntoView({ block: 'center' });

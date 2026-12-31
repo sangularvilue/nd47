@@ -1928,3 +1928,9 @@ In head-local mm the left lid gap opens from 8.86 to 10.18 at frame 165 and narr
 An independent agent reviewing the five pairs found the recognition beat clearer but close to surprise, with too much simultaneous eye opening for the accompanying cheek movement. I see the same risk. This is still authored facial timing, with no human screening or live-action result established. To make room I consolidated byte-identical generated hair curve archives in the Cloud scratch studies. The original paths remain accessible through links. Use fresh output folders as the scripts do.
 
 112 JavaScript tests passed. Python passed 51 with one optional cache check skipped. Playwright passed seek, edit, cast link, export and reset in the editor, then playback, take switching, ten links and narrow layout in the packaged review. ZIP integrity and 15 changed files matched the served copies.
+
+## 107 · Three independent facial shape controls
+
+Set contour=1 on a casting link to apply an editable preset to each identity. Saved recipes retain cheekVolume, chinDepth and noseWidth as signed controls. Omitted keys default to zero. Keep the age recipes and recipe.mjs in sync with face.mjs, contour.mjs, nd47.mjs and studio.mjs. The rest pose is copied on first edit, so a drag never accumulates error or rebakes the scalp. The 51-vertex mobile face retains only a few samples of the edit.
+
+The four-pack displacement and recipe tests passed with node --test tools/character/contour-test.mjs. An initial WebGL test with node --test tools/character/contour-rig.mjs passed on Film and Studio. The ten-actor study at sample 165 revealed a fold beneath the youngest jaw in the original and sculpted versions. Check that separately before adopting.
