@@ -110,7 +110,7 @@ installSoftShadows(sunDir, quality, LITE);
 const csm = new CSM({ ...cascadeOptions(quality, LITE), parent: scene, camera, lightDirection: sunDir.clone().negate(), lightIntensity: SUN.direct });
 csm.fade = true;
 for (const l of csm.lights) l.color.copy(SUN.color);
-const shadows = new SunShadows(csm, camera);
+const shadows = new SunShadows(csm, camera, renderer);
 const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, OUTDOORS.hemi); scene.add(hemi);
 
 // --- state

@@ -3,16 +3,17 @@
 import * as THREE from 'three';
 import { mulberry, inPoly, obb } from '../../geo.js';
 import { TER } from '../../terrain.js';
+import { depthAt } from '../../shadows.js';
 
 export const AIR_LAYER = 2;
-const PARS = `#include <common>
+const PARS = () => `#include <common>
   #include <packing>
   #include <logdepthbuf_pars_vertex>
   uniform float uTime, uPx, uNear; uniform vec3 uSun; uniform vec2 uWind; uniform sampler2D uTerr, uShadow; uniform vec4 uTB; uniform mat4 uShadowM; uniform float uHasShadow;
   float ground(vec2 xz) { return texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r; }
   float hg(float mu, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5); }
   // 1 in sunlight: looks the point up in the first shadow cascade, so specks shine only inside real shafts of light
-  float sunAt(vec3 p) { if (uHasShadow < 0.5) return 1.0; vec4 s = uShadowM * vec4(p, 1.0); s.xyz /= s.w; if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 || s.z > 1.0) return 1.0; return step(s.z - 0.0002, unpackRGBAToDepth(texture2D(uShadow, s.xy))); }`;
+  float sunAt(vec3 p) { if (uHasShadow < 0.5) return 1.0; vec4 s = uShadowM * vec4(p, 1.0); s.xyz /= s.w; if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 || s.z > 1.0) return 1.0; return step(s.z - 0.0002, ${depthAt('uShadow', 's.xy')}); }`;
 const FRAG = `#include <common>
   #include <logdepthbuf_pars_fragment>
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -32,7 +33,7 @@ export function airUniforms(ctx, clock, G) {
 function sprites(ctx, U, name, attrs, vert, frag, { blending = THREE.NormalBlending, order = 7, geo = new THREE.PlaneGeometry(1, 1), extra = {} } = {}) {
   const g = new THREE.InstancedBufferGeometry(); g.setIndex(geo.index); g.setAttribute('position', geo.attributes.position); g.setAttribute('uv', geo.attributes.uv);
   let n = 0, dec = ''; for (const [k, a, s] of attrs) { g.setAttribute(k, new THREE.InstancedBufferAttribute(a, s)); n = a.length / s; dec += `attribute ${s > 1 ? 'vec' + s : 'float'} ${k};`; } g.instanceCount = n;
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, transparent: true, depthWrite: false, blending, side: THREE.DoubleSide, uniforms: { ...U, ...extra }, vertexShader: PARS + dec + vert, fragmentShader: FRAG + frag }));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, transparent: true, depthWrite: false, blending, side: THREE.DoubleSide, uniforms: { ...U, ...extra }, vertexShader: PARS() + dec + vert, fragmentShader: FRAG + frag }));
   m.frustumCulled = false; m.renderOrder = order; m.layers.set(AIR_LAYER); ctx.scene.add(m); return m;
 }
 const END = `gl_Position = projectionMatrix * mvPosition;
