@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { longestEdge } from './earlyz.js';
 import { TAKE } from './ranges.js';
 import { pack } from './pack.js';
-import { squeeze, squeezeEnd, squeezed } from './astc.js';
+import { idle, squeeze, squeezeEnd, squeezed } from './astc.js';
 
 const nap = () => new Promise((r) => setTimeout(r, 0)), test = navigator.webdriver, box = new THREE.Box3(), ball = new THREE.Sphere();
 const bytes = (g) => { let n = g.index ? g.index.count * 4 : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += a.count * a.itemSize * 4; } return n; }; // roughly
@@ -41,6 +41,7 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite
   const fine = new Set(); if (lite) for (const m of mats) for (const k of ['normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap']) if (m[k]) fine.add(m[k]);
   for (const m of mats) { for (const k in m) add(m[k]); const u = renderer.properties.get(m).uniforms; if (u) for (const k in u) { const v = u[k]?.value; if (k === 'tAnim' && v?.isTexture) v.userData.live = true; /* the stands take poses out of the clips while playing (stadium/rise.js) */ if (Array.isArray(v)) v.forEach(add); else add(v); } }
   let left = batch, n = 0; const all = tex.size + geos.size, turn = async (b) => { n++; left -= b; if (left < 0) { left = batch; renderer.getContext().flush(); onProgress(n, all); await nap(); } };
+  if (stacks) await idle(renderer);
   for (const t of tex) {
     const im = t.image, size = (im.width || im.naturalWidth || 0) * (im.height || im.naturalHeight || 0) * (im.depth || 1) * 4;
     if (lite && fine.has(t) && size > 512 * 512 * 4) shrink(t, 512);

@@ -108,4 +108,6 @@ export function squeeze(renderer, t, stacks = '', bake = false) {
 function fresh(t) { Object.defineProperty(t, 'needsUpdate', { configurable: true, set(v) { if (v !== true) return; delete t.needsUpdate; t.dispose(); t.needsUpdate = true; } }); }
 // for src/baked.js: a picture drawn once on the card. Its frame buffers must be gone
 export function squeezeBake(renderer, t) { if (!X?.bc) return; const rt = renderer.getRenderTarget(); if (squeeze(renderer, t, '', true)) { squeezeEnd(); renderer.setRenderTarget(rt); } }
+// everything asked for so far is drawn and linked: reading a picture back before that would hold the page until it is
+export async function idle(renderer) { const g = renderer.getContext(), f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; g.flush(); for (let i = 0; i < 6000; i++) { const s = g.clientWaitSync(f, 0, 0); if (s !== g.TIMEOUT_EXPIRED) break; await new Promise((r) => setTimeout(r, 20)); } g.deleteSync(f); }
 export function squeezeEnd() { if (!X?.rt) return; X.del(X.rt); gl.deleteFramebuffer(X.fb); gl.deleteVertexArray(X.va); X.rt = null; }

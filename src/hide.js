@@ -8,10 +8,10 @@ const CELL = 2, ROOM = 2.4, UP = 0.7, WIDE = 3, RAYS = 40; // metres: cell of th
 const pip = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if (R[i][1] > y !== R[j][1] > y && x < (R[j][0] - R[i][0]) * (y - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
 
 // tops(x0, y0, w, h) → absolute heights seen from above, one per metre, row by row to the north; ground(x, y) → terrain
-export function heightMap({ buildings, ground, tops, margin = 6 }) {
+export async function heightMap({ buildings, ground, tops, margin = 6 }) {
   const list = buildings.filter((b) => b.bt !== 'roof' && b.h > 4 && b.o?.length > 2); let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
   for (const b of list) for (const p of b.o) { X0 = Math.min(X0, p[0]); X1 = Math.max(X1, p[0]); Y0 = Math.min(Y0, p[1]); Y1 = Math.max(Y1, p[1]); }
-  X0 = Math.floor(X0 - margin); Y0 = Math.floor(Y0 - margin); const W = Math.ceil((X1 + margin - X0) / CELL), H = Math.ceil((Y1 + margin - Y0) / CELL), id = new Uint8Array(W * H), top = new Float32Array(W * H).fill(-1e9), land = new Float32Array(W * H), w = W * CELL, seen = tops(X0, Y0, w, H * CELL);
+  X0 = Math.floor(X0 - margin); Y0 = Math.floor(Y0 - margin); const W = Math.ceil((X1 + margin - X0) / CELL), H = Math.ceil((Y1 + margin - Y0) / CELL), id = new Uint8Array(W * H), top = new Float32Array(W * H).fill(-1e9), land = new Float32Array(W * H), w = W * CELL, seen = await tops(X0, Y0, w, H * CELL);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) land[j * W + i] = ground(X0 + (i + 0.5) * CELL, Y0 + (j + 0.5) * CELL) - 0.6;
   list.forEach((b, n) => { let a = 1e9, c = 1e9, d = -1e9, e = -1e9; for (const p of b.o) { a = Math.min(a, p[0]); d = Math.max(d, p[0]); c = Math.min(c, p[1]); e = Math.max(e, p[1]); }
     for (let j = Math.floor((c - Y0) / CELL); j <= (e - Y0) / CELL; j++) for (let i = Math.floor((a - X0) / CELL); i <= (d - X0) / CELL; i++) {
@@ -45,14 +45,15 @@ export function makeHide(map) {
 
 // the campus from above, in absolute metres. skip(o): not part of a building
 export function topsOf(renderer, scene, skip) {
-  return (x0, y0, w, h) => {
+  return async (x0, y0, w, h) => {
     const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), out = new Float32Array(w * h), px = new Uint8Array(w * h * 4), cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 900), off = [];
     const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float vY; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vY = p.y; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying float vY; void main() { float v = clamp((vY + 50.0) / 250.0, 0.0, 0.9999) * 65535.0; gl_FragColor = vec4(floor(v / 256.0) / 255.0, floor(mod(v, 256.0)) / 255.0, 0.0, 1.0); }' });
     cam.position.set(x0 + w / 2, 600, -(y0 + h / 2)); cam.up.set(0, 0, -1); cam.lookAt(x0 + w / 2, 0, -(y0 + h / 2)); cam.updateMatrixWorld();
     scene.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.layers.mask && (!o.isMesh || skip(o))) { off.push([o, o.layers.mask]); o.layers.mask = 0; } });
     const st = [renderer.getRenderTarget(), renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha(), renderer.shadowMap.autoUpdate, renderer.autoClear, scene.overrideMaterial, scene.background, renderer.localClippingEnabled];
-    try { renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; scene.overrideMaterial = mat; scene.background = null; renderer.setRenderTarget(rt); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); }
-    finally { for (const [o, m] of off) o.layers.mask = m; renderer.setRenderTarget(st[0]); renderer.setClearColor(st[1], st[2]); [renderer.shadowMap.autoUpdate, renderer.autoClear, scene.overrideMaterial, scene.background] = [st[3], st[4], st[5], st[6]]; rt.dispose(); mat.dispose(); }
+    try { renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; scene.overrideMaterial = mat; scene.background = null; renderer.setRenderTarget(rt); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, cam); }
+    finally { for (const [o, m] of off) o.layers.mask = m; renderer.setRenderTarget(st[0]); renderer.setClearColor(st[1], st[2]); [renderer.shadowMap.autoUpdate, renderer.autoClear, scene.overrideMaterial, scene.background] = [st[3], st[4], st[5], st[6]]; }
+    try { await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h, px); } finally { rt.dispose(); mat.dispose(); }
     for (let i = 0; i < out.length; i++) out[i] = (px[i * 4] * 256 + px[i * 4 + 1]) / 65535 * 250 - 50; return out;
   };
 }
@@ -64,9 +65,9 @@ export function standing(scene) {
 }
 
 // Asks for a share of the things every frame, those that were asked longest ago first. out(o): hidden from where the camera is now?
-export function installHide({ renderer, scene, data, TER, things }) {
+export async function installHide({ renderer, scene, data, TER, things }) {
   const skip = (o) => o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || !o.castShadow || [].concat(o.material).some((m) => m.transparent || m.alphaTest > 0) || /tree|leaf|bark|crowd|stadium-inside/.test(o.name);
-  const H = makeHide(heightMap({ buildings: data.buildings, ground: (x, y) => TER.h(x, y), tops: topsOf(renderer, scene, skip) })), of = new WeakMap(), list = []; let at = 0;
+  const H = makeHide(await heightMap({ buildings: data.buildings, ground: (x, y) => TER.h(x, y), tops: topsOf(renderer, scene, skip) })), of = new WeakMap(), list = []; let at = 0;
   for (const [o, s] of things) { const m = o.matrixWorld.elements, e = { m, w: [m[0], m[12], m[13], m[14]], s: H.spot(s.x, s.y, s.z, s.r, s.t), x: 1e9, y: 0, z: 0, yes: false }; of.set(o, e); list.push(e); }
   return { H, count: list.length,
     look(p, n = 80) { const x = p.x, y = -p.z, z = p.y; for (let k = Math.min(n, list.length); k--;) { const e = list[at = (at + 1) % list.length]; if (Math.abs(e.x - x) + Math.abs(e.y - y) + Math.abs(e.z - z) < 0.3) continue; e.yes = H.hidden(e.s, x, y, z); e.x = x; e.y = y; e.z = z; } },

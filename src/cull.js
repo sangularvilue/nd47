@@ -95,7 +95,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && (LENS.tall || renderer.domElement.height)) /* the screen's lines, however many are worked out: no level changes with the sharpness */ || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
   const away = []; let inWater = false;
   const vanish = (o, main) => { if (!o.visible) return; if (o.layers.mask) { const e = [o, o.layers.mask]; hidden.push(e); if (main) away.push(e); o.layers.mask = 0; } for (const c of o.children) vanish(c, main); };
-  let hide = null; if (data && TER && !Q.has('nohide')) try { hide = installHide({ renderer, scene, data, TER, things: standing(scene) }); stats.asked = hide.count; } catch (e) { console.error('hide', e); }
+  let hide = null; if (data && TER && !Q.has('nohide')) installHide({ renderer, scene, data, TER, things: standing(scene) }).then((h) => { hide = h; stats.asked = h.count; }).catch((e) => console.error('hide', e));
   function hideSmall(cam, limit) {
     const main = cam === camera && hide && RULES.hide; if (cam === camera) away.length = 0;
     const n0 = hidden.length, k = pixelsAt(cam), ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
@@ -174,5 +174,5 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, dry, list, inst, floor, rules: RULES, lens: LENS, hide, set pixels(v) { pixels = LENS.pixels = v; }, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
+  return { stats, mirrors, dry, list, inst, floor, rules: RULES, lens: LENS, get hide() { return hide; }, set pixels(v) { pixels = LENS.pixels = v; }, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }
