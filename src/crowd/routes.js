@@ -2,7 +2,7 @@
 // with a leaving one, so all directions fall into circuits without ends or about-turns, and whoever keeps right never meets anybody head on.
 // A circuit is a run of samples, one per metre: x, y, height, room to the right of the middle line. The same samples are read by the
 // vertex shader (far people cost no CPU at all) and by where() below (near people). No three.js here: tools/test_crowd.mjs runs it in Node.
-const pip = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+const pip = (x, y, r) => { const n = r.length; if (!n) return false; let c = false, q = r[n - 1], above = q[1] > y; for (let i = 0; i < n; i++) { const p = r[i], up = p[1] > y; if (up !== above) { if (x < ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0]) c = !c; above = up; } q = p; } return c; };
 const inPoly = (x, y, o, hl) => pip(x, y, o) && !hl.some((h) => pip(x, y, h));
 export const random = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
