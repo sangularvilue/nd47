@@ -28,7 +28,8 @@ import { buildEzTrees, settleTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
-import { buildWorld, outskirts } from './world.js';
+import { worldSteps, outskirts } from './world.js';
+import { breather } from './breath.js';
 import { lakeEdge } from './signature/outdoors2.js';
 import { farTrees } from './signature/beyond.js';
 import { onCampus } from './signature/edge.js';
@@ -200,7 +201,7 @@ async function init() {
   GI.wanted = !new URLSearchParams(location.search).has('nogi'); await loadGI({ lite: LITE || quality === 'low' }).catch((e) => console.warn('no baked light, using the plain sky', e));
   status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick();
   T.skipTrees = true;
-  world = buildWorld(data, T, scene, { sunDir });
+  { const g = worldSteps(data, T, scene, { sunDir }), breath = breather(); for (let r; ;) { r = g.next(); if (r.done) { world = r.value; break; } await breath(); } }
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
   const survey = LITE ? data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
@@ -251,7 +252,7 @@ async function init() {
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
-  status('Letting everybody in…'); await tick(); people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } }); engine.setCrowd(people.around);
+  status('Letting everybody in…'); await tick(); await people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } }); engine.setCrowd(people.around);
   const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => lakeEdge(w.o))]);
   // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
   const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
@@ -276,7 +277,7 @@ async function init() {
   status('Compiling shaders…'); await tick();
   finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps, lite: LITE, stacks: LITE || FILM ? '' : quality === 'ultra' ? 'colour' : 'all' }); perfT = T; perfData = data;
   const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
-  if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
+  if (quality !== 'low') await captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   if (cards) cards.visible = true;
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, film: FILM, groundY: TER.h(25, -300) });
   freeBakes(); await compileWorld(renderer, scene, camera); // what has changed since: the metals now mirror their surroundings

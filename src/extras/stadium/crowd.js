@@ -10,6 +10,7 @@ import { makeWardrobe, ROWS, PAT, FAB, ACC } from '../clothing/outfits.js';
 import { hatFor, SEAT } from '../../crowd/acts.js';
 import { skinOf, HAIR } from '../../crowd/sheet.js'; import { specsOf, SPECS, eyeTable, EYES_VERT, EYES_FRAG } from '../../crowd/glasses.js'; import { faceOn, idOf, lookTable } from '../../crowd/looks.js';
 import { makeRise, BONES, SLOTS } from './rise.js';
+import { LENS } from '../../instances.js';
 import { bakeFans, bakeFanShade, FAN_SHADE, fanCells, POSES, SPAN, MID, clipOf, stillOf } from './fansheet.js';
 
 const LEVEL = { // bodies photographed, cell width in pixels, reach of the skinned bodies, how many of them by detail
@@ -82,7 +83,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
     const back = q[6] >= 0 ? (q[6] === front ? 0.19 : BACK) : 0; P.push({ x: q[0] - Math.sin(t) * wall * 0.12 + Math.sin(q[3]) * back + (rnd() - 0.5) * 0.09, y: q[1], z: q[2] - Math.cos(t) * wall * 0.12 + Math.cos(q[3]) * back + (rnd() - 0.5) * 0.06, h: q[3] + Math.PI + (rnd() - 0.5) * (wall ? 0 : 0.5), body, A, pose, ph: rnd(), sc: 0.95 + rnd() * 0.1, look: l[(rnd() * l.length) | 0], k: faceOn(kit, A, P.length * 1.7), hat: hatFor(A, rnd()), tone: (rnd() * 255) | 0, bench: q[6] >= 0, t }); }
   // ---- cards, eight sectors
   const looks = cast.map((A) => A.u.uFit.value.x), sun = (sunDir || new THREE.Vector3(0, 1, 0)).clone().normalize(), cut = new THREE.Vector4(1e6, 1e6, -9, 3);
-  const U = { tA: { value: sheet.a }, tB: { value: sheet.b }, tC: { value: sheet.c }, tLook: { value: W.tex }, tFaces: { value: lookTable(kit, cast) }, tEyes: { value: eyeTable(cast, (A) => POSES.map((_, k) => stillOf(A, cast.indexOf(A), k))) }, uGrid: { value: sheet.grid }, uTime: G.time, uNear: { value: cut }, uSunTo: { value: sun }, uHead: { value: Array.from({ length: 10 }, (_, i) => looks[i] || 1) } };
+  const U = { tA: { value: sheet.a }, tB: { value: sheet.b }, tC: { value: sheet.c }, tLook: { value: W.tex }, tFaces: { value: lookTable(kit, cast) }, tEyes: { value: eyeTable(cast, (A) => POSES.map((_, k) => stillOf(A, cast.indexOf(A), k))) }, uGrid: { value: sheet.grid }, uTime: G.time, uHalf: sheet.size || { value: 1 }, uNear: { value: cut }, uSunTo: { value: sun }, uHead: { value: Array.from({ length: 10 }, (_, i) => looks[i] || 1) } };
   const imp = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }); imp.name = 'fan-card';
   patch(imp, 'fanCard', (sh) => {
     Object.assign(sh.uniforms, U);
@@ -100,9 +101,9 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
         { ivec2 at = ivec2(int(iC.y / 8.), int(iB.x + .5) * 2); float c = dot(vec2(sin(iA.w), cos(iA.w)), uSunFlat.xz); vSkin = vec4(texelFetch(tFaces, at, 0).rgb, 1.22 - .18 * c - .1 * c * c); /* a: sky next to the bodies, more where the rows have the sun behind them */ vHair = texelFetch(tFaces, at + ivec2(0, 1), 0).rgb / ${HAIR}; } // a face of their own: its skin and its hair
         float th = atan(iA.z - ${CZ}., iA.x - ${CX}.); vF = vec4(P, iC.z > .5 ? (iC.z == 1. || iC.z == 21. || iC.z == 22. ? 2. : 1.) : 0., uHead[int(iB.x + .5)] * S, 1. + .1 * sin(th * 7.3 + iA.y * .21) * sin(iA.y * .37 + th * 2.9 + 1.) + .05 * sin(th * 23. + 2.));`)
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined(USE_SHADOWMAP) || defined(USE_ENVMAP) || defined(USE_CSM)\n worldPosition.xyz += mix(uSunTo * .35, uSunFlat * (.15 - dot(transformed - mid - d * toEye, uSunFlat)) - d * toEye, vReal); // taken on the upright plane through the person, just before their own outline: the side away from the sun is dark by its normals\n#endif');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\n' + TURF_BOUNCE).replace('#include <common>', '#include <common>\n uniform sampler2D tA, tB, tC; uniform vec4 uGrid; flat varying vec4 vSkin; flat varying vec3 vHair; uniform float uRealTo; uniform vec3 uLit; flat varying float vReal, vOpen; varying vec2 vL, vC; varying vec3 vX, vY, vZ; varying vec4 vK; flat varying vec4 vF; flat varying vec3 vTop, vTwo, vBot, vHat, vShoe, vUnder; vec3 fanN; float fanFar, fanShade;' + EYES_FRAG)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\n' + TURF_BOUNCE).replace('#include <common>', '#include <common>\n uniform sampler2D tA, tB, tC; uniform float uHalf; uniform vec4 uGrid; flat varying vec4 vSkin; flat varying vec3 vHair; uniform float uRealTo; uniform vec3 uLit; flat varying float vReal, vOpen; varying vec2 vL, vC; varying vec3 vX, vY, vZ; varying vec4 vK; flat varying vec4 vF; flat varying vec3 vTop, vTwo, vBot, vHat, vShoe, vUnder; vec3 fanN; float fanFar, fanShade;' + EYES_FRAG)
       .replace('#include <map_fragment>', `
-        vec2 k = vec2(uGrid.z, 1.) / uGrid.xy, gx = dFdx(vL) * k, gy = dFdy(vL) * k, S = vec2(textureSize(tA, 0)), at = (vC + clamp(vL, .03, .97)) * k; float lod = max(0., .5 * log2(max(dot(gx * S, gx * S), dot(gy * S, gy * S)))), lk = exp2(min(0., 3. - lod)); // stop the mip chain before cells run into each other
+        vec2 k = vec2(uGrid.z, 1.) / uGrid.xy, gx = dFdx(vL) * k, gy = dFdy(vL) * k, S = vec2(textureSize(tA, 0)) * uHalf, at = (vC + clamp(vL, .03, .97)) * k; float lod = max(0., .5 * log2(max(dot(gx * S, gx * S), dot(gy * S, gy * S)))), lk = exp2(min(0., 3. - lod)); // stop the mip chain before cells run into each other
         vec4 A = textureGrad(tA, at, gx * lk, gy * lk), B = textureGrad(tB, at, gx * lk, gy * lk), C = textureGrad(tC, at, gx * lk, gy * lk); float hat = C.a; B.a = max(0., B.a - hat); C.a = max(0., C.a - C.b * step(vF.y, 1.5)) * step(.5, vF.y);
         float cover = max(A.a, C.a); if (cover * (1. + .25 * min(lod, 3.)) < .5) discard; fanFar = smoothstep(.7, 2.9, lod);
         float ia = 1. / max(A.a, .05), up = vK.w, z = up / vF.z; vec2 nn = (B.xy / max(max(A.a, hat), .05)) * 2. - 1.; if (max(A.a, hat) < .3) nn = vec2(0.); nn *= 1. - .55 * fanFar; fanN = normalize(vX * nn.x + vY * nn.y + vZ * sqrt(max(.05, 1. - dot(nn, nn)))); B *= ia; C.rg *= ia; vec3 skin = A.rgb * ia, top = vTop;
@@ -136,10 +137,13 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(c, 4)); g.boundingBox = bb.expandByScalar(1.5); g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
     const m = new THREE.Mesh(g, imp); m.receiveShadow = true; m.castShadow = false; if (depth) { m.customDepthMaterial = depth; m.userData.thing = 0.5; every8.push([k, m]); } group.add(m); }
   const near = L.reach ? bodies({ ctx, kit, cast, W, P, L, cut, group, frustum: U.uFr.value }) : null;
-  scene.add(group); group.userData.near = near; group.userData.shade = shade; group.userData.lit = U.uLit.value; { const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('standshade'); shade(q === null ? SHADE_NOW : +q); }
-  const count = P.length; if (!near) P.length = 0; // everybody is in the buffers now
+  scene.add(group); group.userData.near = near; group.userData.sheet = sheet; group.userData.shade = shade; group.userData.lit = U.uLit.value; { const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('standshade'); shade(q === null ? SHADE_NOW : +q); }
+  const count = P.length, wide = Math.sqrt(P.reduce((m, p) => Math.max(m, (p.x - CX) ** 2 + (p.z - CZ) ** 2), 0)); if (!near) P.length = 0; // everybody is in the buffers now
   if (lite) kit.letGo?.(renderer, 'stands');
-  return { group, count, sheet, near, update(dt, cam) { if (mine) kit.uT.value += dt; const dx = cam.x - CX, dz = cam.z - CZ, d = dx * dx + dz * dz; group.visible = d < (lite ? 700 * 700 : 1600 * 1600); if (near && d < 200 * 200) near.update(dt, cam); } };
+  // The cards in full from where their finest level begins to show, and 130 m before that; gone again 90 m further out. A lens that draws near counts as well
+  if (sheet.want) sheet.onchange = () => { U.tA.value = sheet.a; U.tB.value = sheet.b; U.tC.value = sheet.c; };
+  const focus = (cam, d) => { const off = Math.hypot(Math.max(0, d - wide), Math.max(0, cam.y - 35)), from = 2.6 * LENS.k * SPAN / 2 / L.cell + 130; if (off < from) sheet.want(true); else if (off > from + 90) sheet.want(false); sheet.step(); };
+  return { group, count, sheet, near, update(dt, cam) { if (mine) kit.uT.value += dt; const dx = cam.x - CX, dz = cam.z - CZ, d = dx * dx + dz * dz; group.visible = d < (lite ? 700 * 700 : 1600 * 1600); if (sheet.want) focus(cam, Math.sqrt(d)); if (near && d < 200 * 200) near.update(dt, cam); } };
 }
 
 // ---- the skinned bodies around the camera: the materials of the campus crowd with our own outfits and border, one draw per body and level of detail

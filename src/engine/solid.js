@@ -73,7 +73,8 @@ export function cutWalls(polys, doors) {
   if (!cuts.length) return polys;
   const rooms = doors.filter((d) => d.pocket).flatMap((d) => (d.recess ? [d, { x: d.x, y: d.y, nx: d.nx, ny: d.ny, tx: d.tx, ty: d.ty, hw: d.hw, front: d.recess }] : [d]));
   return polys.map((q) => {
-    const p = rooms.length ? hollow(q, rooms) : q, rings = p.segs ? null : [p.o, ...(p.hl || [])]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const r of rooms.length ? q.segs || [q.o, ...(q.hl || [])] : []) for (const v of r) { if (v[0] < a0) a0 = v[0]; if (v[0] > a1) a1 = v[0]; if (v[1] < b0) b0 = v[1]; if (v[1] > b1) b1 = v[1]; }
+    const by = rooms.filter((d) => a0 <= d.x + 6 && a1 >= d.x - 6 && b0 <= d.y + 6 && b1 >= d.y - 6), p = by.length ? hollow(q, by) : q, rings = p.segs ? null : [p.o, ...(p.hl || [])]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     const seen = ([x, y]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
     if (rings) rings.forEach((r) => r.forEach(seen)); else p.segs.forEach((s) => s.forEach(seen));
     const near = cuts.filter((c) => c.x > x0 - c.R && c.x < x1 + c.R && c.y > y0 - c.R && c.y < y1 + c.R); if (!near.length) return p;

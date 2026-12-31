@@ -103,12 +103,12 @@ export function animalMaterial(ctx, key, { pose, skin = 'feather', size = 0.02, 
 }
 
 // the shells of a fur cast no shadow (the depth shader folds them away): left out of what the sun is given
-function body(g) { const D = g.attributes.aDet, I = g.index.array; if (!D) return {}; const ix = I.filter((v) => !(D.getW(v) > 0)); if (ix.length === I.length || ix.length % 3) return {}; const b = new THREE.BufferAttribute(ix, 1); return { closed: b, shadowIndex: b, farIndex: b }; }
+function body(g) { const D = g.attributes.aDet, I = g.index.array, S = !D?.array.some((v, i) => i % 4 === 3 && v > 0) && g.userData.slim; if (S) { const P = g.attributes.aPart, b = new THREE.BufferAttribute(I.filter((v, i) => { const q = P.getX(I[i - i % 3]); return !(q > 1.5 && q < 2.5); }), 1); return { shadowIndex: b, farIndex: b }; } /* beyond the first shadow map a sparrow casts its body and open wings: legs and folded feathers are finer than a point there */ if (!D) return {}; const ix = I.filter((v) => !(D.getW(v) > 0)); if (ix.length === I.length || ix.length % 3) return {}; const b = new THREE.BufferAttribute(ix, 1); return { closed: b, shadowIndex: b, farIndex: b }; }
 
 // Near and far versions of one kind of animal, refilled every frame without allocating.
 export class Herd {
   constructor(scene, [near, far], { m, d }, max, maxNear, shadow = true) {
-    const mk = (g, n) => { const geo = new THREE.BufferGeometry(); for (const k in g.attributes) geo.setAttribute(k, g.attributes[k]); geo.setIndex(g.index); const pose = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPose', pose);
+    const mk = (g, n) => { const geo = new THREE.BufferGeometry(); for (const k in g.attributes) geo.setAttribute(k, g.attributes[k]); geo.setIndex(g.index); geo.userData.slim = g.userData.slim; const pose = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPose', pose);
       const im = new THREE.InstancedMesh(geo, m, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.customDepthMaterial = d; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; im.count = 0; im.visible = false; im.userData.pose = pose; im.userData.instances = { mirrorPixels: 3, ...body(g) }; scene.add(im); return im; };
     this.near = mk(near, maxNear); this.far = mk(far, max); this.tris = [near.index.count / 3, far.index.count / 3];
   }
