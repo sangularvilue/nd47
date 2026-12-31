@@ -1,5 +1,6 @@
 // Game-day dressing for God Quad: the things people have put down, are putting up or have forgotten. The list is in dressing/places.js.
 // Six draws at most: solid things close up (with shadows) and in a light copy further off, loose leaves in two copies, and what lies flat.
+import { small } from '../small.js';
 import * as THREE from 'three';
 import { mulberry } from '../geo.js';
 import { installMaterial } from '../materials.js';
@@ -39,7 +40,7 @@ function partGrass(scene) {
 
 export async function build(ctx) {
   const { scene, TER, quality, lite, stage } = ctx, few = lite || quality === 'low', at = (f) => new URL('../../assets/' + f, import.meta.url).href;
-  const [surf, , leafTex] = await Promise.all([loadSurfaces(lite), loadCloth(), new THREE.TextureLoader().loadAsync(at('walks/' + (lite ? '512/' : '') + 'leaves.webp'))]); leafTex.colorSpace = THREE.SRGBColorSpace; leafTex.anisotropy = 4;
+  const [surf, , leafTex] = await Promise.all([loadSurfaces(lite), loadCloth(), new THREE.TextureLoader().loadAsync(at('walks/' + (small(lite) ? '512/' : '') + 'leaves.webp'))]); leafTex.colorSpace = THREE.SRGBColorSpace; leafTex.anisotropy = 4;
   const mats = { solid: solidMaterial(surf, printSheet(lite), lite), leaf: leafMaterial(leafTex), flat: flatMaterial(groundSheet(lite)) }, stats = { places: 0, left: [], moved: [], near: 0, far: 0 };
   const foot = ctx.footing, ground = (x, y) => (foot && foot(x, y)) ?? TER.h(x, y) + (few ? 0.02 : 0) /* the coarse lawn cuts corners */, street = (ctx.live || []).find((e) => e.name === 'streetscape')?.items || [], list = [], used = new Set();
   for (const p of PLACES) {

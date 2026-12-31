@@ -46,7 +46,8 @@ import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
 import { compileWorld, holdBakes } from './compile.js';
 import { foldContext } from './fold.js';
-import { squeezeContext } from './astc.js';
+import { squeezeContext, tryOut } from './astc.js';
+import { SMALL, small } from './small.js';
 import { handOver } from './memory.js';
 import { buildExtras } from './extras.js';
 import { FILM, filmFiltering } from './level.js';
@@ -74,9 +75,9 @@ const QUALITIES = ['ultra', 'high', 'low'];
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 filmFiltering(renderer, THREE);
 const card = isTouch ? '' : cardName(renderer.getContext()), firstQ = startQuality({ film: FILM, hash: location.hash.slice(1), touch: isTouch, lean: guard.lean, saved: fitStore.get(), card });
-let quality = firstQ.q, chosen = firstQ.chosen; console.log(`quality ${quality}: ${firstQ.why}${card ? ', ' + card : ''}`);
+SMALL.on = firstQ.q === 'low'; let quality = firstQ.q, chosen = firstQ.chosen; console.log(`quality ${quality}: ${firstQ.why}${card ? ', ' + card : ''}`);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
-const LITE = isTouch; FOLD.on = LITE; const freeBakes = LITE ? (foldContext(renderer), new URLSearchParams(location.search).has('nosqueeze') || squeezeContext(renderer), holdBakes()) : () => {};
+const LITE = isTouch; FOLD.on = LITE || (!FILM && !/[?&]nofold/.test(location.search)); if (FOLD.on) foldContext(renderer); const freeBakes = LITE ? (new URLSearchParams(location.search).has('nosqueeze') || squeezeContext(renderer), holdBakes()) : (FILM || /[?&]nosqueeze/.test(location.search) || squeezeContext(renderer, true), () => {});
 const governor = new Governor((k) => post?.setShare(k), { enabled: !new URLSearchParams(location.search).has('nogov'), host: { fixed: () => firstQ.why === 'address',
   canDrop: () => !chosen && quality !== 'low', drop: (toLow) => { setQuality(toLow ? 'low' : QUALITIES[QUALITIES.indexOf(quality) + 1], true); if (!LITE) fitStore.auto(quality, card, firstQ.q); }, giveBack: () => { setQuality(firstQ.q, true); if (!LITE) fitStore.auto(quality, card); } } });
 const timing = LITE || FILM || /[?&](fps|bench|nogov)/.test(location.search) ? null : makeTiming(renderer.getContext(), (ms) => { if (chosen || quality !== firstQ.q) return; const up = roomFor(quality, { ...ms, saved: fitStore.get() }); console.log('time for a frame', JSON.stringify(ms), up ? 'next visit ' + up : ''); if (up) fitStore.auto(up, card); }); // room to spare counts from the next visit on: textures, shadows and trees are chosen while loading
@@ -102,7 +103,7 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 3
 
 // --- sky & sun: a late October afternoon, see src/sun.js
 const sunDir = new THREE.Vector3(...sunVector());
-const skyObj = makeSky(scene, renderer, sunDir, { clouds: LITE ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
+const skyObj = makeSky(scene, renderer, sunDir, { clouds: small(LITE) ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
 scene.fog = null; // atmosphere is a depth-based post effect (src/atmosphere.js)
 // One strong warm sun, cool skylight from the environment map, and a little bounce off the lawns
 installSoftShadows(sunDir, quality, LITE);
@@ -177,6 +178,7 @@ gref.onStatus = () => {
 };
 
 async function init() {
+  await tryOut(renderer);
   status('Painting brick & limestone…'); await tick();
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
@@ -184,8 +186,8 @@ async function init() {
   survey0 = data; await prepareGodQuad(data); prepareCorby(data); await settleTrees(data); prepareOutdoors(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
-  T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, LITE);
+  T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), small(LITE) ? 'assets/tex/512/' : 'assets/tex/');
+  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, small(LITE) ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
@@ -203,7 +205,7 @@ async function init() {
   const survey = LITE ? data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
   const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : quality === 'high' ? (LITE ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
-  try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: LITE ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
+  try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: small(LITE) ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
   windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 77 : quality === 'high' ? 52.5 : 23, max: LITE ? 300 : 2600, cast: quality === 'ultra', mid: LITE ? 0 : quality === 'ultra' ? 200 : quality === 'high' ? 140 : 0 });
   status('Building God Quad…'); await tick();
@@ -272,7 +274,7 @@ async function init() {
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
-  finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps, lite: LITE }); perfT = T;
+  finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps, lite: LITE, stacks: LITE || FILM ? '' : quality === 'ultra' ? 'colour' : 'all' }); perfT = T; perfData = data;
   const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   if (cards) cards.visible = true;
@@ -571,6 +573,6 @@ function movePlayer(dt) {
 }
 
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
-let perfT = null;
+let perfT = null, perfData = null;
 prefetch(LITE ? 'phone' : quality);
-init().then(() => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+init().then(() => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, data: perfData, TER, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });

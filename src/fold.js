@@ -1,4 +1,4 @@
-// Fewer shader programs, for phones: each one costs a phone's browser memory and compile time several times over (source, translation, pipeline states).
+// Fewer shader programs: each one costs a phone's browser memory and compile time several times over (source, translation, pipeline states).
 // Materials whose shaders differ only in things that do not change the picture are brought to the same settings just before everything is compiled.
 import * as THREE from 'three';
 import { SOURCE, LIFT } from './materials.js';
@@ -10,7 +10,7 @@ export function foldContext(renderer) {
 const own = (m) => { try { return (SOURCE.get(m)?.text()[0].match(/\battribute\s+\w+\s+[^;]+/g) || []).join().split(',').filter(Boolean).length; } catch (e) { return 99; } }; // attributes the patches add; sixteen is all there is
 const dot = (srgb, ...c) => { const t = new THREE.DataTexture(new Uint8Array(c), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 
-export function foldScene(scene) {
+export function foldScene(scene, lite = true) { // lite false: a computer keeps the cheaper depth per corner where it is good enough
   const users = new Map(), out = { single: 0, solid: 0, colour: 0, maps: 0, numbers: 0, bare: 0, depth: 0 };
   scene.traverse((o) => { if (o.material && (o.isMesh || o.isPoints || o.isLine)) for (const m of [].concat(o.material)) { const l = users.get(m); if (l) l.push(o); else users.set(m, [o]); } });
   const white = dot(true, 255, 255, 255, 255), one = dot(false, 255, 255, 255, 255), flat = dot(false, 128, 128, 255, 255);
@@ -27,7 +27,7 @@ export function foldScene(scene) {
   }
   out.numbers = numbers([...users.keys()].filter((m) => SOURCE.has(m)));
   // depth per corner or per pixel (src/earlyz.js): one shader in both forms only costs; per pixel is right for all
-  const kin = new Map(); for (const [m, list] of users) if (m.isMeshStandardMaterial && m.userData.installed) { const k = [m.customProgramCacheKey(), m.side, m.transparent, m.vertexColors, !!m.map, !!m.normalMap, !!m.roughnessMap, !!m.emissiveMap, m.alphaTest > 0, m.type, list[0].isInstancedMesh].join(), l = kin.get(k); if (l) l.push(m); else kin.set(k, [m]); }
+  const kin = new Map(); if (lite) for (const [m, list] of users) if (m.isMeshStandardMaterial && m.userData.installed) { const k = [m.customProgramCacheKey(), m.side, m.transparent, m.vertexColors, !!m.map, !!m.normalMap, !!m.roughnessMap, !!m.emissiveMap, m.alphaTest > 0, m.type, list[0].isInstancedMesh].join(), l = kin.get(k); if (l) l.push(m); else kin.set(k, [m]); }
   for (const l of kin.values()) { const v = l.filter((m) => m.defines?.VERTEX_DEPTH !== undefined); if (!v.length || v.length === l.length) continue; for (const m of v) { const { VERTEX_DEPTH, ...rest } = m.defines; m.defines = rest; m.needsUpdate = true; } out.depth++; }
   return out;
 }

@@ -6,6 +6,7 @@
 //   planting/far.js     what the shrubs turn into in the distance: one card with a picture of the plant from that side
 // Drawn as one instanced mesh per plant and density, refilled from a grid as the camera moves; densities cross-fade by dissolve.
 // Lighting and wind follow the trees (src/eztrees.js): soft normals out of the crown, light through the leaf, one wind field.
+import { small } from '../small.js';
 import * as THREE from 'three';
 import { patch, installMaterial, G } from '../materials.js';
 import { openRect, CELL } from '../windows.js';
@@ -194,7 +195,7 @@ export function bedPlan(ctx) {
   })());
 }
 export async function build(ctx) {
-  const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
+  const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (small(lite) ? '512/' : '');
   const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp', lite), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
   const site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   if (stage) ctx.beds = { rings: [...plan.beds.map((b) => b.o), ...(data.mulch || [])] }; else ctx.beds = { sheets, shift: bedShift, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS, ...(data.mulch || [])], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
