@@ -47,11 +47,11 @@ export function storyMixer(quiet, story) {
   let articulate = tracks.incisorContact ? dictionLayer(tracks) : null;
   // Both gestures append to the sparse jaw curve. Always add the closing
   // phrase last, including when another slider rebuilds the earlier keys.
-  let warning = 0;
+  let warning = 0, response = 0;
   let caution = tracks.incisorContact ? warningLayer(tracks) : null;
   function refreshWarning() {
     caution = warningLayer(tracks);
-    caution(warning);
+    caution(warning, response);
   }
   function refreshDiction() {
     articulate = dictionLayer(tracks);
@@ -61,8 +61,12 @@ export function storyMixer(quiet, story) {
   return {
     tracks,
     setWarning: caution && (percent => {
-      caution(percent);
+      caution(percent, response);
       warning = percent;
+    }),
+    setResponse: caution && (percent => {
+      caution(warning, percent);
+      response = percent;
     }),
     setInflection: emphasize && (percent => {
       emphasize(percent);

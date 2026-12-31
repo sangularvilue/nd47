@@ -7,4 +7,5 @@ const mixer = storyMixer(load('quiet-track'), take);
 for (const set of [mixer.setWarmth, mixer.setDiction, mixer.setAttention, mixer.setInflection]) set(100);
 take.tracks = mixer.tracks;
 mixer.setWarning(Number(process.argv[3] ?? 100));
+mixer.setResponse(Number(process.argv[4] ?? 0));
 writeFileSync(process.argv[2], JSON.stringify(take) + '\n');

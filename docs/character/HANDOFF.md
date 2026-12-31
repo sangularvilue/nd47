@@ -2194,3 +2194,16 @@ The proof script consolidates the tested steps. Here Cycles rendered cache rows 
 I reviewed the audio and sampled motion. Reed glances up from the pause, smiles on Guinevere, closes his lips for “them” and rounds into “warning”. The eyes still hold too rigidly between glances and the forehead and cheeks barely respond to several changes in the mouth. The neck and collar still look separate. The performance timing is estimated from licensed speech. No matched facial recording or live-action equivalence assessment was available. The next useful test is a synchronized cheek and brow response on a fixed phrase, checked on multiple adults. Keep this as development footage.
 
 All 133 JS tests passed in two groups, as did 56 Python tests with one skip. The served cast page passed switching at frame 220, the Concern deep link and edit link at 217, ten cast links and the 375-pixel layout. The Cloud studio and download ZIP matched the twelve refreshed entries.
+
+## 123 · Brow and cheek timing on Warning
+
+Additive, editable Flow control in warning.mjs, story.mjs and studio.mjs. It starts with an uneven brow lift on “and”, draws the brow down before “them”, then raises the cheek and opens the eyes on “warning”. Both sliders evaluate from the same clean curves after word edits. Setting the new slider to zero regenerated the §122 take byte for byte. The portable export uses existing human.v1 curves.
+
+```sh
+node tools/character/warning-track.mjs "$work/before.json" 100 0
+node tools/character/warning-track.mjs "$work/after.json" 100 100
+node tools/character/response-audit.mjs "$work/before.json" "$work/after.json"
+node --test tools/character/warning-test.mjs
+```
+
+[Ten adult audition recipes](evidence/response-cast.json), each with the same maturity 1 override as the Flow viewer. Values are maximum local distances in the specified skin regions, scaled by head and body size. The first pass started cheek compression at 206, which displaced a lip point by 0.423 mm on Reed during the M. Delaying the compression until after 212 preserved all six examined lip vertices in all three axes at 211 and 212, plus both blink rims at 228, across all ten actors. Regional peaks ranged from 1.86 to 2.29 mm at the brow at 212 and 3.43 to 4.24 mm at the cheek at 221. These are distances from the Concern pose, not anatomy or acting accuracy scores. Four mixer tests passed.

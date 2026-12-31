@@ -3,7 +3,7 @@
 import { smooth } from './performance.mjs';
 
 export function warningLayer(tracks) {
-  const edits = [], vowels = [];
+  const edits = [], vowels = [], reactions = [];
   const jaw = tracks.jawOffset;
   if (jaw.at(-1)[0] >= 188 / 24 || jaw.at(-1)[1] !== 0)
     throw Error('Expected neutral jaw before the end of Flow');
@@ -41,6 +41,26 @@ export function warningLayer(tracks) {
       const brace = beat(202 + lag, 212 + lag, 219, 232);
       const watch = beat(194 + lag, 200 + lag, 202, 209);
       const open = 1 - tracks['eyeBlink_' + side][i][1];
+      // The inner brow starts the question. Compress the cheek below the
+      // eye as the brow settles, then release it after the stressed vowel.
+      // Leave both contact frames and the blink clock to the original take.
+      const react = (name, amount) => {
+        if (!amount) return;
+        const row = tracks[name + '_' + side][i];
+        if (row[0] !== time) throw Error('Misaligned response control ' + name);
+        reactions.push({ row, base: row[1], amount });
+      };
+      const raise = beat(193 + lag, 199 + lag, 201, 208);
+      const draw = beat(203 + lag, 211 + lag, 214, 222);
+      const cushion = beat(212 + lag, 218 + lag, 220, 227);
+      const release = beat(212 + lag, 217 + lag, 219, 225);
+      react('browInnerUp', (left ? 0.18 : 0.12) * raise - 0.07 * draw);
+      react('browOuterUp', (left ? 0.085 : 0.14) * raise - 0.045 * draw);
+      react('browDown', (left ? 0.24 : 0.125) * draw);
+      react('cheekRaiser', (left ? 0.26 : 0.34) * cushion);
+      react('cheekSquint', (left ? 0.19 : 0.24) * cushion);
+      react('eyeWide', open * (0.12 * raise + (left ? 0.25 : 0.19) * release));
+      react('eyeSquint', open * (0.085 * draw - 0.10 * release));
       add('eyeWide_' + side, 0.13 * watch * open);
       add('browOuterUp_' + side, (left ? 0.16 : 0.06) * watch);
       add('browDown_' + side, (left ? 0.08 : 0.26) * brace);
@@ -50,11 +70,17 @@ export function warningLayer(tracks) {
       add('mouthUpperUp_' + side, (left ? 0.085 : 0.045) * warn);
     }
   }
-  return percent => {
+  return (percent, response = 0) => {
+    if (!Number.isFinite(response) || response < 0 || response > 150) throw RangeError('Invalid response');
     if (!Number.isFinite(percent) || percent < 0 || percent > 150) throw RangeError('Invalid warning');
     jaw.length = count;
+    for (const { row, base } of reactions) row[1] = base;
     if (percent) for (const [t, delta] of vowels) jaw.push([t, delta * percent / 100]);
     for (const { row, base, delta, signed } of edits)
       row[1] = Math.max(signed ? -1 : 0, Math.min(1, base + delta * percent / 100));
+    // Start from the clamped concern curve so either slider can be reset
+    // independently without accumulating offsets across repeated edits.
+    if (response) for (const { row, amount } of reactions)
+      row[1] = Math.max(0, Math.min(1, row[1] + amount * response / 100));
   };
 }

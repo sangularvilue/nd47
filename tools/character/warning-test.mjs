@@ -83,3 +83,40 @@ test('warning keeps contact timing and leads the head with the eyes', () => {
     assert.deepEqual(sample(take, frame / 24), sample(flow, frame / 24));
   }
 });
+
+test('brow and cheek response is independent, order invariant and bounded', () => {
+  const a = mix(), b = mix();
+  assert.equal(storyMixer(quiet, load('story')).setResponse, null);
+  a.setResponse(100);
+  a.setWarning(90);
+  a.set(4, 115);
+  a.setWarmth(30);
+  a.setDiction(65);
+  b.set(4, 115);
+  b.setDiction(65);
+  b.setWarmth(30);
+  b.setWarning(90);
+  const original = structuredClone(b.tracks);
+  b.setResponse(100);
+  assert.deepEqual(a.tracks, b.tracks);
+  for (const n of [Infinity, NaN, '40', 151, -1]) assert.throws(() => a.setResponse(n), /response/);
+  assert.deepEqual(a.tracks, b.tracks);
+  for (const [key, rows] of Object.entries(a.tracks)) {
+    if (!/^(brow|eyeWide|eyeSquint|cheek)/.test(key)) {
+      assert.deepEqual(rows, original[key]);
+      continue;
+    }
+    for (const [i, [time, value]] of rows.entries()) {
+      assert.ok(value >= 0 && value <= 1);
+      if (time * 24 <= 193 || time * 24 >= 227) assert.equal(value, original[key][i][1]);
+    }
+  }
+  assert.ok(a.tracks.cheekRaiser_R[440][1] > original.cheekRaiser_R[440][1] + 0.3);
+  assert.ok(a.tracks.browInnerUp_L[400][1] > original.browInnerUp_L[400][1] + 0.15);
+  a.setResponse(0);
+  assert.deepEqual(a.tracks, original);
+  b.setWarning(0);
+  b.setResponse(0);
+  b.setWarning(90);
+  assert.deepEqual(b.tracks, original);
+});
