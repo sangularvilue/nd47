@@ -49,7 +49,7 @@ export function tiled(mesh, size) {
 
 // ---- many still meshes of one material -> one mesh
 // The old meshes stay in the scene as they are (names, visibility, levels of detail keep working) but no longer draw themselves: each is a part now, there as long as it is visible.
-// Only what is listed here is taken: the ground and the plant beds, which never move.
+// Only what is listed here is taken: the ground, the plant beds, the roofs and patterned walls of the halls, which never move.
 // A mesh with userData.levels = { geos, at } shows one of several geometries that share their corners and differ in their index only. Merged, all but the finest lie one after another in
 // the common index; the finest, which only the few tiles round the viewer need, is made when it is asked for and drawn by the tile itself.
 export function level(mesh, k) {
@@ -59,7 +59,7 @@ export function level(mesh, k) {
   else { const g = new THREE.BufferGeometry(), a = p.levels[0], I = new Uint32Array(a.length); for (let i = 0; i < I.length; i++) I[i] = a[i] + p.v0; for (const n in p.far.attributes) g.setAttribute(n, p.far.attributes[n]); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingBox = p.far.boundingBox; g.boundingSphere = p.far.boundingSphere; g.part = true; p.view = g; p.own = true; }
   mesh.geometry = p.view; mesh.layers.mask = p.shown() ? 0 : 1;
 }
-export const TAKE = /^\|?(groundc?(\||$)|mulch)/;
+export const TAKE = /^\|?(groundc?(\||$)|mulch|roof-|facade\d|wl,0,,)/;
 const OWN = ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow'];
 const plain = (o) => o.isMesh && o.constructor === THREE.Mesh && !Array.isArray(o.material) && !o.customDepthMaterial && !o.customDistanceMaterial && !o.userData.ranges && !o.userData.dynamic && !o.userData.thing && !o.userData.allCascades && o.layers.mask === 1 && o.frustumCulled && !OWN.some((k) => Object.hasOwn(o, k));
 const still = (g) => !g.isInstancedBufferGeometry && g.attributes.position && !Object.keys(g.morphAttributes).length && !g.userData.keep && !g.part && g.drawRange.start === 0 && g.drawRange.count === Infinity && Object.values(g.attributes).every((a) => a.isBufferAttribute && !a.isInstancedBufferAttribute && !a.isGLBufferAttribute && a.usage === THREE.StaticDrawUsage && a.array?.length) && (!g.index || (g.index.usage === THREE.StaticDrawUsage && g.index.array.length));
