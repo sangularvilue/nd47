@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { squeeze, squeezeEnd } from './astc.js';
 
-const IDS = ['yellow_brick', 'roof_slates_03', 'brick_wall_001', 'large_red_bricks', 'concrete_pavement', 'forest_leaves_02', 'grey_roof_tiles', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'rock_boulder_dry', 'gray_rocks', 'sandstone_blocks_08'];
+const IDS = ['yellow_brick', 'roof_slates_03', 'concrete_pavement', 'forest_leaves_02', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'rock_boulder_dry', 'gray_rocks', 'sandstone_blocks_08'];
 
 function avgColor(img) {
   const c = document.createElement('canvas'); c.width = c.height = 16;
@@ -38,17 +38,20 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
   // A material set with its own repeat, for plain MeshStandardMaterials
   out.set = (id, repeat = 1, extra = {}) => {
     const s = out[id]; if (!s) return extra;
-    const cl = (t) => { if (!t) return null; const c = t.clone(); c.repeat.set(repeat, repeat); c.needsUpdate = true; kin.get(t)?.[1].push(c); return c; };
+    const cl = (t) => { if (!t) return null; const c = t.clone(); c.repeat.set(repeat, repeat); c.needsUpdate = true; const k = kin.get(t); k?.[1].push(c); if (k && late) { kin.delete(t); late(k); } return c; };
     return { map: cl(s.map), normalMap: cl(s.normal), roughnessMap: cl(s.rough), roughness: 1, ...extra };
   };
+  let late = null; // once the round is over: brings the full size of a scan that nobody showed until now
   // one texture at a time, decoded off the main thread, so no frame carries more than one upload
-  out.refine = async (pause = () => new Promise((r) => setTimeout(r, 60))) => {
-    for (const [url, list] of kin.values()) {
-      const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { continue; }
+  // used(source): is it on anything in the finished scene? Roofs and barks get other materials later on, and their scans would lie on the card for nobody
+  out.refine = async (pause = () => new Promise((r) => setTimeout(r, 60)), used = () => true) => {
+    const one = async ([url, list]) => {
+      const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { return; }
       for (const t of list) t.dispose(); list[0].source.data = im; for (const t of list) t.needsUpdate = true;
       for (const t of list) { renderer.initTexture(t); squeeze(renderer, t); } await pause();
-    }
-    kin.clear(); squeezeEnd();
+    };
+    for (const [t, k] of [...kin]) if (used(t.source)) { kin.delete(t); await one(k); }
+    squeezeEnd(); let turn = Promise.resolve(); late = (k) => { turn = turn.then(() => one(k)).then(squeezeEnd); };
   };
   return out;
 }
