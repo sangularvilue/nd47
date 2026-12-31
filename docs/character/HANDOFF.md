@@ -2121,3 +2121,24 @@ The initial softer version showed less visible shimmer but looked too fuzzy. Mea
 Final measured mean tracked change was 9.68 digital levels compared with 11.51 at baseline. The 99th percentile was 204 instead of 210. Median brightness rose to 150. The check uses the revised Strand coverage above 80% for both images, rigid head reprojection and 25 mm depth agreement on 18,921 tracked samples across 23 transitions. The change includes actual lighting, Monte Carlo noise, hair movement and reprojection error. No human realism score is inferred.
 
 I added the gain field to the working curves.npz after rendering and repeated the resolve. The value now comes from the same pigment_gain function in locks.py. The visible test uses the existing §117 clip and camera. Verified matching radii and all 35,280 paths. 56 Python passes and one skip.
+
+## 119 · WebGL short silver hair and matched film study
+
+[Play](cast.html#silver) · [Studio](evidence/silver-web.jpg) · [Cycles](evidence/silver-film.jpg) · [Measurements](evidence/silver.json) · [Rejected dark-coil trial](evidence/rejected-ellis-crop.jpg)
+
+Use the §117 directory with 90.json, 90/scene.json and movie/ containing the original PNGs and curves.npz. Use the §96 environment with CHARACTER_HDR and the checkout on port 4173. The script combines the individual steps I tested using an existing filament library, then --assemble into a fresh output. The film implementation is 1c145a3. The WebGL trial and review page are in this commit.
+
+```sh
+bash tools/character/silver-proof.sh "$work/silver" "$work/temples" "$work/inflection/take.json"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character
+node tools/character/cast-page.cjs
+```
+
+The film clip pairs the §117 edited Soren on the left with the new render on the right. The same 24 frames, 95 mm lens, five samples and 320 px per side. First at normal speed, then at one-third speed. The 24-frame difference check reads the source PNGs and new EXR passes before encoding. The change is subtle at this scale. Some bright tips persist and the crown still grows too uniformly.
+
+WebGL portrait hair in groom.mjs now uses signed strip widths and tangents to turn short silver bundles across the view direction. The scalp shell stays behind them with a filtered texture anchored to the head. Unlike the long curl path, it remains in the draw range. Lighting at grazing angles is reduced for silver hair. Added attributes cost 14 bytes per vertex on these portrait cuts, about 423 KiB for Soren in Studio. Gameplay and crowd layouts stay unchanged. The shader does not move the CPU vertices or exported guides.
+
+The Studio sheet holds frame 165, sweeps camera yaw through −0.73, 0 and +0.73 radians and compares the default Three material with the revised one on the same 30,963 vertices. The first trial made thick spikes and another exposed bald patches. The remaining hard edge above the ear is especially clear in the right column. The rejected sheet shows Ellis in Film with the experimental shader applied regardless of gray. His dark curls lost separation. The final shader fades in from gray 35 to 80 and length 4 cm down to 2 cm. The thresholds are visual choices. Intermediate grays need a wider motion test. Existing readings have not been rerendered.
+
+129 JavaScript passes. The archive matched all 11 refreshed entries at port 3000. The packaged page passed playback, cast navigation and phone layout. A rerun of silver-web.cjs against the served studio yielded a byte-identical JPEG. The proof script regenerates the EXRs required for silver-check.py. Only the resolved frames, curves and measurements were retained in Cloud scratch.

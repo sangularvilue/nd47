@@ -276,6 +276,9 @@ export function groom(r, tier, shape, neutral, indices) {
     if (reach < outside) point.multiplyScalar(outside / reach);
     return point.add(centre).toArray();
   }
+  // Leave pigmented crops on their existing path. Flattening their
+  // contrast hides dark curls against the undercoat.
+  const crop = tier.face < 2 ? smooth(4, 2, r.length) * smooth(35, 80, r.gray) : 0;
   const pos = [],
     colors = [],
     ix = [],
@@ -404,9 +407,10 @@ export function groom(r, tier, shape, neutral, indices) {
   // Leave the shell in the geometry for export, excluding it from WebGL draws.
   const curtain = ringlets === 1 && tier.face < 2 && r.density >= 60;
   const shellIndices = ix.length;
-  const flowAxis = curtain ? new Int16Array(4 * (weights.length +
+  const bundle = curtain || crop;
+  const flowAxis = bundle ? new Int16Array(4 * (weights.length +
     2 * (segments + 1) * Math.ceil(tier.hairs * r.density / 100))) : null;
-  const halfStrip = curtain ? new Int16Array(3 * flowAxis.length / 4) : null;
+  const halfStrip = bundle ? new Int16Array(3 * flowAxis.length / 4) : null;
   const guides = [];
   const loose = r.wisps > 0 && tier.hairs;
   const strokes = [];
@@ -473,7 +477,7 @@ export function groom(r, tier, shape, neutral, indices) {
           (1 - 0.46 * smooth(0.2, 0.94, t) * smooth(0.065, 0.42, shade.g)),
         );
       for (const sign of [-1, 1]) {
-        if (curtain) {
+        if (bundle) {
           // Unit tangent and signed width, with distances packed in centimetres.
           const id = weights.length;
           for (let i = 0; i < 3; i++) {
@@ -508,10 +512,13 @@ export function groom(r, tier, shape, neutral, indices) {
       side: T.DoubleSide,
     }),
   );
-  if (curtain) {
-    g.setDrawRange(shellIndices, ix.length - shellIndices);
+  if (bundle) {
     g.setAttribute('flowAxis', new T.BufferAttribute(flowAxis, 4, true));
     g.setAttribute('halfStrip', new T.BufferAttribute(halfStrip, 3, true));
+  }
+  if (crop) shadeCrop(mesh.material, crop, base);
+  if (curtain) {
+    g.setDrawRange(shellIndices, ix.length - shellIndices);
     mesh.material.customProgramCacheKey = () => 'hanging-curl-v2';
     mesh.material.onBeforeCompile = (shader) => {
       // Orient the strip across its projected centreline. The previous
@@ -581,4 +588,82 @@ export function groom(r, tier, shape, neutral, indices) {
     p.needsUpdate = true;
   }
   return { mesh, move, guides, roots, offset };
+}
+
+// Very short strips can disappear when their plane faces away from the
+// camera. Recover their projected width and light the shell as undergrowth.
+// Keep CPU positions intact for the path tracer and distance representations.
+function shadeCrop(material, amount, base) {
+  material.customProgramCacheKey = () => 'close-crop-v1';
+  material.onBeforeCompile = shader => {
+    shader.uniforms.rootTone = { value: base };
+    shader.uniforms.cropAmount = { value: amount };
+    const shared = `
+      uniform float cropAmount;
+      varying vec3 vScalp;
+      varying vec3 vLocal;
+      varying float vStrip;
+    `;
+    shader.vertexShader = shared + `
+      attribute vec4 flowAxis;
+      attribute vec3 halfStrip;
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      // The shell has no tangent. Width may quantize to zero at a fine tip.
+      vStrip = step(0.5, dot(flowAxis.xyz, flowAxis.xyz));
+      vec3 root = position - 0.01 * halfStrip;
+      vec3 eye = normalize(-(modelViewMatrix * vec4(root, 1.0)).xyz);
+      vec3 side = cross(flowAxis.xyz, eye * normalMatrix);
+      vec3 across = side * inversesqrt(max(0.02, dot(side, side)));
+      float scale = mix(0.53, 0.68, smoothstep(0.028, 0.065, abs(root.x)));
+      transformed = mix(position, root + across * (0.01 * flowAxis.w * scale), cropAmount);
+      vLocal = root - vec3(0.0, 0.004, -0.074);
+      vScalp = normalMatrix * vLocal;
+    `);
+    shader.fragmentShader = shared + `
+      uniform vec3 rootTone;
+      float cropNoise(vec2 p) {
+        vec2 f = fract(p);
+        vec2 cell = floor(p);
+        vec4 h = dot(cell, vec2(1.0, 71.0)) + vec4(0., 1., 71., 72.);
+        vec4 v = fract(sin(h * 0.73) * 1564.317);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
+      }
+    ` + shader.fragmentShader
+      .replace('#include <normal_fragment_begin>', `
+        #include <normal_fragment_begin>
+        vec3 radial = normalize(vScalp);
+        float shell = 1.0 - vStrip;
+        // Compress the sharp changes between opposite faces of thin ribbons.
+        vec3 blended = mix(normal, radial, cropAmount);
+        normal = dot(blended, blended) > 0.0001 ? normalize(blended) : radial;
+        nonPerturbedNormal = normal;
+        // Project short fibres up the forehead and down the sides.
+        // Filter away the pattern at distances where the cells are subpixel.
+        vec3 n = normalize(vLocal);
+        vec2 uv = vec2(atan(n.x, n.z + 0.00001), asin(clamp(n.y, -1.0, 1.0)));
+        uv.x += 0.13 * sin(uv.y * 3.0 + uv.x * 2.0);
+        uv *= vec2(86.0, 21.0);
+        float fade = 1.0 - smoothstep(0.9, 2.6, length(fwidth(uv)));
+        float grain = (cropNoise(uv) - 0.5) * fade;
+        grain += 0.55 * (cropNoise(uv * 0.42) - 0.5) *
+          (1.0 - smoothstep(2.2, 5.0, length(fwidth(uv))));
+        vec3 undercoat = rootTone * (0.38 + 0.42 * grain);
+        vec3 strand = 0.54 * diffuseColor.rgb + 0.15 * rootTone;
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(strand, undercoat, shell), cropAmount);
+      `)
+      .replace('#include <lights_physical_fragment>', `
+        #include <lights_physical_fragment>
+        material.specularColor *= mix(1.0, 0.31 * vStrip, cropAmount);
+      `)
+      .replace('#include <opaque_fragment>', `
+        // A single lit plane overstates the return from an entire bundle
+        // at the silhouette. Attenuate grazing light on the silver fibres.
+        float rim = 1.0 - smoothstep(0.0, 0.55, dot(normalize(vScalp), normalize(vViewPosition)));
+        float response = smoothstep(0.04, 0.34, rootTone.g);
+        outgoingLight *= 1.0 - 0.52 * cropAmount * response * rim;
+        #include <opaque_fragment>
+      `);
+  };
 }

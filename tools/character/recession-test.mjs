@@ -94,3 +94,30 @@ test('recession reshapes the mobile hair shell without changing its topology', (
   }
   assert.ok(displacement > 0.001 && displacement < 0.065);
 });
+
+test('short portrait cuts retain the shell and pack signed widths only on ribbons', () => {
+  for (const tier of Object.values(tiers)) {
+    const bytes = gunzipSync(readFileSync(new URL('face' + tier.face + '.bin.gz', assets)));
+    const asset = readPack(Uint8Array.from(bytes).buffer);
+    const cut = (length, gray = 91) => groom({ ...recipe, length, recession: 90, gray },
+      tier, null, asset.pos, asset.src).mesh.geometry;
+    const g = cut(2);
+    const flow = g.attributes.flowAxis;
+    if (tier.face >= 2) {
+      assert.equal(flow, undefined);
+      continue;
+    }
+    assert.equal(cut(4).attributes.flowAxis, undefined);
+    assert.equal(cut(3, 0).attributes.flowAxis, undefined);
+    assert.equal(cut(2, 35).attributes.flowAxis, undefined);
+    assert.equal(g.drawRange.start, 0);
+    assert.equal(flow.count, g.attributes.position.count);
+    assert.equal(flow.count, g.attributes.halfStrip.count);
+    const first = 65 * 15;
+    assert.ok(flow.array.subarray(0, first * 4).every(x => x === 0));
+    for (let i = first; i < flow.count; i += 2) {
+      assert.ok(Math.abs(Math.hypot(flow.getX(i), flow.getY(i), flow.getZ(i)) - 1) < 0.001);
+      assert.ok(flow.getW(i) <= 0 && flow.getW(i) === -flow.getW(i + 1));
+    }
+  }
+});

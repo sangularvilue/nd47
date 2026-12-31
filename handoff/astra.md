@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Silver hair · 1c145a3 and §§118–119
+
+[Review the motion and browser angles](../docs/character/cast.html#silver). Adopt groom.mjs for short graying cuts in the browser, and locks.py, silver.py and filaments.py together for Cycles. Reuse the guide export and regenerate the film passes. The renderer keeps the original treatment for dark browser cuts after a failed test on Ellis. Soren’s bright tips are less pronounced, though side views still show the shell above the ear. No recipe or campus changes.
+
 ## Temple recession · 3252a04
 
 [Edit and compare](../docs/character/cast.html#temples) · [Reproduce §§116–117](../docs/character/HANDOFF.md). Use groom.mjs, recipe.mjs, studio.mjs and ages.json together. The new optional recession amount preserves the centre of the hairline. The previous value is zero for every actor. Re-export for Cycles after editing. The high end exposes the WebGL shell on silver hair. Keep the 90 setting as a stress test.
