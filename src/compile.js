@@ -11,6 +11,8 @@ export async function compileWorld(renderer, scene, camera, { root = scene, batc
   const sets = [[], []]; root.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; const m = [].concat(o.material); for (const k of [0, 1]) if (m.some((q) => !!q.clippingPlanes?.length === !!k)) sets[k].push(o); });
   const like = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), jobs = [], stub = new THREE.Scene(), dot = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(9, 3)), null), eye = new THREE.Camera(); dot.frustumCulled = false; stub.add(dot);
   const own = [null, [MIRROR_CLIP]].map((clippingPlanes) => new THREE.MeshBasicMaterial({ clippingPlanes }));
+  // both stand-ins are drawn before anything else is asked for: the first use of a program waits for the driver, and behind hundreds of others the second one held the page until all were done
+  { const back = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate; renderer.setRenderTarget(like); renderer.shadowMap.autoUpdate = false; try { for (const m of own) { dot.material = m; renderer.render(stub, eye); } } finally { renderer.setRenderTarget(back); renderer.shadowMap.autoUpdate = auto; } }
   for (const k of [0, 1]) for (let i = 0; i < sets[k].length;) {
     const part = batch ? sets[k].slice(i, i + batch) : sets[k]; i += part.length; const back = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate;
     renderer.setRenderTarget(like); renderer.shadowMap.autoUpdate = false; dot.material = own[k];
