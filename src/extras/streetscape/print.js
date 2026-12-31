@@ -1,12 +1,13 @@
 // Lettering and flat colour for every sign, plate and label: one 8-bit coverage atlas and one mesh. Each layer is a quad with its own colour,
 // painted in order over the object it belongs to, so text stays a crisp coloured edge instead of a texture per sign.
+import { small } from '../../small.js';
 import * as THREE from 'three';
 import { patch } from '../../materials.js';
 
 const SERIF = '"Libre Caslon Text", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", serif', SANS = '"Highway Gothic", "Arial Narrow", "Helvetica Neue", Arial, "DejaVu Sans Condensed", "Liberation Sans Narrow", sans-serif', SLAB = 'Rockwell, "Roboto Slab", "Rockwell Nova", "Courier Prime", Georgia, "DejaVu Serif", serif';
 export const FONT = { serif: SERIF, sans: SANS, slab: SLAB };
 export class Print {
-  constructor(lite) { this.k = lite ? 0.5 : 1; this.W = 4096 * this.k; this.H = 4096 * this.k; this.cv = document.createElement('canvas'); this.cv.width = this.W; this.cv.height = this.H; this.g = this.cv.getContext('2d', { willReadFrequently: true }); this.g.fillStyle = '#000'; this.g.fillRect(0, 0, this.W, this.H); this.shelves = []; this.y = 0; this.cells = new Map(); this.quads = []; }
+  constructor(lite) { this.k = small(lite) ? 0.5 : 1; this.W = 4096 * this.k; this.H = 4096 * this.k; this.cv = document.createElement('canvas'); this.cv.width = this.W; this.cv.height = this.H; this.g = this.cv.getContext('2d', { willReadFrequently: true }); this.g.fillStyle = '#000'; this.g.fillRect(0, 0, this.W, this.H); this.shelves = []; this.y = 0; this.cells = new Map(); this.quads = []; }
   // draws into a new cell of w x h pixels (at full size); returns its uv rectangle
   cell(key, w, h, draw) {
     if (this.cells.has(key)) return this.cells.get(key); const k = this.k, W = Math.ceil(w * k) + 8, H = Math.ceil(h * k) + 8;

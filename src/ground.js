@@ -1,7 +1,7 @@
 // The ground: one terrain surface whose material is chosen per pixel. Two campus-wide maps hold, for every point, the distance to the
 // nearest walk, road, paving and shoreline (so edges stay crisp at any zoom and nothing floats or fights for depth), the direction a
 // walk runs in (joints), what grows there and how worn it is. Scanned layers (Poly Haven / ambientCG, CC0) supply the close-up detail.
-import { small } from './small.js';
+import { small, SMALL } from './small.js';
 import { level } from './ranges.js';
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
@@ -81,7 +81,7 @@ function noiseTexture() {
 const R = 2, SH = 8; // distance range of the paving channels and of the shoreline channel [m]
 export class GroundMaps {
   constructor(data, kit) {
-    const [X0, Y0, X1, Y1] = data.bounds, S = this.S = kit.lite ? 1 : 2;
+    const [X0, Y0, X1, Y1] = data.bounds, S = this.S = kit.lite || SMALL.on ? 1 : 2;
     Object.assign(this, { X0, Y0, W: (X1 - X0) * S, H: (Y1 - Y0) * S, W1: X1 - X0, H1: Y1 - Y0 });
     this.A = new Uint8Array(this.W * this.H * 4); this.B = new Uint8Array(this.W1 * this.H1 * 4);
     for (let i = 0; i < this.B.length; i += 4) this.B[i] = this.B[i + 1] = 128;
