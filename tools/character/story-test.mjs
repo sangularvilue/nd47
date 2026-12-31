@@ -157,3 +157,33 @@ test('upper lip direction rebases across smile edits and leaves second W peak an
   a.set(2, 100);
   assert.deepEqual(a.tracks, flow.tracks);
 });
+
+test('eye emphasis responds to the return glance and releases without changing diction or gaze', () => {
+  const flow = load('flow');
+  const a = storyMixer(quiet, flow), b = storyMixer(quiet, flow);
+  a.setInflection(100);
+  for (const m of [a, b]) {
+    m.setDiction(100);
+    m.setWarmth(100);
+    m.setAttention(100);
+    m.set(3, 75);
+  }
+  const original = structuredClone(b.tracks);
+  b.setInflection(100);
+  assert.deepEqual(a.tracks, b.tracks);
+  assert.ok(a.tracks.eyeWide_L[330][1] > 0.32);
+  assert.ok(a.tracks.cheekRaiser_L[344][1] > original.cheekRaiser_L[344][1] + 0.15);
+  assert.ok(a.tracks.browOuterUp_L[332][1] > a.tracks.browOuterUp_R[332][1]);
+  for (const [key, curve] of Object.entries(a.tracks)) {
+    for (const [i, row] of curve.entries()) {
+      const f = row[0] * 24;
+      if (f <= 160 || f >= 182 || !/^(eyeBlink|eyeWide|eyeSquint|brow|cheek)/.test(key))
+        assert.deepEqual(row, original[key][i]);
+    }
+  }
+  assert.throws(() => a.setInflection(151));
+  assert.throws(() => a.setInflection(NaN));
+  a.setInflection(0);
+  assert.deepEqual(a.tracks, original);
+  assert.equal(storyMixer(quiet, story).setInflection, null);
+});

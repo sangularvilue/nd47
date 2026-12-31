@@ -1,15 +1,12 @@
 """Replace only verified speech poses in the §95 reading and resolve the hair filter halo."""
-from functools import lru_cache
 import json
 from pathlib import Path
 import sys
 
 import numpy as np
-from PIL import Image
 
-from hair_light import bands, smooth
 from incisor_profile import audit
-from strand_motion import StrandMotion
+from retake import resolve_retake
 
 
 def assemble(original, cache, rendered, output):
@@ -37,35 +34,9 @@ def assemble(original, cache, rendered, output):
         raise ValueError('Lip crossed the sampled central incisor patch')
     take = original / 'take'
     motion = json.loads((take / 'speech/scene.json').read_text())
-    passes, resolved = output / 'passes', output / 'frames'
-    for destination in [passes, resolved]:
-        destination.mkdir(parents=True)
-    reading = range(50, 236)
     replaced = {frames[i]: i for i in changes}
-    for f in reading:
-        for ext in ['exr', 'png']:
-            name = f'{f:04d}.{ext}'
-            source = (rendered / f'{replaced[f]:04d}.{ext}' if f in replaced
-                      else take / 'movie/passes' / name)
-            (passes / name).symlink_to(source.resolve(strict=True))
-    shot = StrandMotion(motion, passes, reading)
-    shot.fields = lru_cache(6)(shot._fields)
-
-    @lru_cache(6)
-    def read(frame):
-        with Image.open(passes / f'{frame:04d}.png') as image:
-            rgb = np.asarray(image.convert('RGB'))
-        return rgb, bands(rgb)[0]
-
-    # The temporal filter depends on two neighbours on either side.
-    for f in reading:
-        name = f'{f:04d}.png'
-        if any(f + offset in replaced for offset in range(-2, 3)):
-            rgb, _, _ = smooth(shot, read, f)
-            Image.fromarray(rgb).save(resolved / name)
-        else:
-            (resolved / name).symlink_to((take / 'light/frames' / name).resolve(strict=True))
-    print(json.dumps(dict(rendered=list(replaced), clockHz=24, readingFrames=len(reading),
+    resolve_retake(motion, take / 'movie/passes', take / 'light/frames', replaced, rendered, output)
+    print(json.dumps(dict(rendered=list(replaced), clockHz=24, readingFrames=186,
                           checkedForIncisorCrossing=len(rows), crossingFrames=[]), indent=2))
 
 

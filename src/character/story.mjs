@@ -1,3 +1,4 @@
+import { inflectionLayer } from './inflection.mjs';
 import { dictionLayer } from './diction.mjs';
 import { attentionLayer } from './attention.mjs';
 import { warmthLayer } from './warmth.mjs';
@@ -35,6 +36,9 @@ export function storyMixer(quiet, story) {
   }
   let warmth = 0;
   let apply = tracks.incisorContact ? warmthLayer(tracks) : null;
+  // Inflection begins after Look back ends. Both overlap word controls.
+  let inflection = 0;
+  let emphasize = tracks.incisorContact ? inflectionLayer(tracks) : null;
   let attention = 0;
   let direct = tracks.incisorContact ? attentionLayer(tracks) : null;
   // Diction edits the same upper lip as Smile. Rebase it after any smile edit.
@@ -46,6 +50,10 @@ export function storyMixer(quiet, story) {
   }
   return {
     tracks,
+    setInflection: emphasize && (percent => {
+      emphasize(percent);
+      inflection = percent;
+    }),
     setDiction: articulate && (percent => {
       articulate(percent);
       diction = percent;
@@ -66,6 +74,7 @@ export function storyMixer(quiet, story) {
       if (!ranges[index] || !Number.isFinite(percent) || percent < 0 || percent > 150)
         throw RangeError('Invalid story accent');
       // Unbake the layers before changing an overlapping word accent.
+      emphasize?.(0);
       articulate?.(0);
       direct?.(0);
       apply?.(0);
@@ -78,6 +87,8 @@ export function storyMixer(quiet, story) {
         direct = attentionLayer(tracks);
         apply(warmth);
         direct(attention);
+        emphasize = inflectionLayer(tracks);
+        emphasize(inflection);
         refreshDiction();
       }
     },
