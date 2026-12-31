@@ -13,7 +13,7 @@ import { makeRise, BONES, SLOTS } from './rise.js';
 import { bakeFans, bakeFanShade, FAN_SHADE, fanCells, POSES, SPAN, MID, clipOf, stillOf } from './fansheet.js';
 
 const LEVEL = { // bodies photographed, cell width in pixels, reach of the skinned bodies, how many of them by detail
-  ultra: { bodies: 10, cell: 48, shade: 64, reach: 18, most: [4, 56, 400], lod: [2.6, 8] }, high: { bodies: 10, cell: 40, shade: 64, reach: 12, most: [0, 40, 210], lod: [0, 6] }, low: { bodies: 8, cell: 40, reach: 0 }, lite: { bodies: 4, cell: 32, reach: 0, small: true } };
+  ultra: { bodies: 10, cell: 48, shade: 64, reach: 18, most: [4, 56, 400], lod: [2.6, 8] }, high: { bodies: 10, cell: 40, soft: [0, 1, 1], shade: 64, reach: 12, most: [0, 40, 210], lod: [0, 6] }, low: { bodies: 8, cell: 40, reach: 0 }, lite: { bodies: 4, cell: 32, reach: 0, small: true } };
 const CAST = ['Female_Adult_01', 'Male_Adult_13', 'Female_Adult_12', 'Male_Adult_08', 'Male_Adult_06', 'Female_Adult_09', 'Male_Adult_03', 'Female_Adult_14', 'Male_Adult_20', 'Female_Adult_17', 'Male_Adult_10', 'Female_Adult_05', 'Male_Adult_12', 'Female_Adult_04']; // Male_Adult_04 stays away: seen from the row behind, which is how one sees the stands, the crossed hair cards on that head look like torn clay at any level of detail;
 // what people wear to an October game, as on photographs from afar: mostly navy, dark, grey and denim, some green, a little gold and white
 const TOPS = [[['#16223a', '#1a2740', '#131d31', '#1d2c4a'], 25], [['#1c1d20', '#26272b', '#2c2d30'], 8], [['#3c3e42', '#4a4c50', '#5e6164'], 9], [['#8a8c8d', '#a3a49e'], 8], [['#34455c', '#46586e', '#2a3850'], 10], [['#1f5c38', '#2b7a48', '#2a4c3a'], 12], [['#a8853a', '#b9954a', '#8c7446'], 5], [['#d2cfc6', '#dcd9d0'], 11], [['#5a4a38', '#6a5a44', '#54503c', '#4d5a44'], 7], [['#5a2733', '#5b3a2c'], 2], [['#5f7488', '#6d7f8e'], 3]];
@@ -67,7 +67,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
   const { scene, renderer, sunDir } = ctx, L = lite ? LEVEL.lite : LEVEL[quality] || LEVEL.high; let kit = ctx.kit, mine = false;
   if (!kit && ctx.stage) { kit = await stageKit(ctx); mine = true; } if (!kit) return null;
   const every = Object.values(kit.avatars).filter((a) => !a.child && !/Security/.test(a.name)), cast = CAST.map((n) => kit.avatars[n]).filter(Boolean); for (const a of every) if (cast.length < L.bodies && !cast.includes(a)) cast.push(a); cast.length = Math.min(cast.length, L.bodies);
-  const { W, rows } = wardrobe(cast), dirs = L.reach ? 8 : 5, sheet = bakeFans(renderer, cast, W, { cell: L.cell, dirs, small: L.small }), LIT = L.reach ? [1.5, 0.7] : [1, 1]; // near cards in the light the bodies stand in
+  const { W, rows } = wardrobe(cast), dirs = L.reach ? 8 : 5, sheet = bakeFans(renderer, cast, W, { cell: L.cell, dirs, small: L.small, soft: L.soft }), LIT = L.reach ? [1.5, 0.7] : [1, 1]; // near cards in the light the bodies stand in
   let s = 4711; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   // ---- people: friends sit together and dress alike, some seats of a party stay empty; blocks differ in how full they are, the last rows and the corners fill last
   const H = (a, b, n) => { const v = Math.sin(a * 127.1 + b * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); }, pick = (r) => { let k = r * TOT, c = 0; while ((k -= TOPS[c][1]) > 0) c++; return Math.min(c, TOPS.length - 1); };
