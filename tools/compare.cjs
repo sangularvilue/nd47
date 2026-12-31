@@ -50,11 +50,11 @@ const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive
   }, [rules, tall]);
   const k = (n) => (n / 1e6).toFixed(2) + 'M', line = (q) => `${Math.round(q.draws)} draws ${k(q.tris)} (shadows ${k(q.shadow[1])}, mirror ${Math.round(q.mirror[0])}/${k(q.mirror[1])})`, res = {};
   // what is built while the draws are left out would be built from nothing (pictures are squeezed by drawing): black windows in the Basilica
-  const built = (v) => pg.evaluate(async (v) => { const L = __nd.extras.live.find((e) => e.name === 'basilica'); if (!L?.busy) return; __gl.nodraw = false; if (v) __stand(v); for (let i = 0; i < 3; i++) __adv(0); for (let i = 0; i < 3000 && L.busy(); i++) await new Promise((r) => setTimeout(r, 200)); __gl.nodraw = true; }, v);
-  if (!noChurch) await built(null);
+  const built = (v) => pg.evaluate(async (v) => { const L = __nd.extras.live.find((e) => e.name === 'basilica'), S = __nd.extras.live.find((e) => e.name === 'stadium'); if (S?.finish && v) { __stand(v); __gl.nodraw = false; S.finish(); __gl.nodraw = true; } if (!L?.busy) return; __gl.nodraw = false; if (v) __stand(v); for (let i = 0; i < 3; i++) __adv(0); for (let i = 0; i < 3000 && L.busy(); i++) await new Promise((r) => setTimeout(r, 200)); __gl.nodraw = true; }, v);
+  if (!noChurch) await built(null); const seats = (v) => pg.evaluate((v) => { const S = __nd.extras.live.find((e) => e.name === 'stadium'); if (!S?.finish) return; __stand(v); const n = __gl.nodraw; __gl.nodraw = false; S.finish(); __gl.nodraw = n; }, v);
   if (pics) { res.card = await gpu(); fs.writeFileSync(out + '/result.json', JSON.stringify(res)); console.log(`card before the first view, MB: ${res.card.textures} + ${res.card.buffers} + ${res.card.targets}, peak ${res.card.peak}`); } // a run cut short by its time limit has told this much
   for (const [full, v] of views) {
-    if (!noChurch) await built(v); const [name, some] = full.split('@'), these = some ? some.split('+') : null;
+    if (noChurch) await seats(v); else await built(v); const [name, some] = full.split('@'), these = some ? some.split('+') : null;
     const R = res[name] = {};
     if (pics) { await pg.evaluate(([v]) => { __rules(true, null); __stand(v); }, [v]); for (let i = 0, last = -1; i < 80; i++) { await new Promise((r) => setTimeout(r, 1000)); const n = await pg.evaluate((s) => { __adv(s); return __nd.scene.getObjectByName('basilica-interior')?.children.length || 0; }, i > 4 ? 0 : 300); if (i > 6 && n === last && (n > 40 || !/^in_/.test(name))) break; last = n; }
       const u = await pg.evaluate(([v]) => { __stand(v); return __shot(); }, [v]); fs.writeFileSync(`${out}/${name}.png`, Buffer.from(u.split(',')[1], 'base64')); console.log(name); continue; }
