@@ -90,3 +90,30 @@ for (const { face } of [tiers.film, tiers.studio]) {
     assert.deepEqual(tinted, edges);
   });
 }
+
+test('retained teeth inherit identical Film colour and edge offsets in Studio', () => {
+  const pairs = [0, 1].map(face => {
+    const url = new URL('../../assets/character/face' + face + '.bin.gz', import.meta.url);
+    const asset = readPack(Uint8Array.from(gunzipSync(readFileSync(url))).buffer);
+    let start = 0;
+    for (const [name, count] of Object.entries(asset.groups)) {
+      if (name === 'teeth') break;
+      start += count;
+    }
+    const indices = asset.ix.subarray(start, start + asset.groups.teeth);
+    return amount => {
+      const colors = new Float32Array(asset.pos.length), edges = [];
+      tintMouth(asset, colors, amount, edges);
+      const cuts = new Map(edges);
+      const values = new Map();
+      for (const i of indices)
+        values.set(asset.src[i], [...colors.subarray(3 * i, 3 * i + 3), cuts.get(3 * i + 1) || 0]);
+      return values;
+    };
+  });
+  for (const shade of [0, 50, 100]) {
+    const [film, studio] = pairs.map(measure => measure(shade));
+    assert.equal(studio.size, 451);
+    for (const [id, result] of studio) assert.deepEqual(result, film.get(id), 'source ' + id);
+  }
+});

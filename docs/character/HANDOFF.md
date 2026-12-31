@@ -1890,3 +1890,17 @@ I ran the component commands with /workspace/diction102/film, /dev/shm/acting/te
 [Playback](evidence/incisors.mp4) · [Without noise reduction](evidence/incisors-raw.mp4) · [Three rows](evidence/incisors.jpg). Each side has 24 distinct Cycles exposures from frames 121–144 on the §102 clock. The first second uses the licensed audio followed by a silent threefold replay. The mouth crop is 216 × 144 per side at eight samples. The optional beauty-only OIDN step processes each side and frame independently, retaining 9% of the noisy signal. This softens the interior and small edges. The unfiltered 24-sample stills show the original, then the maximum shade, then both settings at maximum. A separate agent reviewing frame 135 marginally preferred the third row. The dark interior and strip of teeth remain apparent. The shot does not pass the realism target. The latest sustained reading remains §102.
 
 110 JavaScript tests passed. Python passed 51 with one optional cache test skipped. The packaged review passed image decode, playback, take switching, cast links and phone layout checks. The ZIP passed integrity checks and 17 changed files matched the served copies. To recover storage, I compared scratch/take5/face.bin byte for byte with the decompressed take4 archive, linked the same lossless archive under take5 and added the checksum to the existing recovery manifest. With 113 MiB available, use `bash /workspace/scratch/restore-faces-100.sh take5` to materialize the original.
+
+## 105 · Matching the dental controls between meshes
+
+[New results](evidence/arch-cast.json) · [Previous results](evidence/incisors-cast.json)
+
+The earlier coarse mesh lost the tips and widest points used to estimate each crown. Studio now evaluates each retained vertex against measurements from the intact Film asset. Enamel shade and corner offset match exactly for all 451 retained tooth source IDs at shades 0, 50 and 100. The old Film colour and trim arrays matched the new ones at all three values when sorted by vertex. Repeating the §104 cast audit matched peak trim to four decimal places in mm for every actor and time on both tiers, including 0.7771 mm for Reed. This checks the samples and peak displacement. The triangles and silhouettes between samples still differ.
+
+Ship src/character/dental-arch.mjs with enamel.mjs. Use the existing checkout server and §104 cache.
+
+```sh
+node tools/character/dental-arch.mjs | cmp - src/character/dental-arch.mjs
+node --test tools/character/{dental,enamel}-test.mjs
+node tools/character/crown-cast.cjs "$work/round/cache"
+```
