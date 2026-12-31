@@ -131,7 +131,7 @@ function strip(o) {
 function bedMeshes(beds, mat, scene, lite) {
   const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], WIDE = [0, 0.05, 0.12, 0.2, 0.28, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92, 0.97, 1].map((k) => [k, k < 0.04 ? 0.08 : k > 0.99 ? 0.05 : k > 0.95 ? 0.13 : 0.2]), narrow = ROWS, out = [];
   for (const r of beds) { const ROWS = r.wide ? WIDE : narrow;
-    const k = Math.floor(r.a[0] / 90) + ',' + Math.floor(r.a[1] / 90); let t = tiles.get(k); if (!t) tiles.set(k, t = { o: [], p: [], c: [], i: [] });
+    const T = lite ? 90 : 45, k = Math.floor(r.a[0] / T) + ',' + Math.floor(r.a[1] / T); let t = tiles.get(k); if (!t) tiles.set(k, t = { o: [], p: [], c: [], i: [], far: [] });
     const n = Math.max(4, Math.ceil(r.len / (lite ? 1 : 0.4))), R = ROWS.length + 2, v0 = t.p.length / 3;
     for (let a = 0; a <= n; a++) { const s = r.len * (0.7 * (0.5 - 0.5 * Math.cos(Math.PI * a / n)) + 0.3 * a / n), D = r.D(s), O = r.O ? r.O(s) : 0, end = Math.min(1, Math.min(s, r.len - s) / 0.3);
       for (let b = 0; b < R; b++) {
@@ -140,12 +140,13 @@ function bedMeshes(beds, mat, scene, lite) {
         let ao = skirt >= 0 ? 0.4 : ROWS[b][0] >= 1 ? 0.74 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao * 1.2, ao * 1.2, ao * 1.2);
       } }
     for (let a = 0; a < n; a++) for (let b = 0; b + 1 < R; b++) { const i = v0 + a * R + b, j = i + R; t.i.push(i, i + 1, j, i + 1, j + 1, j); }
+    if (!lite) { const S = r.wide ? [0, 3, 11, 13, 14, 15, 16] : [0, 2, 5, 6, 7]; for (let a = 0; a < n; a += 4) for (let b = 0; b + 1 < S.length; b++) { const i = v0 + a * R + S[b], u = v0 + a * R + S[b + 1], e = (Math.min(n, a + 4) - a) * R; t.far.push(i, u, i + e, u, u + e, i + e); } } // the same corners, a seventh of the triangles: from 55 m on (ranges.js)
   }
   for (const t of tiles.values()) {
     const g = new THREE.BufferGeometry(), N = t.p.length / 3, uv = new Float32Array(N * 2); for (let i = 0; i < N; i++) { uv[i * 2] = (t.p[i * 3] + t.o[i]) / 1.5; uv[i * 2 + 1] = (t.o[i] - t.p[i * 3 + 2]) / 1.5; }
     g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3)); g.setIndex(t.i); g.computeVertexNormals(); g.computeBoundingSphere();
-    if (g.attributes.normal.getY(0) < 0) { const q = t.i; for (let i = 0; i < q.length; i += 3) { const s = q[i + 1]; q[i + 1] = q[i + 2]; q[i + 2] = s; } g.setIndex(q); g.computeVertexNormals(); }
-    const m = new THREE.Mesh(g, mat); m.name = 'planting-mulch'; m.userData.thin = 0.15; m.receiveShadow = true; scene.add(m); out.push(m);
+    if (g.attributes.normal.getY(0) < 0) { const q = t.i; for (let i = 0; i < q.length; i += 3) { const s = q[i + 1]; q[i + 1] = q[i + 2]; q[i + 2] = s; } for (let i = 0, f = t.far; i < f.length; i += 3) { const s = f[i + 1]; f[i + 1] = f[i + 2]; f[i + 2] = s; } g.setIndex(q); g.computeVertexNormals(); }
+    const m = new THREE.Mesh(g, mat); m.name = 'planting-mulch'; m.userData.thin = 0.15; if (t.far.length) m.userData.coarse = { index: t.far, from: 55 }; m.receiveShadow = true; scene.add(m); out.push(m);
   } return out;
 }
 

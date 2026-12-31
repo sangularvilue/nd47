@@ -1,7 +1,7 @@
 // Turf around the camera: the tufts of extras/turf.js in nested fields, coarser outwards, each growing out of the ground where the next one
 // thins, and the last fading into the ground shader, which takes colour, light and the lie of the land from the same functions. Clover,
 // dandelions, plantain, seed heads and fallen leaves stand among them. All of it is placed in the vertex shader; nothing is allocated per frame.
-// Each field is a square that wraps round as the camera moves. It is kept in 12 x 12 cells, and only cells that can be in the picture are handed to the GPU.
+// Each field is a square that wraps round as the camera moves. It is kept in 24 x 24 cells, and only cells that can be in the picture are handed to the GPU.
 import * as THREE from 'three';
 import { patch } from './materials.js';
 import { mulberry } from './geo.js';
@@ -37,7 +37,7 @@ function face(sh, leaf) {
   turfLit(sh);
 }
 
-const CELLS = 12, PAD = 0.7; // a plant reaches less than PAD metres from its place
+const CELLS = 24, PAD = 0.5; // a plant reaches less than PAD metres from its place
 // The plants of a field in the order of their cells, and the choice of cells for a view.
 class Cells {
   constructor(geo, size, o, inner) {
@@ -55,11 +55,11 @@ class Cells {
         const c = Z[j] * CELLS + X[i]; if (want[c] || start[c + 1] === start[c]) continue; const x0 = X[i + 1], x1 = X[i + 2], z0 = Z[j + 1], z1 = Z[j + 2];
         if (x0 > uC.x + out || x1 < uC.x - out || z0 > uC.y + out || z1 < uC.y - out) continue; // where the field has faded out
         if (inn && x0 > uC1.x - inn && x1 < uC1.x + inn && z0 > uC1.y - inn && z1 < uC1.y + inn) continue; // where the finer field stands alone
-        const y = height((x0 + x1) / 2, -(z0 + z1) / 2), e = 1.6 + (x1 - x0) * 0.4, y0 = y - e, y1 = y + e; let seen = true;
+        const y = height((x0 + x1) / 2, -(z0 + z1) / 2), e = 0.5 + (x1 - x0) * 0.4 /* a slope of one in two, and the plant */, y0 = y - e, y1 = y + e; let seen = true;
         for (let p = 0; p < 4 && seen; p++) { const q = planes[p], N = q.normal; seen = N.x * (N.x > 0 ? x1 : x0) + N.y * (N.y > 0 ? y1 : y0) + N.z * (N.z > 0 ? z1 : z0) + q.constant > 0; }
         if (seen) { want[c] = 1; count += start[c + 1] - start[c]; if (!sent[c]) missing = true; }
       } }
-    if (!missing && this.has <= count * 1.3 + 50) return; // what is there covers it: no new upload for every step
+    if (!missing && this.has <= count * 1.2 + 50) return; // what is there covers it: no new upload for every step
     sent.set(want); const t = this.a.array; let k = 0; for (let c = 0; c < CELLS * CELLS; c++) if (sent[c]) { const s = this.all.subarray(start[c] * 3, start[c + 1] * 3); t.set(s, k * 3); k += s.length / 3; }
     this.has = this.geo.instanceCount = k; this.a.clearUpdateRanges(); if (k) { this.a.addUpdateRange(0, k * 3); this.a.needsUpdate = true; }
   }

@@ -31,3 +31,11 @@ export function holdBakes() {
   P.dispose = function () { held.add(this); };
   return () => { if (own) P.dispose = was; else delete P.dispose; for (const m of held) m.dispose(); held.clear(); };
 }
+
+// Everything but `keep` out of sight, for a picture of one room; returns what undoes it. The lamps stay, wherever they hang: a shader is written for a certain number
+// of lights, and without the two candles of the Grotto every one of them was compiled again for that single picture.
+export function alone(scene, keep) {
+  const hid = [], lamps = new Set(); scene.traverse((l) => { if (l.isLight) for (let p = l; p; p = p.parent) lamps.add(p); });
+  const go = (o) => { for (const c of o.children) { if (c === keep || c.isLight || !c.visible) continue; if (!lamps.has(c)) { hid.push([c]); c.visible = false; continue; } if (c.isMesh) { hid.push([c, c.layers.mask]); c.layers.mask = 0; } go(c); } };
+  go(scene); return () => { for (const [o, m] of hid) if (m === undefined) o.visible = true; else o.layers.mask = m; };
+}
