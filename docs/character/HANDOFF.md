@@ -1993,3 +1993,17 @@ node tools/character/cast-page.cjs
 The audit used Film head geometry and contact solvers without textured eyeballs or hair strands. Over frames 50–235 on the ten age-study actors with contour presets, no changes to checked mouth vertices or the 60 closed eye samples at blink >= 0.98. No newly crossed margins at the upper central landmark. This samples one location per eye and does not establish full cornea clearance. The gap uses the interpolated lower rim at the same X with head and body scaling. At 165 Soren’s left gap changes from 9.80 to 7.44 mm at maximum and the right from 9.63 to 7.58 mm. 119 JS tests passed. Soren’s exported edit and undo passed at 165.
 
 The muted 640 × 320 clip shows two 320 px Cycles views, five samples per frame, with filament processing. The source spans 156–179 at 24 fps. The three-second playback repeats exposures at one-third speed. Full strength softens the startled look but gives a sleepy squint. An independent agent preferred the open eye response of the original. No live-action judgment or sustained new take.
+
+## 111 · Quarter-strength check (9998599)
+
+[Compare three weights](evidence/lid-weight-quarter.jpg) · [Edit at 25%](../../character.html?take=flow&cast=ages&actor=Soren&contour=1&warmth=100&attention=100&diction=100&inflection=100&edit=lidWeight&lidWeight=25&frame=165)
+
+Columns are 157, 165 and 173, rows are 0, 25 and 100. The intermediate weight softens the peak and preserves more of the brow and lid change than 100. Only these three frames were rendered for 25. Keep the default at zero and compare different responses across actors next. The painted-looking eyes, stubble, rigid hairline and overly smooth orbital area are still visible.
+
+The full §110 script includes the quarter pass. I ran the two endpoints first, then added the intermediate exposures using the following command with the existing results.
+
+```sh
+bash tools/character/lid-weight.sh "$work/weight" "$work/inflection/take.json" --quarter
+```
+
+The final 13 refreshed entries matched the served site and ZIP. Deployment checks passed playback, ten actor links, both shape sets and mobile layout.

@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Upper lid weight · 9998599
+
+[Compare Soren in motion](../docs/character/cast.html#lid-weight) · [Reproduce §§110–111](../docs/character/HANDOFF.md). Use lids.mjs, face.mjs, nd47.mjs, recipe.mjs, studio.mjs and ages.json together. The Face slider saves lidWeight on each actor. The setting is independent of the clip and defaults to zero. Try 25 for Soren. Full strength suppressed his eye opening too much during emphasis. The 25 setting has three film exposures so far. This remains an optional study.
+
 ## Face shape presets and growing necks · eb70fe0 and f7369db
 
 [Compare all ten at frame 165](../docs/character/cast.html#contour) · [Soren in Cycles](../docs/character/evidence/contour-Soren.jpg) · [Reproduce §§107–109](../docs/character/HANDOFF.md). Adopt contour.mjs, face.mjs, recipe.mjs, nd47.mjs, studio.mjs and ages.json together. Add contour=1 to a casting link for editable cheek fullness, chin projection and nostril width. Saved values default to zero on older actors. Younger necks now blend earlier into the jaw. No campus edits. The cast still shares too much eye and mouth acting, and the older faces need more convincing soft tissue.
