@@ -2,6 +2,7 @@
 // The sun is half a degree wide, so a shadow is sharp where it touches its caster and soft at the far end of a tree's reach.
 // getShadow() looks for blockers first and sizes its filter from how far away they are (PCSS), in metres in every cascade.
 import * as THREE from 'three';
+import { RULES } from './instances.js';
 
 const DEPTH = 3400; // light camera range in metres (near is 1)
 
@@ -67,10 +68,12 @@ export class SunShadows {
   // The near cascade follows every frame, the middle one every second and the far one every fourth, unless the view turns or jumps
   update() {
     const cam = this.camera, c = this.csm, key = `${cam.fov}|${cam.aspect.toFixed(4)}`; if (key !== this.key) { this.key = key; this.fit(); }
-    c.update(); cam.getWorldDirection(this.dir); this.frame++;
+    c.update(); cam.getWorldDirection(this.dir); c.frame = ++this.frame;
     c.lights.forEach((l, i) => {
       const P = this.pose[i], w = 1 / l.shadow.radius, every = i === 0 ? 1 : i === 1 && c.lights.length > 2 ? 2 : 4;
-      if (every > 1 && this.frame % every !== i - 1 && P.d.dot(this.dir) > 0.9994 && P.p.distanceTo(cam.position) < w * 0.012) return;
+      // turning fast, the far one still waits for its half of the frames, up to five degrees: src/cull.js draws the water's reflection in the other half
+      if (RULES.turns && i === c.lights.length - 1 && i > 1 && this.frame % 2 && P.d.dot(this.dir) > 0.9962 && P.p.distanceTo(cam.position) < w * 0.012) return;
+      if (every > 1 && this.frame % every !== (i === 2 ? 2 : i - 1) && P.d.dot(this.dir) > 0.9994 && P.p.distanceTo(cam.position) < w * 0.012) return;
       P.p.copy(cam.position); P.d.copy(this.dir); l.shadow.needsUpdate = true;
     });
   }

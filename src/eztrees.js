@@ -2,6 +2,7 @@
 //   close  full wood + folded leaf sprays   ->  mid  simplified wood + a third of the sprays, enlarged  ->  far  octahedral impostors.
 // Sprays shrink and grow continuously between the first two levels and the last step is a screen-door dissolve, so nothing pops.
 // All levels share one lighting model: normals bent out from the crown centre, light through the leaves, depth inside the crown.
+import { settle } from './baked.js';
 import * as THREE from 'three';
 import { buildNeedles, uReach, uOn, NEARNESS } from './needles.js';
 import { patch, G } from './materials.js';
@@ -493,7 +494,7 @@ function bakeImposter(renderer, V, tex, res, N) {
       gl_FragColor = vec4(s.a > 0.0 ? s.rgb / s.a : vec3(0.3, 0.6, 0.6), a); }` })); fs.frustumCulled = false; const s2 = new THREE.Scene(); s2.add(fs);
   renderer.setRenderTarget(out); renderer.render(s2, cam);
   renderer.setRenderTarget(null); renderer.setClearColor(st[0], st[1]); renderer.setViewport(st[2]); renderer.setScissor(st[3]); renderer.autoClear = st[4]; renderer.shadowMap.autoUpdate = st[5]; big.dispose(); leaf.dispose(); bark.dispose(); fs.material.dispose(); fs.geometry.dispose();
-  out.texture.anisotropy = 2;
+  out.texture.anisotropy = 2; settle(renderer, out);
   return { tex: out.texture, C, R, N, res };
 }
 const billboard = (N, shadow) => `
@@ -617,7 +618,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   const barks = {}; const [tex, litter] = await Promise.all([loadSprays(dir + 'sprays.webp', lite), loadLitter(dir + 'litter.webp'), ...['oak', 'maple', 'smooth', 'pine'].map(async (n) => {
     const [map, nor] = await Promise.all([get(`bark_${n}_diff.webp`, true), get(`bark_${n}_nor.webp`)]), c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(map.image, 0, 0, 8, 8); const p = g.getImageData(0, 0, 8, 8).data, a = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) a[k] += p[i + k] / p.length * 4 / 255; drop(c);
     barks[n] = { map: lite ? small(map, 256) : map, nor: lite ? small(nor, 256) : nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
-  spray.map = tex; spray.litter = litter; if (/tex\/$/.test(dir)) spray.leaf = await get('../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4; if (lite) spray.nor = small(spray.nor, 512);
+  spray.map = tex; spray.litter = litter; if (!lite) spray.leaf = await get(/512\/$/.test(dir) ? '../../walks/512/leaves.webp' : '../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4; if (lite) spray.nor = small(spray.nor, 512);
   const V = [];
   for (let i = 0; i < VARIANTS.length; i++) { if (lite && !PHONE.has(VARIANTS[i].id)) continue; V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y, lite), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
 

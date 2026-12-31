@@ -24,7 +24,7 @@ export function bakeFans(renderer, list, W, { cell = 48, dirs = 5, small = false
   const DIRS = dirs, EL = N * DIRS, PER = EL * RISE.length;
   const w = 2048, cols = Math.floor(w / cell), rows = Math.ceil(list.length * PER / cols), h = rows * cell * 2, plain = plainRow(W, ROWS - 1); W.tex.needsUpdate = true;
   const rt = small ? strips(w, h, cell * 4, [0, 1, 1]) : new THREE.WebGLRenderTarget(w, h, { count: 3, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
-  rt.textures[0].colorSpace = THREE.SRGBColorSpace; rt.textures.forEach((t, i) => { t.anisotropy = 2; t.name = 'fan-cards-' + i; });
+  rt.textures[0].colorSpace = THREE.SRGBColorSpace; rt.textures.forEach((t, i) => { t.anisotropy = 2; t.name = 'fan-cards-' + i; if (i) t.userData.exact = true; });
   const scene = new THREE.Scene(), trash = [], grid = new THREE.Vector4(cols, rows, cols * cell / w, 1); scene.matrixWorldAutoUpdate = false;
   list.forEach((A, b) => {
     const iA = new Float32Array(PER * 4), iB = new Float32Array(PER * 4), iLook = new Uint8Array(PER * 4), iCell = new Float32Array(PER * 4), iC = new Float32Array(PER * 4);

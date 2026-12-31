@@ -1,6 +1,7 @@
 // The ground: one terrain surface whose material is chosen per pixel. Two campus-wide maps hold, for every point, the distance to the
 // nearest walk, road, paving and shoreline (so edges stay crisp at any zoom and nothing floats or fights for depth), the direction a
 // walk runs in (joints), what grows there and how worn it is. Scanned layers (Poly Haven / ambientCG, CC0) supply the close-up detail.
+import { small, SMALL } from './small.js';
 import { level } from './ranges.js';
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
@@ -20,7 +21,7 @@ export const CURB = { w: 0.16, h: 0.11, back: 0.75 };
 
 // ---------------- loading ----------------
 export async function loadGround(renderer, lite) {
-  const N = lite ? 512 : 1024, dir = `assets/tex/${lite ? '512/' : ''}ground/`, n = LAYERS.length;
+  const N = small(lite) ? 512 : 1024, dir = `assets/tex/${small(lite) ? '512/' : ''}ground/`, n = LAYERS.length;
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d', { willReadFrequently: true });
   const image = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { console.warn('missing', u); res(null); }; i.src = u; });
@@ -80,7 +81,7 @@ function noiseTexture() {
 const R = 2, SH = 8; // distance range of the paving channels and of the shoreline channel [m]
 export class GroundMaps {
   constructor(data, kit) {
-    const [X0, Y0, X1, Y1] = data.bounds, S = this.S = kit.lite ? 1 : 2;
+    const [X0, Y0, X1, Y1] = data.bounds, S = this.S = kit.lite || SMALL.on ? 1 : 2;
     Object.assign(this, { X0, Y0, W: (X1 - X0) * S, H: (Y1 - Y0) * S, W1: X1 - X0, H1: Y1 - Y0 });
     this.A = new Uint8Array(this.W * this.H * 4); this.B = new Uint8Array(this.W1 * this.H1 * 4);
     for (let i = 0; i < this.B.length; i += 4) this.B[i] = this.B[i + 1] = 128;
@@ -99,7 +100,7 @@ export class GroundMaps {
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
     this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.corners(data.roads); this.lows(kit.lite); this.feet(data.buildings); if (!kit.lite) this.fall(data.trees); this.soften(); if (!kit.lite) { this.drips(data); this.pools(data); }
-    const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
+    const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.userData.exact = true; t.needsUpdate = true; return t; };
     if (kit.lite) this.slim(); else { this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1); }
   }
   // Phones: 19 of 42 MB. What draws edges stays at 1 m: walks and roads (A), paving (E). What changes slowly goes to 2 m: cover and shore (B), wear (F).

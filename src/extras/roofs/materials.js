@@ -4,6 +4,7 @@
 //   makeRoofMaterials(ctx) -> { slate, clay, copper, patina, flat, flash, iron, bronze, galvanised, gold, lead }
 //   roofPatch(mat, kind, opts) puts one of the surfaces on an existing material. In the stage call install(mat) afterwards.
 // Metals work on any static geometry, instanced or not: iron (gloss black paint), bronze, galvanised, lead, copper.
+import { small } from '../../small.js';
 import * as THREE from 'three';
 import { patch, installMaterial } from '../../materials.js';
 
@@ -181,7 +182,7 @@ export const METAL_KINDS = Object.keys(METALS);
 let TEX = null; const uSun = { value: new THREE.Vector3(0, 1, 0) };
 async function atlas(ctx) {
   if (TEX) return TEX;
-  const dir = new URL(`../../../assets/roofs/${ctx.lite ? '512/' : ''}`, import.meta.url).href, L = new THREE.TextureLoader();
+  const dir = new URL(`../../../assets/roofs/${small(ctx.lite) ? '512/' : ''}`, import.meta.url).href, L = new THREE.TextureLoader();
   const get = async (n) => { const t = await L.loadAsync(dir + n + '.webp'); t.anisotropy = Math.min(ctx.lite ? 2 : 8, ctx.renderer.capabilities.getMaxAnisotropy()); return t; };
   const [n, c] = await Promise.all([get('slate_n'), get('slate_c')]); return (TEX = { n: { value: n }, c: { value: c } });
 }

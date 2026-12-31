@@ -1,5 +1,6 @@
 // Loads CC0 scanned PBR materials (Poly Haven, https://polyhaven.com) from assets/tex/.
 import * as THREE from 'three';
+import { squeeze, squeezeEnd } from './astc.js';
 
 const IDS = ['yellow_brick', 'roof_slates_03', 'brick_wall_001', 'large_red_bricks', 'concrete_pavement', 'forest_leaves_02', 'grey_roof_tiles', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'rock_boulder_dry', 'gray_rocks', 'sandstone_blocks_08'];
 
@@ -32,8 +33,8 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
     onProgress?.(++done, IDS.length);
   }));
   { // the mural: picture, one data texel per stone (R which cut of granite, G grain strength, B species x 64 + polish), gilding, granite sheet
-    const [map, stones, gold, granite] = await Promise.all([get(/512\/$/.test(dir) ? dir + 'word_of_life_s.webp' : dir + '512/word_of_life.webp', true), get(`${dir}word_of_life_stones.png`, false), get(`${dir}word_of_life_gold.jpg`, false), get(`${dir}granite.webp`, false)]);
-    if (map && stones && gold && granite) { map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.anisotropy = renderer.capabilities.getMaxAnisotropy(); stones.minFilter = stones.magFilter = THREE.NearestFilter; stones.generateMipmaps = false; out.wordOfLife = { map, stones, gold, granite }; } }
+    const [map, stones, gold, granite] = await Promise.all([get(/512\/$/.test(dir) ? dir + 'word_of_life_s.webp' : dir + '512/word_of_life.webp', true), get(`${first}word_of_life_stones.png`, false), get(`${dir}word_of_life_gold.jpg`, false), get(`${dir}granite.webp`, false)]);
+    if (map && stones && gold && granite) { map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.anisotropy = renderer.capabilities.getMaxAnisotropy(); stones.minFilter = stones.magFilter = THREE.NearestFilter; stones.generateMipmaps = false; stones.userData.exact = true; /* numbers, not a picture */ out.wordOfLife = { map, stones, gold, granite }; } }
   // A material set with its own repeat, for plain MeshStandardMaterials
   out.set = (id, repeat = 1, extra = {}) => {
     const s = out[id]; if (!s) return extra;
@@ -45,9 +46,9 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
     for (const [url, list] of kin.values()) {
       const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { continue; }
       for (const t of list) t.dispose(); list[0].source.data = im; for (const t of list) t.needsUpdate = true;
-      for (const t of list) renderer.initTexture(t); await pause();
+      for (const t of list) { renderer.initTexture(t); squeeze(renderer, t); } await pause();
     }
-    kin.clear();
+    kin.clear(); squeezeEnd();
   };
   return out;
 }
