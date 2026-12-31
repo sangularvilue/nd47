@@ -171,7 +171,7 @@ export function windPatch(mat, strength = 0.35, key = '') {
 // wear (cut stone, not on phones, near): dust and lichen settle on level tops but not at their rubbed edges, the middle of a tread is trodden smooth, rain splashes soil up the foot; every stretch by its own measure
 export function limestone(mat, edges = false) {
   return patch(mat, 'limestone' + (edges ? 'E' : ''), (sh) => { const worn = edges && !GeoBuilder.lite; if (worn) { sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; }
-    if (edges) { sh.vertexShader = '#define LS_EDGE\nattribute vec4 aEd; varying vec4 vEd;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEd = aEd;' + (FOLD.on ? '\n if (dot(aEd, vec4(1.0)) < 0.0) { vEd = aEd * -163.835; vEd.zw += vEd.xy; }' : '')); sh.fragmentShader = '#define LS_EDGE\nvarying vec4 vEd; vec2 lsTilt = vec2(0.0); float lsSt = 1.0;\n' + sh.fragmentShader; }
+    if (edges) { sh.vertexShader = '#define LS_EDGE\nattribute vec4 aEd; varying vec4 vEd;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEd = aEd;' + '\n if (dot(aEd, vec4(1.0)) < 0.0) { vEd = aEd * -163.835; vEd.zw += vEd.xy; }'); sh.fragmentShader = '#define LS_EDGE\nvarying vec4 vEd; vec2 lsTilt = vec2(0.0); float lsSt = 1.0;\n' + sh.fragmentShader; }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLsP;').replace('#include <fog_vertex>', `#include <fog_vertex>
       { vec4 q = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING

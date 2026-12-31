@@ -152,7 +152,7 @@ export function buildLibraryExterior(data, scene, T) {
   if (T.wordOfLife?.map) {
     // About 4,000 traced stones. Each one takes its own piece (offset and turn) of a granite sheet, its own polish, and sits a hair out of true.
     const { map, stones, gold, granite } = T.wordOfLife, mat = patch(std({ map, roughness: 0.3, metalness: 0, envMapIntensity: 0.6 }), 'mural', (sh) => {
-      Object.assign(sh.uniforms, { tStone: { value: stones }, tGold: { value: gold }, tGran: { value: granite } });
+      Object.assign(sh.uniforms, { tStone: (mat.userData.tStone ||= { value: stones }), tGold: { value: gold }, tGran: { value: granite } });
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tStone, tGold, tGran; float muPolish, muGold, muHash, muW; vec2 muEdge;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 p = vMapUv * vec2(${MW.toFixed(2)}, ${MH.toFixed(2)}), px = dFdx(p), py = dFdy(p); muW = max(length(px), length(py));

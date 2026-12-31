@@ -7,7 +7,9 @@ export function makePlanted({ sheets = null, shift = null, rings = [], spots = [
   const inRing = makeBlocked({ rings: rings.map((o) => ({ o, m: 1e-6 })), posts: spots.map(([x, y, r]) => ({ x, y, r })) });
   // shift(x, y): how far the broad walk has pushed the bark at that place to the east (walks/front.js)
   const rows = (sheets?.rows || []).map((r, j) => { if (!shift) return r; const o = []; for (let k = 0; k < r.length; k += 2) { const d = shift(sheets.x + (r[k] + r[k + 1]) / 2 * sheets.c, sheets.y + (j + 0.5) * sheets.c) / sheets.c; o.push(Math.floor(r[k] + d), Math.ceil(r[k + 1] + d)); } return o; });
-  const sheet = (x, y) => { const r = rows[Math.floor((y - sheets.y) / sheets.c)]; if (!r) return false; const i = Math.floor((x - sheets.x) / sheets.c); for (let k = 0; k < r.length; k += 2) if (i >= r[k] && i < r[k + 1]) return true; return false; };
+  // one bit of ground after the other, asked for a million times: a table instead of a search through the runs of the row
+  let lo = Infinity, hi = -Infinity; for (const r of rows) for (let k = 0; k < r.length; k += 2) if (r[k + 1] > r[k]) { lo = Math.min(lo, r[k]); hi = Math.max(hi, r[k + 1]); } const wide = Math.max(0, hi - lo) || 0, map = new Uint8Array(wide * rows.length); rows.forEach((r, j) => { for (let k = 0; k < r.length; k += 2) if (r[k + 1] > r[k]) map.fill(1, j * wide + r[k] - lo, j * wide + r[k + 1] - lo); });
+  const sheet = (x, y) => { const j = Math.floor((y - sheets.y) / sheets.c), i = Math.floor((x - sheets.x) / sheets.c) - lo; return j >= 0 && j < rows.length && i >= 0 && i < wide && map[j * wide + i] === 1; };
   const at = (x, y) => (rows.length > 0 && sheet(x, y)) || inRing(x, y) || !!bank?.(x, y), S = Math.SQRT1_2;
   return (x, y, m = 0) => at(x, y) || (m > 0 && (at(x + m, y) || at(x - m, y) || at(x, y + m) || at(x, y - m) || at(x + m * S, y + m * S) || at(x - m * S, y + m * S) || at(x + m * S, y - m * S) || at(x - m * S, y - m * S)));
 }

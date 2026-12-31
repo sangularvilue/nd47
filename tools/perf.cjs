@@ -15,17 +15,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 
 // --- runs in the page before any script: tracks every GL allocation and draw
 function instrument() {
-  const P = WebGL2RenderingContext.prototype, S = window.__gl = { tex: new Map(), buf: new Map(), rb: new Map(), draws: 0, tris: 0, nodraw: false, bufferUp: 0, texUp: 0, queries: 0 };
+  const P = WebGL2RenderingContext.prototype, S = window.__gl = { tex: new Map(), buf: new Map(), rb: new Map(), draws: 0, tris: 0, nodraw: false, bufferUp: 0, texUp: 0, queries: 0, live: 0, peak: 0, at: '' };
+  const move = (d) => { S.live += d; if (S.live > S.peak) { S.peak = S.live; S.at = document.getElementById('loading')?.classList.contains('hidden') ? 'title' : document.getElementById('loadmsg')?.textContent || ''; } }; // all of it at any moment: textures, targets, buffers
   const units = new Map(); let unit = 0; const bound = {}, boundBuf = {}; let boundRb = null;
-  const BPP = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8229: 1, 0x822B: 2, 0x822D: 2, 0x822F: 4, 0x8051: 3, 0x8C41: 3, 0x8C3A: 4, 0x81A5: 2, 0x81A6: 4, 0x88F0: 4, 0x8CAC: 4, 0x822E: 4, 0x8230: 8, 0x8059: 4, 0x881B: 6, 0x1908: 4, 0x1907: 3, 0x8056: 2, 0x8D62: 2, 0x8CAD: 8 };
+  const BPP = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8229: 1, 0x822B: 2, 0x822D: 2, 0x822F: 4, 0x8051: 3, 0x8C41: 3, 0x8C3A: 4, 0x81A5: 2, 0x81A6: 4, 0x88F0: 4, 0x8CAC: 4, 0x822E: 4, 0x8230: 8, 0x8059: 4, 0x881B: 6, 0x1908: 4, 0x1907: 3, 0x8056: 2, 0x8D62: 2, 0x8CAD: 8, 0x8E8C: 1, 0x8E8D: 1, 0x93B0: 1, 0x93D0: 1 };
   const w = (n, f) => { const o = P[n]; P[n] = function (...a) { return f.call(this, o, a); }; };
   const cur = (t) => { const k = t >= 0x8515 && t <= 0x851A ? 0x8513 : t; return S.tex.get(units.get(unit + ':' + k)); };
   const srcName = (d) => (!d || typeof d === 'number' ? null : d.src ? (/^data:|^blob:/.test(d.src) ? '(embedded ' + d.src.length % 9973 + ')' : d.src.replace(location.origin + '/', '')) : /Canvas/.test(d.constructor.name) ? '(canvas)' : d.constructor.name === 'ImageBitmap' ? '(bitmap)' : '(data)');
   w('createTexture', function (o, a) { const t = o.apply(this, a); S.tex.set(t, { bytes: 0, src: null }); return t; });
-  w('deleteTexture', function (o, a) { S.tex.delete(a[0]); return o.apply(this, a); });
+  w('deleteTexture', function (o, a) { if (a[0]) a[0].cameFrom = S.tex.get(a[0])?.src; /* its squeezed copy (src/astc.js) has no name of its own */ move(-(S.tex.get(a[0])?.bytes || 0)); S.tex.delete(a[0]); return o.apply(this, a); });
   w('activeTexture', function (o, a) { unit = a[0]; return o.apply(this, a); });
   w('bindTexture', function (o, a) { units.set(unit + ':' + a[0], a[1]); return o.apply(this, a); });
-  const size = (T, f, x, y, z, lv) => { T.fmt = f; T.w = x; T.h = y; T.d = z; let b = 0; for (let i = 0; i < lv; i++) b += Math.max(1, x >> i) * Math.max(1, y >> i) * z * (BPP[f] || 4); T.bytes = b; T.levels = lv; };
+  const size = (T, f, x, y, z, lv) => { T.fmt = f; T.w = x; T.h = y; T.d = z; let b = 0; for (let i = 0; i < lv; i++) b += Math.max(1, x >> i) * Math.max(1, y >> i) * z * (BPP[f] || 4); move(b - T.bytes); T.bytes = b; T.levels = lv; };
   w('texStorage2D', function (o, a) { const T = cur(a[0]); if (T) size(T, a[2], a[3], a[4], a[0] === 0x8513 ? 6 : 1, a[1]); return o.apply(this, a); });
   w('texStorage3D', function (o, a) { const T = cur(a[0]); if (T) size(T, a[2], a[3], a[4], a[5], a[1]); return o.apply(this, a); });
   w('texImage2D', function (o, a) { const T = cur(a[0]), d = a[a.length - 1]; if (T && a[1] === 0) { if (a.length > 6) size(T, a[2], a[3], a[4], a[0] === 0x0DE1 ? 1 : 6, 1); else size(T, a[2], d.width, d.height, 1, 1); T.src = srcName(d) || T.src; } return o.apply(this, a); });
@@ -33,14 +34,14 @@ function instrument() {
   w('compressedTexSubImage2D', function (o, a) { const T = cur(a[0]); if (T) T.src = '(compressed)'; return o.apply(this, a); });
   w('generateMipmap', function (o, a) { const T = cur(a[0]); if (T && T.levels === 1) size(T, T.fmt, T.w, T.h, T.d, Math.floor(Math.log2(Math.max(T.w, T.h))) + 1); return o.apply(this, a); });
   w('createBuffer', function (o, a) { const t = o.apply(this, a); S.buf.set(t, 0); return t; });
-  w('deleteBuffer', function (o, a) { S.buf.delete(a[0]); return o.apply(this, a); });
+  w('deleteBuffer', function (o, a) { move(-(S.buf.get(a[0]) || 0)); S.buf.delete(a[0]); return o.apply(this, a); });
   w('bindBuffer', function (o, a) { boundBuf[a[0]] = a[1]; return o.apply(this, a); });
-  w('bufferData', function (o, a) { const b = boundBuf[a[0]], n = typeof a[1] === 'number' ? a[1] : a[1] ? a[1].byteLength : 0; if (b) S.buf.set(b, n); S.bufferUp += n; return o.apply(this, a); });
+  w('bufferData', function (o, a) { const b = boundBuf[a[0]], n = typeof a[1] === 'number' ? a[1] : a[1] ? a[1].byteLength : 0; if (b) { move(n - (S.buf.get(b) || 0)); S.buf.set(b, n); } S.bufferUp += n; return o.apply(this, a); });
   w('bufferSubData', function (o, a) { S.bufferUp += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : a[2].byteLength; return o.apply(this, a); });
   w('bindRenderbuffer', function (o, a) { boundRb = a[1]; return o.apply(this, a); });
-  w('renderbufferStorage', function (o, a) { S.rb.set(boundRb, { w: a[2], h: a[3], bytes: a[2] * a[3] * (BPP[a[1]] || 4) }); return o.apply(this, a); });
-  w('renderbufferStorageMultisample', function (o, a) { S.rb.set(boundRb, { w: a[3], h: a[4], bytes: a[1] * a[3] * a[4] * (BPP[a[2]] || 4) }); return o.apply(this, a); });
-  w('deleteRenderbuffer', function (o, a) { S.rb.delete(a[0]); return o.apply(this, a); });
+  w('renderbufferStorage', function (o, a) { move(a[2] * a[3] * (BPP[a[1]] || 4) - (S.rb.get(boundRb)?.bytes || 0)); S.rb.set(boundRb, { w: a[2], h: a[3], bytes: a[2] * a[3] * (BPP[a[1]] || 4) }); return o.apply(this, a); });
+  w('renderbufferStorageMultisample', function (o, a) { move(a[1] * a[3] * a[4] * (BPP[a[2]] || 4) - (S.rb.get(boundRb)?.bytes || 0)); S.rb.set(boundRb, { w: a[3], h: a[4], bytes: a[1] * a[3] * a[4] * (BPP[a[2]] || 4) }); return o.apply(this, a); });
+  w('deleteRenderbuffer', function (o, a) { move(-(S.rb.get(a[0])?.bytes || 0)); S.rb.delete(a[0]); return o.apply(this, a); });
   w('beginQuery', function (o, a) { S.queries++; return o.apply(this, a); });
   for (const [n, c, i] of [['drawArrays', 2, -1], ['drawElements', 1, -1], ['drawArraysInstanced', 2, 3], ['drawElementsInstanced', 1, 4], ['drawRangeElements', 3, -1]]) w(n, function (o, a) { S.draws++; if (a[0] === 4) S.tris += a[c] / 3 * (i < 0 ? 1 : a[i]); if (!S.nodraw) return o.apply(this, a); });
   // batched meshes draw many ranges with one call

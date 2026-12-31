@@ -1,4 +1,5 @@
 // Materials for entrances and windows, and the photographed rooms behind the glass.
+import { small } from '../../small.js';
 import * as THREE from 'three';
 import { patch } from '../../materials.js';
 import { GLASS_GLSL, glassUniforms } from '../../masonry.js';
@@ -11,7 +12,7 @@ let cache = null;
 // { rooms: DataArrayTexture (8 layers, 180 x 120 degrees, tone c/(1+c)), stone, oak, oakN }
 export function loadDoorTextures(renderer, lite) {
   return cache || (cache = (async () => {
-    const dir = HERE + (lite ? '512/' : ''), aniso = lite ? 2 : 8, imgs = await Promise.all([...ROOMS.map((_, i) => `room_${i}`), 'stone', 'oak', 'oak_n'].map((n) => load(dir + n + '.webp')));
+    const dir = HERE + (small(lite) ? '512/' : ''), aniso = lite ? 2 : 8, imgs = await Promise.all([...ROOMS.map((_, i) => `room_${i}`), 'stone', 'oak', 'oak_n'].map((n) => load(dir + n + '.webp')));
     const w = imgs[0].width, h = imgs[0].height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }), buf = new Uint8Array(w * h * 4 * ROOMS.length);
     ROOMS.forEach((_, i) => { cx.drawImage(imgs[i], 0, 0); buf.set(cx.getImageData(0, 0, w, h).data, i * w * h * 4); });
     const rooms = new THREE.DataArrayTexture(buf, w, h, ROOMS.length); rooms.format = THREE.RGBAFormat; rooms.colorSpace = THREE.SRGBColorSpace; rooms.generateMipmaps = true; rooms.minFilter = THREE.LinearMipmapLinearFilter; rooms.magFilter = THREE.LinearFilter; rooms.anisotropy = lite ? 1 : 4; rooms.needsUpdate = true;

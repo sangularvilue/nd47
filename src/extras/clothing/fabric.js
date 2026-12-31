@@ -1,10 +1,11 @@
 // Cloth shading shared by every person: one texture array of real weaves, one table of outfits.
+import { small } from '../../small.js';
 import * as THREE from 'three';
 import { FAB, PAT, ACC } from './outfits.js';
 export const LAYERS = 11; // 9 cloths, folds, prints
 
 export async function loadFabrics(lite) {
-  const im = await createImageBitmap(await (await fetch(new URL(`../../../assets/clothing/${lite ? '512/' : ''}fabrics.webp`, import.meta.url))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), S = im.width, c = new OffscreenCanvas(S, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const im = await createImageBitmap(await (await fetch(new URL(`../../../assets/clothing/${small(lite) ? '512/' : ''}fabrics.webp`, import.meta.url))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), S = im.width, c = new OffscreenCanvas(S, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   const t = new THREE.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, S, S * LAYERS).data.buffer), S, S, LAYERS); im.close?.(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = lite ? 1 : 4; t.needsUpdate = true; return t;
 }
 export function readMask(tex) { // dye mask of a garment (blue of the normal map) as a lookup
