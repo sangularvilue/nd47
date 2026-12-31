@@ -115,7 +115,7 @@ export async function tryOut(renderer) {
   quiet(); ready(); if (X.ok) { X.pace = await run(1024); if (X.pace * 65536 < 0.1) X.pace = Math.min(X.pace, await run(2048)); } // the larger one: a wait is told in steps of some milliseconds
   squeezed.now = 0; squeezeEnd(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); renderer.resetState();
 }
-const quiet = () => { for (const k of [gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.STENCIL_TEST]) gl.disable(k); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0); };
+const quiet = () => { for (const k of [gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.STENCIL_TEST, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.SAMPLE_COVERAGE, gl.RASTERIZER_DISCARD]) gl.disable(k); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0); };
 function ready() { if (X.rt) return; target(); if (!X.ok || X.checked) return; X.checked = true; X.ok = check(); if (!X.ok && X.direct) { X.direct = false; X.ok = check(); } if (!X.ok) console.warn('squeeze: this graphics chip does not pass the check, pictures stay as they are'); }
 // the ones to squeeze out of many: all, or where that would take too long the largest that can be done in time
 export function choose(tex, stacks) {

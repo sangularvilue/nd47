@@ -171,5 +171,5 @@ export async function build(ctx) {
   const size = new THREE.Vector2();
   if (ctx.stage) await raise();
   void CX; void door; void LEAF;
-  return { update, stats, root, U, lit, ready: () => state === 2, doors, shells };
+  return { update, stats, root, U, lit, ready: () => state === 2, busy: () => state === 1, doors, shells };
 }

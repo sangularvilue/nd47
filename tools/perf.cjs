@@ -23,7 +23,7 @@ function instrument() {
   const cur = (t) => { const k = t >= 0x8515 && t <= 0x851A ? 0x8513 : t; return S.tex.get(units.get(unit + ':' + k)); };
   const srcName = (d) => (!d || typeof d === 'number' ? null : d.src ? (/^data:|^blob:/.test(d.src) ? '(embedded ' + d.src.length % 9973 + ')' : d.src.replace(location.origin + '/', '')) : /Canvas/.test(d.constructor.name) ? '(canvas)' : d.constructor.name === 'ImageBitmap' ? '(bitmap)' : '(data)');
   w('createTexture', function (o, a) { const t = o.apply(this, a); S.tex.set(t, { bytes: 0, src: null }); return t; });
-  w('deleteTexture', function (o, a) { move(-(S.tex.get(a[0])?.bytes || 0)); S.tex.delete(a[0]); return o.apply(this, a); });
+  w('deleteTexture', function (o, a) { if (a[0]) a[0].cameFrom = S.tex.get(a[0])?.src; /* its squeezed copy (src/astc.js) has no name of its own */ move(-(S.tex.get(a[0])?.bytes || 0)); S.tex.delete(a[0]); return o.apply(this, a); });
   w('activeTexture', function (o, a) { unit = a[0]; return o.apply(this, a); });
   w('bindTexture', function (o, a) { units.set(unit + ':' + a[0], a[1]); return o.apply(this, a); });
   const size = (T, f, x, y, z, lv) => { T.fmt = f; T.w = x; T.h = y; T.d = z; let b = 0; for (let i = 0; i < lv; i++) b += Math.max(1, x >> i) * Math.max(1, y >> i) * z * (BPP[f] || 4); move(b - T.bytes); T.bytes = b; T.levels = lv; };
