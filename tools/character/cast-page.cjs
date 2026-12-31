@@ -171,12 +171,12 @@ const actors = require('../../assets/character/audition.json');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     await page.click('#slow');
-    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'diction', 'inflection', 'warning', 'flow']) {
+    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'diction', 'inflection', 'warning', 'response', 'flow']) {
       await page.click('[data-reading="' + name + '"]');
       await page.waitForFunction(name => {
         const film = document.getElementById('take');
         return !document.querySelector('[data-reading]').disabled && !film.seeking &&
-          document.getElementById('editPose').href.endsWith('?take=' + ({warning:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100',inflection:'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0',diction:'flow&warmth=100&attention=100&diction=100&eyeSmile=0',warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
+          document.getElementById('editPose').href.endsWith('?take=' + ({response:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100',warning:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100',inflection:'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0',diction:'flow&warmth=100&attention=100&diction=100&eyeSmile=0',warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
       }, name);
       assert.equal(await take.evaluate(t => Math.floor(t.currentTime * 24) + 50), 220);
       assert.equal(await take.evaluate(t => t.playbackRate), 0.5);
@@ -206,6 +206,11 @@ const actors = require('../../assets/character/audition.json');
       await img.decode();
       return [img.naturalWidth, img.naturalHeight];
     }), [768, 768]);
+    assert.deepEqual(await page.locator('#response img').evaluateAll(images =>
+      Promise.all(images.map(async image => {
+        await image.decode();
+        return [image.naturalWidth, image.naturalHeight];
+      }))), [[904, 400], [1056, 726], [828, 544]]);
     assert.deepEqual(errors, []);
     console.log('Ten cast links, full sheet, synchronized studies and phone layout passed');
   } finally {

@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- [Brow and cheek motion](cast.html?reading=response#reading) · [Before and after](evidence/response-pair.mp4) · See §§123–124.
+
 - [Concern reading with sound](cast.html?reading=warning#reading) · [Upper lid comparison](cast.html#lid-lift) · See §§120–122 for commands and limitations.
 
 - [Unlabeled age study](age-study.html) · [Ten life-stage portraits](evidence/ages.png) · [Edit Soren](../../character.html?take=ages&actor=Soren) · [Same identity in motion](evidence/age-motion.mp4). See section 66.
@@ -2207,3 +2209,25 @@ node --test tools/character/warning-test.mjs
 ```
 
 [Ten adult audition recipes](evidence/response-cast.json), each with the same maturity 1 override as the Flow viewer. Values are maximum local distances in the specified skin regions, scaled by head and body size. The first pass started cheek compression at 206, which displaced a lip point by 0.423 mm on Reed during the M. Delaying the compression until after 212 preserved all six examined lip vertices in all three axes at 211 and 212, plus both blink rims at 228, across all ten actors. Regional peaks ranged from 1.86 to 2.29 mm at the brow at 212 and 3.43 to 4.24 mm at the cheek at 221. These are distances from the Concern pose, not anatomy or acting accuracy scores. Four mixer tests passed.
+
+## 124 · Paired film and browser review
+
+[Side by side with sound](evidence/response-pair.mp4) · [7.75 seconds](evidence/response-reading.mp4) · [WebGL actors](evidence/response-web.jpg) · [Lighting](evidence/response-light.jpg) · [Review page](cast.html?reading=response#reading). Source 816d81d. Use the §96 setup, §122 original work folder with passes and §123 before/after tracks.
+
+```sh
+export CHARACTER_CPU_CANVAS=1 OPENBLAS_NUM_THREADS=1
+bash tools/character/response-proof.sh "$work/warning" "$work/response"
+node tools/character/response-web.cjs "$work/web" "$work/before.json" "$work/after.json" --original
+node tools/character/response-web.cjs "$work/light" "$work/before.json" "$work/after.json" --lighting
+bash tools/character/response-review.sh "$work/warning" "$work/response" "$work/web" "$work/light"
+READING_TAKE=flow node tools/character/story-ui.cjs
+STUDIO_URL=http://127.0.0.1:3000/ node tools/character/cast-page.cjs
+```
+
+The first web capture ran directly on 816d81d. The --original switch pins its stage module for subsequent runs. The new browser-only soft portrait setting reduces the rim from 1.58 to 0.48 and increases hemisphere fill from 0.86 to 1.48. At the same pose the bright temple streak is less pronounced across all three actors. Amara's eye sockets still look too dark. The comparison uses the full facial ageing override on all three to match Flow. It does not test apparent age. Both takes had identical blink PNGs at 228 on each of the three actors in Chromium, and different PNGs at 200, 212, 217 and 221.
+
+Reed’s Cycles proof checks the cache outside the revised range and regenerates source frames 194–226. All remaining passes come from §122. The assembly step applies the same temporal hair filter across the entire reading. In the fresh work folder warning-reading.mp4 and warning-contact.json become response-reading.mp4 and response-contact.json in evidence. The full reading has 186 frames and identical AAC packets to §122. The 48-frame pair trims and re-encodes that audio. No incisor crossing was detected in the tested lip patch.
+
+In the side-by-side review the right-hand brow draws down before “them”. Cheek compression is clearest near 221 where it also causes a slight wince. Try an amount below 100 for a less emphatic performance. The forehead is still smooth under load. Face shading and the gap behind the neck still give away the render. Timing is estimated. No matched facial capture was used. The film remains below the live-action requirement.
+
+The editor test passed slider adjustment, seeking, alternate cast URL propagation, download and reset. The served page passed the ten-way reading switch, image dimensions, cast links and phone layout. Sixteen updated files matched between the served copy and downloadable studio archive.

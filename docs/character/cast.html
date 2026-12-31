@@ -98,14 +98,15 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Nine readings, one voice</h2>
-<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Choose Concern and watch the gaze shift after “round”. The head follows, then the brow tightens on “warning”.</p>
+<h2>Reed · Ten readings, one voice</h2>
+<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Switch between Concern and Brow and cheek at “them” and “warning” to see the brow draw in and the cheeks lift.</p>
 <div class="marks">
 <button data-reading="flow" aria-pressed="true">Flow</button>
 <button data-reading="warmth" aria-pressed="false">Smile</button>
 <button data-reading="attention" aria-pressed="false">Look back</button>
 <button data-reading="diction" aria-pressed="false">Upper lip</button>
 <button data-reading="inflection" aria-pressed="false">Eye emphasis</button>
+<button data-reading="response" aria-pressed="false">Brow and cheek</button>
 <button data-reading="warning" aria-pressed="false">Concern</button>
 <button data-reading="story" aria-pressed="false">Story</button>
 <button data-reading="quiet" aria-pressed="false">Quieter</button>
@@ -155,6 +156,17 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
 <a href="evidence/quiet-vowel.jpg"><img src="evidence/quiet-vowel.jpg" alt="Six phases of the original and adjusted vowel release"></a>
 </details>
+<section id="response">
+<h2>From the brow to the cheek</h2>
+<p><a href="evidence/response-pair.mp4">Watch the final two seconds side by side</a> · <a href="?reading=response#reading">Play the full reading</a> · <a href="../../character.html?take=flow&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;warning=100&amp;response=100&amp;actor=Reed&amp;frame=221">Edit Reed</a></p>
+<p>In the video, Concern plays on the left. On the right Reed lifts his brow on “and”, draws it down through “them”, then lifts his cheeks on “warning”. The camera, lighting and voice stay fixed.</p>
+<a href="evidence/response.jpg"><img src="evidence/response.jpg" alt="Original above and revised below at frames 200, 212, 217 and 221"></a>
+<p>Above, read across the original row and then the revision. Below, each pair goes from original to revised in WebGL. The first pair shows frame 212 and the second shows 221. From top to bottom, Amara, Ellis and Soren share the same tracks and full facial ageing setting.</p>
+<a href="evidence/response-web.jpg"><img src="evidence/response-web.jpg" alt="Amara, Ellis and Soren at lip closure and cheek lift, compared in WebGL"></a>
+<p>The acting comparison above uses the original light throughout. Below, the pose stays fixed at frame 221. The bottom row shows the new soft portrait lighting in the editor, with less rim light and more diffuse fill.</p>
+<a href="evidence/response-light.jpg"><img src="evidence/response-light.jpg" alt="Amara, Ellis and Soren before and after the portrait lighting change"></a>
+<p><a href="evidence/response-cast.json">Ten adult face measurements</a> · <a href="evidence/response-contact.json">Reed’s lip and incisor check</a></p>
+</section>
 <section id="concern">
 <h2>Reed · From “round” to “warning”</h2>
 <p><a href="?reading=warning#reading">Play the full reading</a> · <a href="evidence/warning-reading.mp4">Open the film with sound</a> · <a href="../../character.html?take=flow&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;warning=100&amp;actor=Reed&amp;frame=217">Edit the Concern slider</a></p>
@@ -512,6 +524,7 @@ async function source(file) {
   return sources.get(file);
 }
 const readings = {
+  response: ['evidence/response-reading.mp4', 'Brow and cheek take', 'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100'],
   warning: ['evidence/warning-reading.mp4', 'Concern take', 'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100'],
   inflection: ['evidence/inflection-reading.mp4', 'Eye emphasis take', 'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0'],
   diction: ['evidence/diction-reading.mp4', 'Upper lip take', 'flow&warmth=100&attention=100&diction=100&eyeSmile=0'],

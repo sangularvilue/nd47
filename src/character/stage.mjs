@@ -160,13 +160,15 @@ export function createStage(container) {
     }
     scene.background = soft ? backdrop : neutral;
     fill.visible = soft;
-    rim.intensity = soft ? 1.58 : 1.13;
+    // The grazing point reflection on the temple used to overpower
+    // the cheek. Rebalance the portrait toward broad indirect fill.
+    rim.intensity = soft ? 0.48 : 1.13;
     rim.color.setHex(soft ? 0xffebd5 : 0xdce8ff);
     if (soft) rim.position.set(0.41, 0.34, -0.68);
     else rim.position.set(1, 2, -3);
     sky.groundColor.setHex(soft ? 0xbba89e : 0xbac2d2);
     key.intensity = sun ? 3.65 : soft ? 2.15 : 2.08;
-    sky.intensity = sun ? 1.21 : soft ? 0.86 : 1.58;
+    sky.intensity = sun ? 1.21 : soft ? 1.48 : 1.58;
     const portrait = close && (state.level === 'film' || state.level === 'studio');
     key.castShadow = renderer.shadowMap.enabled = portrait;
     renderer.shadowMap.type = soft ? T.PCFShadowMap : T.PCFSoftShadowMap;
