@@ -2007,3 +2007,16 @@ bash tools/character/lid-weight.sh "$work/weight" "$work/inflection/take.json" -
 ```
 
 The final 13 refreshed entries matched the served site and ZIP. Deployment checks passed playback, ten actor links, both shape sets and mobile layout.
+
+## 112 · Stubble on bearded actors
+
+The two skin scans carry overlapping beard information. The second scan used to multiply its residual by 0.55 + beard / 45 across the lower face. On Soren this reached 2.28, emphasizing green patches and a dark outline around the lips. The new response fades dark embedded hair with the existing gray setting, moderates the gain and favours local brightness over donor colour. Facial fibres in Cycles now project from their posed skin triangle with a downward sweep and a seeded variation in direction. The dark hairs once embedded in the atlas remain separate from these physical strands. Existing recipes need no schema change. A previous trial at 83% silver lift looked too clean-shaven. This revision caps it at 47% on bearded adults.
+
+Use face.mjs and shave.mjs together. studio.mjs also supports edit=beard on the Hair tab. The offline path needs fibers.py and whiskers.py. Historical bearded images require their original commit. Run the following tests from the checkout root.
+
+```sh
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character
+```
+
+122 JavaScript tests passed. Python ran 54 tests with one optional check skipped. The synthetic triangle tests cover outward growth on the chin, side, and underside of the jaw. The tests do not guarantee clearance from adjacent skin triangles.

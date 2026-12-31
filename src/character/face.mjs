@@ -1,7 +1,7 @@
 import { sculptFace } from './contour.mjs';
 import { scleraPixels } from './sclera.mjs';
 import { irisPixels, irisSeed } from './iris.mjs';
-import { shave, beardCast } from './shave.mjs';
+import { shave, beardCast, stubbleLayers } from './shave.mjs';
 import { tintMouth } from './enamel.mjs';
 import { agePigment } from './skin.mjs';
 import { ageFace } from './aging.mjs';
@@ -53,8 +53,8 @@ export function skinMap(r, image, size, pigment, folds) {
   ctx.drawImage(image, 0, 0);
   const data = ctx.getImageData(0, 0, size, ctx.canvas.height),
     px = data.data;
-  shave(px, size, r.beard);
-  const cleanShave = smooth(17, 0, r.beard);
+  shave(px, size, r.beard, r.gray);
+  const { lift: cleanShave, detail: stubble, chroma } = stubbleLayers(r.beard, r.gray);
   const castLift = [18, 11, 8];
   let detail;
   if (pigment) {
@@ -104,8 +104,11 @@ export function skinMap(r, image, size, pigment, folds) {
     const factor = brow
       ? 0.38 + r.brows * 0.0067
       : lower
-        ? 0.77 + r.beard * 0.004 - 0.34 * youth
+        ? 0.77 + r.beard * 0.004 * (1 - cleanShave) - 0.34 * youth
         : 1 - 0.36 * youth;
+    const pigmentGray = detail && lower && chroma < 1
+      ? detail[i] * 0.3 + detail[i + 1] * 0.6 + detail[i + 2] * 0.1
+      : 0;
     const luma = px[i] * 0.3 + px[i + 1] * 0.6 + px[i + 2] * 0.1;
     for (let c = 0; c < 3; c++) {
       const neutral = [168, 134, 115][c],
@@ -114,8 +117,8 @@ export function skinMap(r, image, size, pigment, folds) {
       const contrast =
         detail && x < 1024
           ? 1 +
-            (detail[i + c] / 128 - 1) *
-              (brow ? r.brows / 75 : lower ? 0.55 + r.beard / 45 - 0.38 * youth : 1.12 - 0.62 * youth)
+            ((pigmentGray ? pigmentGray + chroma * (detail[i + c] - pigmentGray) : detail[i + c]) / 128 - 1) *
+              (brow ? r.brows / 75 : lower ? stubble - 0.38 * youth : 1.12 - 0.62 * youth)
           : 1;
       px[i + c] =
         contrast *

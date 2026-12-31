@@ -3,8 +3,8 @@ import { smooth } from './performance.mjs';
 // Remove high-contrast embedded hairs from the ICT base colour before
 // adding the actor's independent pore detail, markings and facial fibres.
 // Sample the original pixels so coverage never depends on traversal order.
-export function shave(data, width, beard) {
-  const amount = smooth(17, 0, beard);
+export function shave(data, width, beard, gray = 0) {
+  const amount = stubbleLayers(beard, gray).lift;
   if (!amount) return;
   const source = data.slice();
   const scale = width / 1536;
@@ -48,4 +48,16 @@ export function beardCast(u, y, vermilion) {
   const jaw = smooth(cheekEdge, cheekEdge + 70, y) * smooth(392, 326, u) * smooth(892, 790, y);
   const moustache = 0.48 * smooth(473, 489, y) * smooth(517, 505, y) * smooth(111, 77, u);
   return lipGuard * smooth(0.15, 0, vermilion) * Math.max(jaw, moustache);
+}
+
+// The albedo already includes short dark hairs. Fade that layer as the
+// actor goes grey. Keep density and length on the independent fibre groom.
+export function stubbleLayers(beard, gray) {
+  const silver = gray / 100;
+  const original = smooth(17, 0, beard);
+  const lift = original + (1 - original) * 0.47 * silver;
+  // The donor pigment contains another beard. Preserve fine luminance
+  // without multiplying the donor's chroma by the number of fibres.
+  const detail = 0.55 + 0.72 * (beard / 100) * (1 - 0.55 * silver);
+  return { lift, detail, chroma: 1 - 0.74 * smooth(0, 28, beard) };
 }

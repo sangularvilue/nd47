@@ -1,5 +1,6 @@
 """Bind short film hairs in the original ICT chart and evaluate on the posed cache."""
 
+from whiskers import beard_offsets
 import bpy
 from mathutils.bvhtree import BVHTree
 import numpy as np
@@ -26,6 +27,7 @@ def bind_face_hair(head, part, recipe, materials, lashes_enabled=True):
     rng = np.random.default_rng(881)
     roots, tips, offsets, rad, lashes = [], [], [], [], []
     separate = set()
+    beard = []
     for sign in [-1, 1]:
 
         def add(x, y, dx, dy, arc, radius, lash=0):
@@ -93,6 +95,7 @@ def bind_face_hair(head, part, recipe, materials, lashes_enabled=True):
             arc = np.stack([sign * u * (512 - x) / 600, -u, u * 0.91], axis=1) * (
                 0.34 + recipe["beard"] * 0.021
             )
+            beard.append(len(roots))
             add(x, y, 0, 0, arc, rng.uniform(0.53, 1))
 
     # A second, finer layer sits underneath the stray hairs. Grow up from
@@ -134,6 +137,11 @@ def bind_face_hair(head, part, recipe, materials, lashes_enabled=True):
         (ids.index(a), ids.index(b), lashes == sign)
         for a, b, sign in [(1537, 1518, -1), (3751, 3732, 1)]
     ]
+    beard = np.asarray(beard, dtype=int)
+    lengths = np.linalg.norm(offsets[beard, -1], axis=1)
+    sweep = np.random.default_rng(7621).normal(0, 0.34, len(beard))
+    rad = np.asarray(rad)
+    rad[beard] *= 1.28
     splines = []
     for i, r in enumerate(rad):
         # Preserve the existing brow and beard seeds when swapping lash rigs.
@@ -150,6 +158,8 @@ def bind_face_hair(head, part, recipe, materials, lashes_enabled=True):
 
     def update(vertices):
         a, b = [np.einsum("ijk,ij->ik", vertices[tri], w) for tri, w in (start, end)]
+        if len(beard):
+            offsets[beard] = beard_offsets(vertices[start[0][beard]], lengths, sweep)
         co[:, :, :3] = a[:, None, :] * (1 - t) + b[:, None, :] * t + offsets
         for top, bottom, mask in lids:
             blink = 1 - np.clip((vertices[top, 1] - vertices[bottom, 1]) / 0.0075, 0, 1)

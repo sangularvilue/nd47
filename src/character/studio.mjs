@@ -764,10 +764,11 @@ if (audition) {
   );
   if (!stage.actor) await refresh();
 } else await refresh();
-if (['cheekVolume', 'chinDepth', 'noseWidth', 'eyeSmile', 'lidWeight', 'dentalShade', 'crownRound'].includes(query.get('edit'))) {
-  tab = 'Face';
+const editField = query.get('edit');
+if (editField && (Object.hasOwn(fields.Face, editField) || Object.hasOwn(fields.Hair, editField))) {
+  tab = Object.hasOwn(fields.Face, editField) ? 'Face' : 'Hair';
   controls();
-  $('edit-' + query.get('edit')).scrollIntoView({ block: 'center' });
+  $('edit-' + editField)?.scrollIntoView({ block: 'center' });
 }
 if (testing) window.test = { stage, recipe: () => r, seek, pause };
 window.ready = true;
