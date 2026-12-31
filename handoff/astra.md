@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Concern reading and upper lids · 55b039c, a09f7ec and §§120–122
+
+[Review the full reading](../docs/character/cast.html?reading=warning#reading) · [Compare the lids](../docs/character/cast.html#lid-lift). Adopt warning.mjs with story.mjs and studio.mjs for the Flow controls. Baked tracks use existing channels. Adopt lids.mjs and recipe.mjs together for signed lid weights, then regenerate caches for edited actors. Keep the cast defaults. The lightest setting can look startled. No campus entry points changed. The clip still needs work on the eyes and upper-face response.
+
 ## Silver hair · 1c145a3 and §§118–119
 
 [Review the motion and browser angles](../docs/character/cast.html#silver). Adopt groom.mjs for short graying cuts in the browser, and locks.py, silver.py and filaments.py together for Cycles. Reuse the guide export and regenerate the film passes. The renderer keeps the original treatment for dark browser cuts after a failed test on Ellis. Soren’s bright tips are less pronounced, though side views still show the shell above the ear. No recipe or campus changes.

@@ -98,21 +98,22 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Eight readings, one voice</h2>
-<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. At “Eyes return”, switch between Upper lip and Eye emphasis to compare the lids and brow on “knights”.</p>
+<h2>Reed · Nine readings, one voice</h2>
+<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Choose Concern and watch the gaze shift after “round”. The head follows, then the brow tightens on “warning”.</p>
 <div class="marks">
 <button data-reading="flow" aria-pressed="true">Flow</button>
 <button data-reading="warmth" aria-pressed="false">Smile</button>
 <button data-reading="attention" aria-pressed="false">Look back</button>
 <button data-reading="diction" aria-pressed="false">Upper lip</button>
 <button data-reading="inflection" aria-pressed="false">Eye emphasis</button>
+<button data-reading="warning" aria-pressed="false">Concern</button>
 <button data-reading="story" aria-pressed="false">Story</button>
 <button data-reading="quiet" aria-pressed="false">Quieter</button>
 <button data-reading="mature" aria-pressed="false">Earlier</button>
 </div>
 <div class="marks">
 <button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Befell</button><button data-at="108">Of</button><button data-at="111">M in May</button>
-<button data-at="115">May</button><button data-at="123">Blink</button><button data-at="128">Dip</button><button data-at="131">Return</button><button data-at="136">Queen</button><button data-at="143">Guinevere</button><button data-at="159">Glance</button><button data-at="165">Eyes return</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
+<button data-at="115">May</button><button data-at="123">Blink</button><button data-at="128">Dip</button><button data-at="131">Return</button><button data-at="136">Queen</button><button data-at="143">Guinevere</button><button data-at="159">Glance</button><button data-at="165">Eyes return</button><button data-at="168">Knights</button><button data-at="192">Round</button><button data-at="211">M in them</button><button data-at="217">Warning</button><button data-at="220">Release</button>
 </div>
 <div class="marks">
 <button id="back">−1 frame</button><button id="forward">+1 frame</button>
@@ -154,6 +155,19 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
 <a href="evidence/quiet-vowel.jpg"><img src="evidence/quiet-vowel.jpg" alt="Six phases of the original and adjusted vowel release"></a>
 </details>
+<section id="concern">
+<h2>Reed · From “round” to “warning”</h2>
+<p><a href="?reading=warning#reading">Play the full reading</a> · <a href="evidence/warning-reading.mp4">Open the film with sound</a> · <a href="../../character.html?take=flow&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;warning=100&amp;actor=Reed&amp;frame=217">Edit the Concern slider</a></p>
+<a href="evidence/warning.jpg"><img src="evidence/warning.jpg" alt="Reed shifting his attention, closing his lips on them and delivering warning"></a>
+<p>Read across each row. Frames 192, 199, 207, 211, 217, 221, 228 and 234. The latest render also includes updated eye and beard shading. For an isolated acting comparison use the Concern slider in the editor.</p>
+<p><a href="evidence/warning-cast.json">Lip motion across ten actors</a> · <a href="evidence/warning-contact.json">Film contact measurements</a></p>
+</section>
+<section id="lid-lift">
+<h2>Reed · Upper lid travel</h2>
+<p>Compare the original on the left with the lightest lid setting on the right. The first two rows show the shift from “and” to “warning”. The last two show the blink and its release. At full lift Reed looks startled, so the editor link starts halfway.</p>
+<a href="evidence/lid-lift.jpg"><img src="evidence/lid-lift.jpg" alt="Four pairs of eye crops showing wider eyes during speech and matching lids during the blink"></a>
+<p><a href="../../character.html?take=flow&amp;actor=Reed&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;warning=100&amp;frame=217&amp;edit=lidWeight&amp;lidWeight=-50">Edit Reed’s upper lids</a> · <a href="evidence/lid-lift.json">Ten-actor opening measurements</a></p>
+</section>
 <section id="silver">
 <h2>Soren · Silver hair under the window</h2>
 <p>Original on the left, revised on the right. Watch the bright tips at the crown and the left edge of the haircut. Both renders follow the same 35,280 strands.</p>
@@ -498,6 +512,7 @@ async function source(file) {
   return sources.get(file);
 }
 const readings = {
+  warning: ['evidence/warning-reading.mp4', 'Concern take', 'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100'],
   inflection: ['evidence/inflection-reading.mp4', 'Eye emphasis take', 'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0'],
   diction: ['evidence/diction-reading.mp4', 'Upper lip take', 'flow&warmth=100&attention=100&diction=100&eyeSmile=0'],
   attention: ['evidence/attention-reading.mp4', 'Look back take', 'flow&warmth=100&attention=100'],

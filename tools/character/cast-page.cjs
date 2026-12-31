@@ -151,6 +151,10 @@ const actors = require('../../assets/character/audition.json');
     assert.deepEqual(await page.locator('#smile a[href*="character.html"]').evaluateAll(links =>
       links.map(a => new URL(a.href).search)),
       ['Reed', 'Imani', 'Soren'].map(actor => '?take=flow&warmth=100&actor=' + actor + '&frame=136'));
+    assert.deepEqual(await page.locator('#concern img').evaluate(async image => {
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }), [1064, 440]);
     const take = page.locator('#take');
     for (const [selector, frame] of [['[data-at="123"]', 123], ['#back', 122], ['#forward', 123], ['[data-at="220"]', 220]]) {
       await page.click(selector);
@@ -167,12 +171,12 @@ const actors = require('../../assets/character/audition.json');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     await page.click('#slow');
-    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'diction', 'inflection', 'flow']) {
+    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'diction', 'inflection', 'warning', 'flow']) {
       await page.click('[data-reading="' + name + '"]');
       await page.waitForFunction(name => {
         const film = document.getElementById('take');
         return !document.querySelector('[data-reading]').disabled && !film.seeking &&
-          document.getElementById('editPose').href.endsWith('?take=' + ({inflection:'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0',diction:'flow&warmth=100&attention=100&diction=100&eyeSmile=0',warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
+          document.getElementById('editPose').href.endsWith('?take=' + ({warning:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100',inflection:'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0',diction:'flow&warmth=100&attention=100&diction=100&eyeSmile=0',warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
       }, name);
       assert.equal(await take.evaluate(t => Math.floor(t.currentTime * 24) + 50), 220);
       assert.equal(await take.evaluate(t => t.playbackRate), 0.5);
@@ -191,6 +195,17 @@ const actors = require('../../assets/character/audition.json');
     await page.waitForFunction(() => document.getElementById('editPose').href.endsWith(
       '?take=flow&warmth=100&attention=100&actor=Reed&frame=128'));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
+    deepLink.search = '?reading=warning';
+    await page.goto(deepLink.href);
+    await page.waitForFunction(() => document.querySelector('[data-reading="warning"]').getAttribute('aria-pressed') === 'true'
+      && document.getElementById('take').readyState >= 1);
+    await page.click('#reading [data-at="217"]');
+    await page.waitForFunction(() => document.getElementById('editPose').href.endsWith(
+      'warning=100&actor=Reed&frame=217'));
+    assert.deepEqual(await page.locator('#lid-lift img').evaluate(async img => {
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }), [768, 768]);
     assert.deepEqual(errors, []);
     console.log('Ten cast links, full sheet, synchronized studies and phone layout passed');
   } finally {

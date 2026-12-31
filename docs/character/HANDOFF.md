@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- [Concern reading with sound](cast.html?reading=warning#reading) · [Upper lid comparison](cast.html#lid-lift) · See §§120–122 for commands and limitations.
+
 - [Unlabeled age study](age-study.html) · [Ten life-stage portraits](evidence/ages.png) · [Edit Soren](../../character.html?take=ages&actor=Soren) · [Same identity in motion](evidence/age-motion.mp4). See section 66.
 
 - [Ten actors on one performance](cast.html) · [Edit the cast](../../character.html?take=audition) · [Film portraits](evidence/cast.png) · [WebGL video](evidence/cast-motion.mp4). See sections 63–65.
@@ -2176,3 +2178,19 @@ node --test --test-concurrency=1 tools/character/*test.mjs
 At 960 square with a fixed sensor crop and nine samples the left column is adult Reed at zero, the right at −100. Source frames 200, 217, 228 and 230 test opening, stress, closure and release. Compare the openness at 217 with the startled look at 200. Keep the current default. A separate 35% reduction in the lower orbital tint barely changed the pink margin. Dropped that experiment and used the original surface8 texture for both columns. The pink rim, smooth lid crease and weak visibility of individual upper lashes remain issues.
 
 The age study checked two rims over 186 frames for each of ten actors. At −100 the maximum increase per actor was 1.214–1.515 mm. No central gap changed from open to crossed, no mouth region changed, and all 60 rim samples with blink at least 0.98 stayed identical. These are landmark tests. They do not establish skin contact everywhere. The editor held adult Reed on frame 217 during an edit from −50 to +25 and undo.
+
+## 122 · Full Concern reading
+
+[Watch with sound](evidence/warning-reading.mp4) · [Switch takes at the same frame](cast.html?reading=warning#reading) · [Closing phrase](evidence/warning.jpg) · [Contact report](evidence/warning-contact.json). Source 55b039c. Adult audition Reed, maturity 1, eyeSmile 95, original lid weight 0, all five Flow gestures at 100. Relative to §106 this includes the more recent eye, skin and hair work. To isolate Concern, hold these settings in the editor and move only that slider. The signed lid comparison in §121 is a separate test.
+
+```sh
+bash tools/character/warning-proof.sh "$work/warning"
+READING_TAKE=flow CHARACTER_CPU_CANVAS=1 node tools/character/story-ui.cjs
+STUDIO_URL=http://127.0.0.1:3000/ node tools/character/cast-page.cjs
+```
+
+The proof script consolidates the tested steps. Here Cycles rendered cache rows 139–186 first, then 1–138 with the same camera and five samples at 384 square. The filament resolve ran as rows finished. The script's --assemble step checked the geometry, filtered hair through adjacent frames in source order and muxed the previous licensed AAC track. The compressed audio packet hash matched. FFprobe counted 186 video frames, 24 fps, 7.75 seconds. No tested upper incisor crossed the lower lip patch. The two batches meet at source frames 187–188 without a visible jump in the adjacent stills.
+
+I reviewed the audio and sampled motion. Reed glances up from the pause, smiles on Guinevere, closes his lips for “them” and rounds into “warning”. The eyes still hold too rigidly between glances and the forehead and cheeks barely respond to several changes in the mouth. The neck and collar still look separate. The performance timing is estimated from licensed speech. No matched facial recording or live-action equivalence assessment was available. The next useful test is a synchronized cheek and brow response on a fixed phrase, checked on multiple adults. Keep this as development footage.
+
+All 133 JS tests passed in two groups, as did 56 Python tests with one skip. The served cast page passed switching at frame 220, the Concern deep link and edit link at 217, ten cast links and the 375-pixel layout. The Cloud studio and download ZIP matched the twelve refreshed entries.
