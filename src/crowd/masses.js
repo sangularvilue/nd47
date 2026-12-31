@@ -19,7 +19,7 @@ import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 const ONE = new Set([10, 15]); // carried in one hand
 const CARRY = [0, 10, 11, 14, 15, 13]; // large things in the hands are drawn on the cards too: cooler, box, blanket, tote, plate (held.js)
 const CELLN = 16;
-export const LEVELS = { ultra: { reach: 70, most: 540, bodies: 12, cell: 40, fine: true, shadow: true }, high: { reach: 50, most: 330, bodies: 10, cell: 36, fine: true, shadow: true }, low: { reach: 30, most: 220, bodies: 7, cell: 32, shadow: false }, lite: { reach: 24, most: 90, bodies: 5, cell: 32, shadow: false, small: true } };
+export const LEVELS = { ultra: { reach: 60, most: 420, bodies: 12, cell: 40, fine: true, shadow: true }, high: { reach: 50, most: 330, bodies: 10, cell: 36, fine: true, shadow: true }, low: { reach: 30, most: 220, bodies: 7, cell: 32, shadow: false }, lite: { reach: 24, most: 90, bodies: 5, cell: 32, shadow: false, small: true } };
 
 // mean colour of the clothes an avatar was photographed in: [top, trousers]; behind them in uPhoto: its skin against that of its body on the sheet
 function photographed(A) {

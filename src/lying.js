@@ -18,6 +18,7 @@ const tone = (t, h) => { const m = Math.min(1, 0.15 + 1.05 * h); return [0, 1, 2
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (i, j, k) => { let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(k, 0x9e3779b1); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f *= f * (3 - 2 * f); g *= g * (3 - 2 * g); const a = hash(i, j, 7), b = hash(i + 1, j, 7), c = hash(i, j + 1, 7), d = hash(i + 1, j + 1, 7); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
+const FINE = 3.6; // metres from the eye to which a leaf is bent in 4 x 4 pieces, beyond it in 2 x 2
 const FAR = [2, 2, 2, 8], ways = (x, z) => (GROUND.maps ? GROUND.maps.at(x, -z) : FAR);
 // how leaves gather: the same rule as DRIFT in src/ambient.js
 function drift(x, z, d) {
@@ -74,7 +75,7 @@ export class Lying {
     const sm = new THREE.MeshBasicMaterial({ map, color: 0x000000, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     patch(sm, 'lyingShade', (sh) => { groundUniforms(sh); common(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vNear, vSoft;\n' + LIE).replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(1.0); vMapUv = lyUv; vSoft = mix(2.6, 3.2, lyTurf);').replace('#include <begin_vertex>', 'vec3 transformed = lyP + vec3(lyQ.x, 0.0, lyQ.z) * mix(0.04, 0.08, lyTurf) - vec3(0.0, mix(0.002, 0.006, lyTurf), 0.0); vNear = 1.0 - smoothstep(4.0, 7.0, distance(transformed, cameraPosition));');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vNear, vSoft; varying vec4 vLk;').replace('#include <map_fragment>', TORN + ' diffuseColor.a = 0.66 * vNear * (vLk.x > 17.0 ? smoothstep(0.5, 0.2, length(vLk.yz)) : vLk.x > 16.0 ? 0.6 * smoothstep(0.06, 0.0, abs(vLk.z - 0.07 * sin(vLk.y * 6.0 + fract(-vLk.w) * 40.0))) : smoothstep(0.05, 0.9, texture2D(map, vMapUv, vSoft).a)); if (diffuseColor.a < 0.01) discard;'); });
-    this.meshes = [[sheet(4, this.a[0]), m, 0], [sheet(2, this.a[1]), m, 0], [sheet(1, this.a[0]), sm, 3]].map(([g, mat, order]) => { const o = new THREE.Mesh(g, mat); o.frustumCulled = false; o.receiveShadow = mat === m; o.renderOrder = order; o.userData.sight = { mirror: false }; group.add(o); return o; });
+    this.meshes = [[sheet(4, this.a[0]), m, 0], [sheet(2, this.a[1]), m, 0], [sheet(1, this.a[0]), sm, 3], [sheet(1, this.a[1]), sm, 3]].map(([g, mat, order]) => { const o = new THREE.Mesh(g, mat); o.frustumCulled = false; o.receiveShadow = mat === m; o.renderOrder = order; o.userData.sight = { mirror: false }; group.add(o); return o; });
   }
   // the joints between the slabs of the walks, in squares of 2 m
   seams() { if (this.sg || !GROUND.seams) return; this.sg = new Map(); for (const { a, b } of GROUND.seams) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.2) continue; const s = [a[0], -a[1], (b[0] - a[0]) / L, -(b[1] - a[1]) / L, L], seen = new Set();
@@ -104,13 +105,13 @@ export class Lying {
     this.group.visible = on; if (!on) return; const state = SURF.count + (SURF.steps ? 'e' : '') + (GROUND.maps ? 'm' : '') + (GROUND.seams ? 'j' : '');
     if (state !== this.state) { this.state = state; this.patches.clear(); this.x = 1e9; } if (Math.hypot(cam.x - this.x, cam.z - this.z) < 0.4) return; this.x = cam.x; this.z = cam.z;
     if (!this.grid) { this.grid = new Map(); for (const t of trees) { if (t.con || t.h <= 4) continue; const k = Math.floor(t.x / 32) * 65536 + Math.floor(t.z / 32); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(t); } }
-    const n = [0, 0]; if (this.patches.size > 900) this.patches.clear();
-    for (const Z of [1, 2, 4]) { const W = SG * Z * SIDE, r1 = this.R * Z + 0.4, r0 = Z === 1 ? 0 : this.R * Z * 0.375 - 0.4, b = Z === 1 ? 0 : 1, A = this.a[b].array, cap = A.length / N;
+    const n = [0, 0]; let soft = 0; if (this.patches.size > 900) this.patches.clear();
+    for (const Z of [1, 2, 4]) { if (Z === 2) soft = n[1]; /* the shade under leaves is only for the smallest cells, which come first */ const W = SG * Z * SIDE, r1 = this.R * Z + 0.4, r0 = Z === 1 ? 0 : this.R * Z * 0.375 - 0.4, b = Z === 1 ? 0 : 1, A = this.a[b].array, cap = A.length / N;
       for (let i = Math.floor((cam.x - r1) / W); i <= Math.floor((cam.x + r1) / W); i++) for (let j = Math.floor((cam.z - r1) / W); j <= Math.floor((cam.z + r1) / W); j++) {
         const key = (i * 65536 + j) * 8 + Z; let p = this.patches.get(key); if (!p) this.patches.set(key, p = this.patch(Z, i, j));
-        for (let o = 0; o < p.length && n[b] < cap; o += N) { const d = Math.hypot(p[o] - cam.x, p[o + 1] - cam.z); if (d < r1 && d > r0) { for (let q = 0; q < N; q++) A[n[b] * N + q] = p[o + q]; n[b]++; } }
+        for (let o = 0; o < p.length && n[b] < cap; o += N) { const d = Math.hypot(p[o] - cam.x, p[o + 1] - cam.z); if (d < r1 && d > r0) { const k = Z === 1 && d > FINE ? 1 : b, B = this.a[k].array; if (n[k] >= cap) continue; for (let q = 0; q < N; q++) B[n[k] * N + q] = p[o + q]; n[k]++; } }
       } }
     this.a.forEach((a, i) => { a.clearUpdateRanges(); if (n[i]) { a.addUpdateRange(0, n[i] * N); a.needsUpdate = true; } }); this.count = n;
-    this.meshes.forEach((o, i) => { o.geometry.instanceCount = n[i % 2]; o.visible = n[i % 2] > 0; });
+    this.meshes.forEach((o, i) => { const k = i === 3 ? soft : n[i % 2]; o.geometry.instanceCount = k; o.visible = k > 0; });
   }
 }
