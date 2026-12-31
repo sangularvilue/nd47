@@ -152,14 +152,17 @@ export async function build(ctx) {
   scene.onAfterRender = function (...a) { after.apply(this, a); back(); };
 
   const c = new THREE.Vector3(), p = [0, 0], was = new THREE.Vector3(); let near = 1e9, tries = 0, fast = 0;
+  let cloth = null, drawn = false; // a flying camera may be inside before there is anything to see: a dark warm screen under the game's signs until it is, then half a second to let go
+  const veil = (on) => { if (on === drawn) return; drawn = on; if (!cloth) { cloth = document.createElement('div'); cloth.id = 'church-veil'; cloth.style.cssText = 'position:fixed;inset:0;background:#1c130c;pointer-events:none;z-index:3;opacity:0'; document.body.appendChild(cloth); } cloth.style.transition = on ? 'none' : 'opacity .5s'; cloth.style.opacity = on ? 1 : 0; };
   function update(dt, cam, player) {
     const [px, py] = uvOf(player.x, player.y); p[0] = px; p[1] = py; c.copy(cam).applyMatrix4(inv); near = Math.min(Math.hypot(c.x, Math.max(0, c.z - 44, -28 - c.z), Math.max(0, c.y - 20)), Math.hypot(px, Math.max(0, py - 44, -28 - py)));
     if (state === 0) { const v = was.distanceTo(cam) / Math.max(dt, 1e-3); fast = v > 9 && v < 200 ? fast + dt : 0; was.copy(cam); } // a flight is there in seconds
-    if (state === 0 && (ctx.stage || FILM || !lite || near < 90)) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
+    if (state === 0 && (ctx.stage || FILM || (fast > 0.4 && near < 600) || near < (lite ? 90 : quality === 'ultra' ? 420 : 210))) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
     hung.visible = near < 260; if (!ctx.stage && state !== 2 && player.level == null && py < 48.6 && inRoom(px, py)) { const q = fromUV(px, 48.7); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a church behind them
     const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6) || (Math.abs(c.x) < 6 && c.y < 9 && c.z > 38 && c.z < 66)) ? 1 : 0; /* for a flying camera too, from further off: it is fast */ doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
     for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1); // unloaded by godquad.js: let its arrays go now, not on the next visit
+    veil(state !== 2 && !ctx.stage && !FILM && c.y < 20 && c.y > -1 && inRoom(c.x, c.z));
     if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; lit.rest(); return; }
     const cin = c.y < 18 && c.y > 0 && (inRoom(c.x, c.z) || (pin && Math.hypot(c.x - px, c.z - py) < 9)), front = c.z > 46 && c.z < 85 && Math.abs(c.x) < 3 + (c.z - 46) * 0.62 && c.y < 14;
     root.visible = ctx.stage || cin || (front && doors.open > 0); deep = !ctx.stage && cin && pin && c.z < 41 && doors.open === 0; me = player; for (const g of shells) if (cin) g.visible = false;
