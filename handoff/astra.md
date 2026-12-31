@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Face shape presets and growing necks · eb70fe0 and f7369db
+
+[Compare all ten at frame 165](../docs/character/cast.html#contour) · [Soren in Cycles](../docs/character/evidence/contour-Soren.jpg) · [Reproduce §§107–109](../docs/character/HANDOFF.md). Adopt contour.mjs, face.mjs, recipe.mjs, nd47.mjs, studio.mjs and ages.json together. Add contour=1 to a casting link for editable cheek fullness, chin projection and nostril width. Saved values default to zero on older actors. Younger necks now blend earlier into the jaw. No campus edits. The cast still shares too much eye and mouth acting, and the older faces need more convincing soft tissue.
+
 ## Shared dental measurements and eye acting · 4d94877 and f633738
 
 [Watch Reed](../docs/character/cast.html?reading=inflection#reading) · [Compare the eyes](../docs/character/cast.html#inflection) · [Reproduce §§105–106](../docs/character/HANDOFF.md). Deploy dental-arch.mjs with enamel.mjs. The old Studio trim discrepancy is resolved for all 451 retained tooth vertices. The optional Flow control Eye emphasis needs inflection.mjs, story.mjs, studio.mjs and character.html. Use Eyes return and switch between Upper lip and Eye emphasis. The peak looks close to surprise. Leave this at zero unless directing the line. The older footage also predates a lip correction near the end of the replay. No live campus changes.

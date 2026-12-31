@@ -1948,3 +1948,27 @@ node tools/character/throat.mjs "$work/inflection/take.json"
 node tools/character/contour-web.cjs "$work/after" "$work/inflection/take.json" --young-only
 montage "$work"/{before,after}/{Reed,Mina,Amara}.png -crop 244x168+70+164 -tile 3x2 -geometry +1+1 -background '#202529' -quality 97 "$work/contour-neck.jpg"
 ```
+
+## 109 · Ten actors at the return glance (eb70fe0 + f7369db)
+
+[Interactive comparison](cast.html#contour) · [WebGL originals](evidence/contour-base.jpg) · [WebGL edits](evidence/contour.jpg) · [Soren in Cycles](evidence/contour-Soren.jpg)
+
+Use the §106 take, the §96 rendering environment, CHARACTER_HDR and a local server on port 4173. Run from the checkout root with a fresh output directory. On this two-CPU Cloud instance run the browser and Blender jobs sequentially.
+
+```sh
+export CHARACTER_CPU_CANVAS=1 OPENBLAS_NUM_THREADS=1
+bash tools/character/contour-proof.sh "$work/shape" "$work/inflection/take.json"
+bash tools/character/contour-film.sh "$work/shape" "$work/inflection/take.json" Soren
+node --test --test-concurrency=1 tools/character/*test*.mjs
+node --test tools/character/contour-rig.mjs
+node tools/character/contour-ui.cjs
+node tools/character/cast-page.cjs
+```
+
+I ran the browser and measurement components separately and used --assemble. The adults use eb70fe0 and the three young actors were rerendered at f7369db, which only changes the neck for those growth stages. Each pair uses a single WebGL head at 384 px and a held sample of the same 24 fps performance. Show original shapes toggles both the image and the recipe link. Lane passed signed editing, save and exact undo at 165 without rebuilding the head. All 114 JS tests passed and the separate browser test preserved the eyes and teeth in Film and Studio. The mobile pack only has 51 vertices, so identical offsets at retained vertices provide little close-up detail.
+
+Soren uses two saved recipes, a 95 mm portrait setup and six samples per exposure. The edited row narrows his cheeks and widens the alae. His upper eyelids and midface still look too smooth to sell advanced age. The sharp gray hair, mottled beard and surprised stare are distracting. Independent agent review of the ten browser portraits also called out nearly identical glossy eyes and rounded mouth shapes. The next acting study should vary the response of each face to the same controls while keeping gaze targets, phoneme contacts and timing fixed. No new motion or human viewer judgment in this study. §106 remains the sustained performance reference.
+
+Scratch space note for this Cloud instance only. The obsolete generated face.bin files in /dev/shm/acting/guard, /dev/shm/acting/run/speech, /dev/shm/may/speech and /dev/shm/brow/final were losslessly archived alongside their caches as face.bin.zst. Restore with zstd -d if needed. The active Flow and §106 caches remain available.
+
+The release archive and the live page matched for all 14 refreshed files. Playwright passed both shape sets, all ten links, video playback and phone layout.

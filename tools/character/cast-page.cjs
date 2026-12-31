@@ -43,6 +43,23 @@ const actors = require('../../assets/character/audition.json');
       await page.waitForFunction(i => document.querySelectorAll('video')[i].currentTime > 0.25, i);
       await video.evaluate(v => v.pause());
     }
+    for (const original of [true, false]) {
+      await page.locator('#originalShapes').setChecked(original);
+      const links = await page.locator('#contourCards a').evaluateAll(nodes => nodes.map(a => a.href));
+      assert.equal(links.length, 10);
+      for (const [i, link] of links.entries()) {
+        const q = new URL(link).searchParams;
+        assert.equal(q.get('actor'), require('../../assets/character/ages.json')[i].name);
+        assert.equal(q.has('contour'), !original);
+      }
+      const size = await page.locator('#contourCards span').first().evaluate(async tile => {
+        const image = new Image();
+        image.src = getComputedStyle(tile).backgroundImage.slice(5, -2);
+        await image.decode();
+        return [image.width, image.height];
+      });
+      assert.deepEqual(size, [1920, 768]);
+    }
     assert.deepEqual(await page.locator('#rangeCards a').evaluateAll(nodes =>
       nodes.map(a => new URL(a.href).search)), require('../../assets/character/ages.json')
       .map(a => '?take=quiet&cast=ages&actor=' + a.name + '&frame=115'));

@@ -48,11 +48,16 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #retakes figure { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:6px }
 #retakes span { display:block; overflow:hidden; aspect-ratio:1 }
 #retakes img { width:400%; height:200%; border-radius:0; transform:translate(var(--x),var(--y)) }
-#rangeCards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px 10px; margin-bottom:16px }
-#rangeCards a { text-decoration:none }
-#rangeCards span { display:block; background:url('evidence/quiet-range.jpg') var(--x) var(--y)/500% 200%; aspect-ratio:1; border-radius:8px; margin-bottom:6px }
-#rangeCards a:hover span { outline:2px solid #a8e5cb }
-@media(max-width:740px){#rangeCards {grid-template-columns:repeat(2,minmax(0,1fr))}}
+:is(#rangeCards,#contourCards) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px 10px; margin-bottom:16px }
+:is(#rangeCards,#contourCards) a { text-decoration:none }
+:is(#rangeCards,#contourCards) span { display:block; background:url('evidence/quiet-range.jpg') var(--x) var(--y)/500% 200%; aspect-ratio:1; border-radius:8px; margin-bottom:6px }
+:is(#rangeCards,#contourCards) a:hover span { outline:2px solid #a8e5cb }
+@media(max-width:740px){:is(#rangeCards,#contourCards) {grid-template-columns:repeat(2,minmax(0,1fr))}}
+#contourCards span { background-image:url('evidence/contour.jpg') }
+#contourCards.original span { background-image:url('evidence/contour-base.jpg') }
+#contourCards small { display:block; font-variant-numeric:tabular-nums }
+#contour label { display:inline-flex; gap:8px; padding:10px 14px; background:#262c31; border-radius:8px; cursor:pointer }
+#contour input { accent-color:#a8e5cb }
 #surface { margin:44px 0 }
 #surface h2 { margin:0 0 16px }
 #surface .study { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr); gap:28px }
@@ -88,7 +93,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#inflection">Eye emphasis</a> &nbsp; <a href="#crowns">Teeth</a> &nbsp; <a href="#diction">Jaw and lip</a> &nbsp; <a href="#orbit">Smile around eyes</a> &nbsp; <a href="#lashes">Lashes</a> &nbsp; <a href="#chamber">Cornea test</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#smile">Compare smiles</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
+<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#contour">Face shapes</a> &nbsp; <a href="#inflection">Eye emphasis</a> &nbsp; <a href="#crowns">Teeth</a> &nbsp; <a href="#diction">Jaw and lip</a> &nbsp; <a href="#orbit">Smile around eyes</a> &nbsp; <a href="#lashes">Lashes</a> &nbsp; <a href="#chamber">Cornea test</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#smile">Compare smiles</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
@@ -149,6 +154,19 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
 <a href="evidence/quiet-vowel.jpg"><img src="evidence/quiet-vowel.jpg" alt="Six phases of the original and adjusted vowel release"></a>
 </details>
+<section id="contour">
+<h2>Ten faces · One line of dialogue</h2>
+<p>Switch between the original age study and three new shape edits. Each portrait opens the matching actor at frame 165. The numbers below each name give cheek fullness, chin projection and nostril width on a scale from −100 to +100.</p>
+<label><input type="checkbox" id="originalShapes"> Show original shapes</label>
+<div id="contourCards"></div>
+<small>WebGL Film preview · <a href="evidence/contour.jpg">Full-size edits</a> · <a href="evidence/contour-base.jpg">Originals</a> · <a href="evidence/contour-neck.jpg">Younger necks before and after</a></small>
+<div class="pair">
+<a href="evidence/contour-Soren.jpg"><img src="evidence/contour-Soren.jpg" alt="Soren at frames 115 and 165, original above and edited below"></a>
+<div><h3>Soren in Cycles</h3>
+<p>Read across for the change in expression. Compare each column vertically for the shape edits. The lower row has leaner cheeks, a more prominent chin and wider nostrils.</p>
+<p>Open Soren at <a href="../../character.html?take=flow&amp;cast=ages&amp;actor=Soren&amp;contour=1&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;edit=cheekVolume&amp;frame=115">frame 115</a> or <a href="../../character.html?take=flow&amp;cast=ages&amp;actor=Soren&amp;contour=1&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;edit=cheekVolume&amp;frame=165">frame 165</a>.</p></div>
+</div>
+</section>
 <section id="inflection">
 <h2>Reed · A glance back on “knights”</h2>
 <video controls playsinline muted loop preload="metadata" src="evidence/inflection.mp4" aria-label="The original delivery on the left and a stronger eye response on the right"></video>
@@ -479,6 +497,7 @@ take.onratechange = () => {
   button.textContent = take.playbackRate === 0.5 ? 'Normal speed' : 'Half speed';
 };
 take.onpause = take.onseeked = take.ontimeupdate = () => showFrame(frame());
+const { contours } = await import('../../src/character/contour.mjs');
 const range = await (await fetch('../../assets/character/ages.json')).json();
 for (const [i, actor] of range.entries()) {
   const card = document.createElement('a');
@@ -488,7 +507,23 @@ for (const [i, actor] of range.entries()) {
   tile.style.setProperty('--y', i < 5 ? '0%' : '100%');
   card.append(tile, actor.name + ' ↗');
   document.getElementById('rangeCards').append(card);
+  const portrait = card.cloneNode(true);
+  portrait.append(document.createElement('small'));
+  document.getElementById('contourCards').append(portrait);
 }
+const originalShapes = document.getElementById('originalShapes');
+originalShapes.onchange = () => {
+  const original = originalShapes.checked;
+  document.getElementById('contourCards').classList.toggle('original', original);
+  document.querySelectorAll('#contourCards a').forEach((card, i) => {
+    const actor = range[i];
+    card.href = '../../character.html?take=flow&cast=ages&warmth=100&attention=100&diction=100&inflection=100' +
+      '&frame=165&edit=cheekVolume&actor=' + encodeURIComponent(actor.name) + (original ? '' : '&contour=1');
+    card.querySelector('small').textContent = (original ? [0, 0, 0] : contours[actor.identity])
+      .map(n => n > 0 ? '+' + n : n).join(' / ');
+  });
+};
+originalShapes.onchange();
 const actors = await (await fetch('../../assets/character/audition.json')).json();
 for(const actor of actors) {
   const link = document.createElement('a');
