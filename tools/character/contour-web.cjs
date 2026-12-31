@@ -11,7 +11,7 @@ runCache(async page => {
     fs.writeFileSync(join(out, name + '.json'), JSON.stringify(actor, null, 2));
     console.log(name);
   });
-  await page.evaluate(async track => {
+  await page.evaluate(async ({ track, youngOnly }) => {
     const { createStage } = await import('./src/character/stage.mjs');
     const { withContour } = await import('./src/character/contour.mjs');
     const { validate } = await import('./src/character/recipe.mjs');
@@ -21,6 +21,7 @@ runCache(async page => {
     document.body.append(mount);
     const stage = createStage(mount);
     for (const actor of actors) {
+      if (youngOnly && actor.growth === 'Adult') continue;
       let original;
       for (const r of [actor, withContour(actor)]) {
         await stage.load(validate(r), { level: 'film', view: 'Face', mode: 'Talk', filmAngle: true }, track);
@@ -30,5 +31,5 @@ runCache(async page => {
         await savePortrait(r.name + (r === actor ? '-base' : ''), stage.canvas.toDataURL(), stage.actor.recipe);
       }
     }
-  }, track);
+  }, { track, youngOnly: process.argv.includes('--young-only') });
 });

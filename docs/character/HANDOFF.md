@@ -1934,3 +1934,17 @@ An independent agent reviewing the five pairs found the recognition beat clearer
 Set contour=1 on a casting link to apply an editable preset to each identity. Saved recipes retain cheekVolume, chinDepth and noseWidth as signed controls. Omitted keys default to zero. Keep the age recipes and recipe.mjs in sync with face.mjs, contour.mjs, nd47.mjs and studio.mjs. The rest pose is copied on first edit, so a drag never accumulates error or rebakes the scalp. The 51-vertex mobile face retains only a few samples of the edit.
 
 The four-pack displacement and recipe tests passed with node --test tools/character/contour-test.mjs. An initial WebGL test with node --test tools/character/contour-rig.mjs passed on Film and Studio. The ten-actor study at sample 165 revealed a fold beneath the youngest jaw in the original and sculpted versions. Check that separately before adopting.
+
+## 108 · Growing necks and jaw folds
+
+[Old placement above, adjusted below](evidence/contour-neck.jpg) · [Head-local depth samples in mm](evidence/contour-throat.json)
+
+The four front neck rows on Reed folded upward at the end of the jaw. In face.mjs the growth stage now shifts the front of the neck blend toward the chin by up to 24 mm at its start and 16 mm at its end in scan coordinates. Adult weights and garment contact code stay unchanged. At frame 165 the four rows now descend to 115.9, 117.7, 121.5 and 126.6 mm below the eyes. Reed has the smallest spacing, 1.35 mm at frame 192. No reversed intervals on these rows over 186 frames for Reed, Mina and Amara. This limited test uses the full-resolution pack and body pose with mobile shading options. It does not establish clearance on the entire neck. Reed still has an abrupt shadow under the jaw and Amara has little separation from the neck.
+
+Use the §106 baked take and serve the checkout on 4173. The before images use eb70fe0. The after images used --young-only. For both runs use CHARACTER_CPU_CANVAS=1.
+
+```sh
+node tools/character/throat.mjs "$work/inflection/take.json"
+node tools/character/contour-web.cjs "$work/after" "$work/inflection/take.json" --young-only
+montage "$work"/{before,after}/{Reed,Mina,Amara}.png -crop 244x168+70+164 -tile 3x2 -geometry +1+1 -background '#202529' -quality 97 "$work/contour-neck.jpg"
+```

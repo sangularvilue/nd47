@@ -513,7 +513,13 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       front = Math.cos(angle);
     // Preserve the underside of the chin at the front, blend earlier at the sides.
     const nape = youth * (0.52 + 0.48 * smooth(0.52, -0.55, front));
-    const mix = smooth(0.102 - 0.018 * nape + 0.027 * Math.max(0, front), 0.173 - 0.031 * nape, depth);
+    // With a proportionally larger skull, the underside reaches the
+    // throat earlier. A late handoff reverses the first rows of the neck.
+    const throat = youth * smooth(0.2, 0.9, front);
+    const mix = smooth(
+      0.102 - 0.018 * nape + 0.027 * Math.max(0, front) - 0.024 * throat,
+      0.173 - 0.031 * nape - 0.016 * throat, depth,
+    );
     const spread = smooth(0.126, 0.214, depth);
     const tendon = Math.exp(-(((Math.abs(side) - (0.82 - 0.58 * spread)) / 0.14) ** 2)) * Math.max(0, front);
     neck.push({ k, depth, mix, side, front, spread, tendon });
