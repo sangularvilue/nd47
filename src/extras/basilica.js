@@ -5,7 +5,7 @@ import { small } from '../small.js';
 import { squeeze, squeezeEnd } from '../astc.js';
 import { FILM } from '../level.js';
 import * as THREE from 'three';
-import { compileWorld } from '../compile.js';
+import { alone, compileWorld } from '../compile.js';
 import { loadParts, ALTAR, LADY } from './basilica/altar.js';
 import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SHADE, roomOf, SUN, GI_SCALE, sunLocal, lowSegments, DOOR } from './basilica/plan.js';
 import { buildModel } from './basilica/model.js';
@@ -98,8 +98,8 @@ export async function build(ctx) {
   }
   function snapshot() { // one picture of the nave for polished stone, brass and gilding to reflect
     const rt = new THREE.WebGLCubeRenderTarget(quality === 'ultra' ? 256 : 128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cam = new THREE.CubeCamera(0.2, 90, rt); root.add(cam); cam.position.set(0, 4.2, 25); cam.updateMatrixWorld(true);
-    const hid = scene.children.filter((o) => o !== root && !o.isLight && o.visible), vis = root.visible, sh = renderer.shadowMap.autoUpdate, bg = scene.background, fog = scene.fog; for (const o of hid) o.visible = false; root.visible = true; beams.visible = false; if (dust) dust.visible = false; scene.background = null; scene.fog = null; renderer.shadowMap.autoUpdate = false;
-    try { cam.update(renderer, scene); U.uRoom.value = rt.texture; U.uRoomOn.value = 1; } finally { for (const o of hid) o.visible = true; root.visible = vis; beams.visible = true; if (dust) dust.visible = true; scene.background = bg; scene.fog = fog; renderer.shadowMap.autoUpdate = sh; root.remove(cam); }
+    const back = alone(scene, root), vis = root.visible, sh = renderer.shadowMap.autoUpdate, bg = scene.background, fog = scene.fog; root.visible = true; beams.visible = false; if (dust) dust.visible = false; scene.background = null; scene.fog = null; renderer.shadowMap.autoUpdate = false;
+    try { cam.update(renderer, scene); U.uRoom.value = rt.texture; U.uRoomOn.value = 1; } finally { back(); root.visible = vis; beams.visible = true; if (dust) dust.visible = true; scene.background = bg; scene.fog = fog; renderer.shadowMap.autoUpdate = sh; root.remove(cam); }
   }
   async function shadeMap(url) { // soft shade in the corners, seen in plan at two heights
     const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }), c = document.createElement('canvas'), w = SHADE.nx, h = SHADE.nz; c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
