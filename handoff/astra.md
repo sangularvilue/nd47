@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Shared dental measurements and eye acting · 4d94877 and f633738
+
+[Watch Reed](../docs/character/cast.html?reading=inflection#reading) · [Compare the eyes](../docs/character/cast.html#inflection) · [Reproduce §§105–106](../docs/character/HANDOFF.md). Deploy dental-arch.mjs with enamel.mjs. The old Studio trim discrepancy is resolved for all 451 retained tooth vertices. The optional Flow control Eye emphasis needs inflection.mjs, story.mjs, studio.mjs and character.html. Use Eyes return and switch between Upper lip and Eye emphasis. The peak looks close to surprise. Leave this at zero unless directing the line. The older footage also predates a lip correction near the end of the replay. No live campus changes.
+
 ## Incisor controls · 4817085 and a83cdf9
 
 [Inspect four speech poses and playback](../docs/character/cast.html#crowns) · [Reproduce §§103–104](../docs/character/HANDOFF.md). Two opt-in Face sliders change the enamel shade and the upper incisor corners. Adopt recipe, enamel, face, nd47 and studio together, including the two updated cast lists. Ship the dentition and cycles changes for the offline shader. Corner changes are already baked into the posed export. Older saves default to zero for both fields. No animation retiming or campus changes. The differences are subtle. Keep these decisions per character.

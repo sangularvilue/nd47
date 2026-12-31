@@ -1904,3 +1904,27 @@ node tools/character/dental-arch.mjs | cmp - src/character/dental-arch.mjs
 node --test tools/character/{dental,enamel}-test.mjs
 node tools/character/crown-cast.cjs "$work/round/cache"
 ```
+
+## 106 · Eye emphasis on “knights” (f633738)
+
+[7.75-second performance](cast.html?reading=inflection#reading) · [Threefold replay](cast.html#inflection) · [Matched frames](evidence/inflection.jpg) · [Geometry](evidence/inflection.json) · [Edit at 165](../../character.html?take=flow&actor=Reed&frame=165&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0)
+
+The new Flow slider opens the upper lids as the glance returns, raises the brows with a slight lead on the actor’s left, then raises the cheeks and narrows the lids on the vowel. It uses the original gaze, head and voice. The layer is keyed to this specific recording and bakes into human.v1 tracks. Keep the default at zero. The review uses 100%. The exported performance curves matched the editor mixer exactly.
+
+Use the §96 dependencies, server on 4173, CHARACTER_HDR, and the three completed studies with passes and source caches. Use separate fresh directories for retakes. These commands expect §91 Flow, §95 attention and §102 diction respectively.
+
+```sh
+bash tools/character/inflection-proof.sh "$work/flow" "$work/attention" "$work/diction" "$work/inflection"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character
+READING_TAKE=flow node tools/character/story-ui.cjs
+node tools/character/cast-page.cjs
+```
+
+I ran the component commands and then --assemble. The new 21 five-sample Cycles exposures replace 161–181 of the 186-frame reading. retake.py shares the two-frame hair filter overlap with §102. All object transforms and hair offsets matched. The AAC payload hashes match. Same voice credit as §102. The 72-frame silent replay compares a second of speech. The stills put the §102 reading above the new one.
+
+In head-local mm the left lid gap opens from 8.86 to 10.18 at frame 165 and narrows from 8.75 to 7.87 at 173. At frame 181 it is within 0.04 mm of baseline. Cheek shapes affect nearby soft tissue. The historical film also uses pre-correction mouth poses at 175–178. The largest central lip gap difference is 0.755 mm against the historical cache and 0.112 mm against the current rig with Eye emphasis off. No sampled central incisor crossings in the new 24 speaking poses. The comparison is useful for the upper face. Avoid attributing the entire lip difference to Eye emphasis.
+
+An independent agent reviewing the five pairs found the recognition beat clearer but close to surprise, with too much simultaneous eye opening for the accompanying cheek movement. I see the same risk. This is still authored facial timing, with no human screening or live-action result established. To make room I consolidated byte-identical generated hair curve archives in the Cloud scratch studies. The original paths remain accessible through links. Use fresh output folders as the scripts do.
+
+112 JavaScript tests passed. Python passed 51 with one optional cache check skipped. Playwright passed seek, edit, cast link, export and reset in the editor, then playback, take switching, ten links and narrow layout in the packaged review. ZIP integrity and 15 changed files matched the served copies.
