@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Eye lighting · 5cda8cc
+
+[Compare Soren in motion](../docs/character/cast.html#iris-layer) · [Reproduce §§114–115](../docs/character/HANDOFF.md). Bring face.mjs, iris.mjs and lids.mjs over together. Both portrait tiers use a separate reflection over the iris and track the lower lid. Cycles also needs optics.py and cycles.py plus a fresh export. No changes to campus scenes, gaze targets or saved recipes. Check pale eyes during squints before adopting across the cast. The one-second test still reads as CG.
+
 ## Stubble and jaw motion · 5a242c0
 
 [Play the one-second comparison and slow replay](../docs/character/cast.html#stubble) · [Reproduce §§112–113](../docs/character/HANDOFF.md). Use face.mjs and shave.mjs together. studio.mjs adds direct Hair links. Cycles needs both fibers.py and whiskers.py. The existing gray and beard values now control the underlying beard shadow, and the strands follow the moving skin. No change to the rig contract. Regenerate bearded portraits when adopting. Only a short motion study has been reviewed.

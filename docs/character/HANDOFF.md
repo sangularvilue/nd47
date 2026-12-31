@@ -2056,3 +2056,23 @@ python -m unittest discover -s tools/character
 124 JS passes, 54 Python passes and one skip. The two 24-frame export folders differ only in scene.json and the two iris textures. Face and outfit streams are byte identical. The maximum absolute change in ViewLayer.Eye.R across the two 12-sample renders was zero at each of frames 157, 165 and 173. This checks coverage only.
 
 Cloud scratch storage note. Under /workspace/hero/look the generated scene.json files in ease, study, roll, voice, fresh, folds and inflection were losslessly compressed and verified to make room for this study. Run `zstd -d scene.json.zst` in the desired folder before reusing one of those caches.
+
+## 115 · Soren under the same window (5cda8cc)
+
+[Play](cast.html#iris-layer) · [Cycles crops](evidence/iris-layer.jpg) · [WebGL crops](evidence/iris-layer-web.jpg)
+
+Use §96 dependencies, CHARACTER_HDR and the §106 take. Use §110 weight/0.json and §113 stubble/0/*.png. With the checkout served at 4173, export the control at e306125 before switching both the server and working tree to this revision. Browser tests load the baseline face module from git. Use fresh output folders.
+
+```sh
+export CHARACTER_CPU_CANVAS=1 OPENBLAS_NUM_THREADS=1
+node tools/character/export.cjs "$work/control" 24 "$work/weight/0.json" "$work/inflection/take.json" Talk "$(seq -s, 156 179)"
+# Switch to the revision containing iris-proof.sh
+bash tools/character/iris-proof.sh "$work/eyes" "$work/inflection/take.json" "$work/weight/0.json" "$work/control" "$work/stubble"
+node tools/character/cast-page.cjs
+```
+
+I ran the render components separately and used --assemble. Controls are on the left. The 95 mm Cycles crops use a 1280 px sensor render, 12 samples and 5% raw grain. The two 320 px full shots use five samples, 6× filament supersampling and the same exposure. The silent video plays frames 156–179 once at 24 fps and once at one-third speed. The longer licensed reading predates this pass.
+
+The pale iris has less of a spoke pattern and the lower edge sits in shadow. The difference is smaller in the full shot, especially during the squints. The open-eyed beat still looks startled, and the hair catches a hard bright rim. This remains a synthetic performance with estimated timing.
+
+The browser study matched 24,845 Film and 5,829 Studio vertices and both eye transforms per tier before and after shading at frame 165. The final WebGL fill recovers some blue-gray but Studio loses most eyelash detail. The packaged page passed the ten-actor, playback and phone layout checks. All ten refreshed entries matched the served package.
