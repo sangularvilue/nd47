@@ -1,3 +1,4 @@
+import { warningLayer } from './warning.mjs';
 import { inflectionLayer } from './inflection.mjs';
 import { dictionLayer } from './diction.mjs';
 import { attentionLayer } from './attention.mjs';
@@ -44,19 +45,35 @@ export function storyMixer(quiet, story) {
   // Diction edits the same upper lip as Smile. Rebase it after any smile edit.
   let diction = 0;
   let articulate = tracks.incisorContact ? dictionLayer(tracks) : null;
+  // Both gestures append to the sparse jaw curve. Always add the closing
+  // phrase last, including when another slider rebuilds the earlier keys.
+  let warning = 0;
+  let caution = tracks.incisorContact ? warningLayer(tracks) : null;
+  function refreshWarning() {
+    caution = warningLayer(tracks);
+    caution(warning);
+  }
   function refreshDiction() {
     articulate = dictionLayer(tracks);
     articulate(diction);
+    refreshWarning();
   }
   return {
     tracks,
+    setWarning: caution && (percent => {
+      caution(percent);
+      warning = percent;
+    }),
     setInflection: emphasize && (percent => {
       emphasize(percent);
       inflection = percent;
     }),
     setDiction: articulate && (percent => {
+      if (!Number.isFinite(percent) || percent < 0 || percent > 150) throw RangeError('Invalid diction');
+      caution(0);
       articulate(percent);
       diction = percent;
+      refreshWarning();
     }),
     setAttention: direct && (percent => {
       direct(percent);
@@ -65,6 +82,7 @@ export function storyMixer(quiet, story) {
     setWarmth: apply && (percent => {
       if (!Number.isFinite(percent) || percent < 0 || percent > 150) throw RangeError('Invalid warmth');
       warmth = percent;
+      caution(0);
       // Restore the independent stretch and jaw channels before rebasing.
       articulate(0);
       apply(warmth);
@@ -74,6 +92,7 @@ export function storyMixer(quiet, story) {
       if (!ranges[index] || !Number.isFinite(percent) || percent < 0 || percent > 150)
         throw RangeError('Invalid story accent');
       // Unbake the layers before changing an overlapping word accent.
+      caution?.(0);
       emphasize?.(0);
       articulate?.(0);
       direct?.(0);

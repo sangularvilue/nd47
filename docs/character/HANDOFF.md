@@ -2142,3 +2142,20 @@ WebGL portrait hair in groom.mjs now uses signed strip widths and tangents to tu
 The Studio sheet holds frame 165, sweeps camera yaw through −0.73, 0 and +0.73 radians and compares the default Three material with the revised one on the same 30,963 vertices. The first trial made thick spikes and another exposed bald patches. The remaining hard edge above the ear is especially clear in the right column. The rejected sheet shows Ellis in Film with the experimental shader applied regardless of gray. His dark curls lost separation. The final shader fades in from gray 35 to 80 and length 4 cm down to 2 cm. The thresholds are visual choices. Intermediate grays need a wider motion test. Existing readings have not been rerendered.
 
 129 JavaScript passes. The archive matched all 11 refreshed entries at port 3000. The packaged page passed playback, cast navigation and phone layout. A rerun of silver-web.cjs against the served studio yielded a byte-identical JPEG. The proof script regenerates the EXRs required for silver-check.py. Only the resolved frames, curves and measurements were retained in Cloud scratch.
+
+## 120 · Concern on “warning”
+
+Based on 472053c. Adopt warning.mjs, story.mjs and studio.mjs together. In the Flow editor the new Concern button seeks to frame 217. Its slider is opt-in and goes from 0 to 150. The URL parameter is warning. The performance saves as ordinary human.v1 curves, with no separate player code. Order matters internally because both diction and concern append sparse jaw offsets. The mixer removes the later gesture before rebuilding an earlier one and reapplies it last.
+
+The direction is a change in intention at the end of the reading. The eyes move first after “round”, the head follows, one brow tightens more than the other, and the jaw releases after “warning”. The timings are authored against the existing licensed voice. They are estimates. At 0 the tracks generated from all four previous expressions at 100 match the §106 archived tracks exactly.
+
+```sh
+node tools/character/warning-track.mjs "$work/before.json" 0
+node tools/character/warning-track.mjs "$work/take.json"
+node tools/character/warning-audit.mjs "$work/before.json" "$work/take.json"
+node --test tools/character/warning-test.mjs
+```
+
+[Ten-actor aperture check](evidence/warning-cast.json). This uses the age study with contour edits, Film landmarks 5533 and 5517 and scaled local vertical distances. All ten retain their original central M gap within 0.001 mm at 211 and 212. At 217 the added vowel opening ranges from 4.756 to 5.970 mm. Negative gaps mean slight vertical overlap of the two reference points. This check does not measure the entire contact surface. The ten-actor study includes young versions. The film uses the adult audition Reed. One complete sparse export at 24 fps had zero incisor-to-lower-lip patch crossings at all 186 measured source frames. The first three unit tests passed.
+
+The Cloud restart discarded previous /dev/shm working folders, including the old reading passes. The new proof script rebuilds a full take from tracked inputs. It needs the §96 dependencies, room HDR and local server. Only the original audio stream of the archived film is reused.

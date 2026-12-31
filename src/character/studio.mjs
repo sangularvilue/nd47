@@ -258,14 +258,14 @@ upload('file', (raw) => {
 });
 $('import').onclick = () => $('trackFile').click();
 let accentValues;
-const expressionValues = { warmth: 0, attention: 0, diction: 0, inflection: 0 };
+const expressionValues = { warmth: 0, attention: 0, diction: 0, inflection: 0, warning: 0 };
 function accentPanel(mixer) {
   $('accents').hidden = !mixer;
   $('smileHint').hidden = !mixer?.setWarmth;
   $('accentRows').replaceChildren();
   $('resetAccents').onclick = null;
   accentValues = null;
-  expressionValues.warmth = expressionValues.attention = expressionValues.diction = expressionValues.inflection = 0;
+  expressionValues.warmth = expressionValues.attention = expressionValues.diction = expressionValues.inflection = expressionValues.warning = 0;
   if (!mixer) return;
   const values = query.get('accents')?.split(',').map(Number);
   accentValues = values?.length === accents.length &&
@@ -304,11 +304,12 @@ function accentPanel(mixer) {
     ['diction', 'Upper lip', 135, mixer.setDiction],
     ['attention', 'Look back', 128, mixer.setAttention],
     ['inflection', 'Eye emphasis', 165, mixer.setInflection],
+    ['warning', 'Concern', 217, mixer.setWarning],
   ]) {
     if (!update) continue;
     const n = Number(query.get(key));
     const initial = Number.isInteger(n) && n >= 0 && n <= 150 ? n : 0;
-    addSlider(label, frame, label + (key === 'inflection' ? ' on Knights' : ' on Queen Guinevere'), initial, 0, value => {
+    addSlider(label, frame, label + (key === 'warning' ? ' on Warning' : key === 'inflection' ? ' on Knights' : ' on Queen Guinevere'), initial, 0, value => {
       update(value);
       expressionValues[key] = value;
     });
