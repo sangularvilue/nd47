@@ -240,6 +240,11 @@ function pack(A, gen) {
   for (const k in A.attrs) { const a = A.attrs[k], s = a.itemSize, o = new a.array.constructor(keep.length * s); keep.forEach((v, i) => { for (let e = 0; e < s; e++) o[i * s + e] = a.array[v * s + e]; }); A.attrs[k] = new THREE.BufferAttribute(o, s, a.normalized); }
   const T = keep.length > 65535 ? Uint32Array : Uint16Array, l = L.map((ix) => T.from(ix, (v) => to[v])); A.lods = [l[0], ...l]; gen.pack(A, keep); A.far = A.near; A.depthFar = A.depth;
 }
+// the player's own face, once
+export async function enhanceHero(kit, sunDir = new THREE.Vector3(...sunVector())) {
+  if (!kit?.hero || kit.hero.done) return; kit.hero.done = true; const map = await new THREE.TextureLoader().loadAsync(DIR + 'Business_Male_01_m.webp').then((t) => { t.flipY = false; t.anisotropy = 2; t.colorSpace = THREE.NoColorSpace; return t; }).catch(() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.needsUpdate = true; return t; });
+  heroPatch(kit, map, { value: sunDir.clone().normalize() });
+}
 export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVector()), lite = false, crowd = true, file } = {}) {
   if (!kit || kit.faces) return kit?.faces; const [info, raw] = await Promise.all([fetch(DIR + 'faces.json').then((r) => r.json()), fetch(DIR + 'faces.bin').then((r) => r.arrayBuffer())]);
   const tl = new THREE.TextureLoader(), load = (f, an) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; t.anisotropy = an; t.colorSpace = THREE.NoColorSpace; return t; }), flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
@@ -253,7 +258,7 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVect
     A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; } if (crowd) { faceDepth(A.depth, u); glassesPatch(A); }
   }));
   if (lite && crowd) for (const A of Object.values(kit.avatars)) pack(A, gen);
-  if (crowd && kit.hero && !lite) heroPatch(kit, await load('Business_Male_01_m.webp', 2).catch(() => flat), live.sun);
+  if (crowd && !lite) await enhanceHero(kit, sunDir);
   // close-up maps stream in behind the loading screen: one array, so that a face can wear the pores and lines of another head
   live.detail = lite ? Promise.resolve() : (async () => { const w = 768, h = 448, px = new Uint8Array(w * h * 4 * names.length), cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }), il = new THREE.ImageLoader(); cv.width = w; cv.height = h;
     for (const [i, n] of names.entries()) { const m = await il.loadAsync(DIR + n + '_d.jpg').catch(() => null); if (m) { g.drawImage(m, 0, 0); px.set(g.getImageData(0, 0, w, h).data, i * w * h * 4);

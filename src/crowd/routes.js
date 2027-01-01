@@ -9,7 +9,7 @@ export const random = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul
 // ---- where nobody can walk: buildings, water, trunks, and whatever else the caller knows of as { x, y, r } or { o: ring, hl?, m? }
 export function makeBlocked({ rings = [], posts = [] }) {
   // the squares are lists of numbers in two common arrays, filled when somebody asks first: as a map of small arrays they took 30 MB
-  const C = 4, things = [], span = [], put = (x0, y0, x1, y1, q) => { things.push(q); span.push(Math.floor(x0 / C), Math.floor(y0 / C), Math.floor(x1 / C), Math.floor(y1 / C)); };
+  const C = 4, things = [], span = [], put = (x0, y0, x1, y1, q) => { if (!(x1 >= x0 && y1 >= y0)) return; things.push(q); span.push(Math.floor(x0 / C), Math.floor(y0 / C), Math.floor(x1 / C), Math.floor(y1 / C)); };
   let I0 = 1e9, J0 = 1e9, W = 0, H = 0, start = null, list = null;
   const lay = () => {
     let I1 = -1e9, J1 = -1e9; for (let k = 0; k < span.length; k += 4) { I0 = Math.min(I0, span[k]); J0 = Math.min(J0, span[k + 1]); I1 = Math.max(I1, span[k + 2]); J1 = Math.max(J1, span[k + 3]); }

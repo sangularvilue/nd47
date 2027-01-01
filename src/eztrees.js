@@ -9,7 +9,7 @@ import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
 import { hash1, placeKey, pip } from './geo.js';
 import { kerbs, conifer } from './skirts.js';
-import { VARIANTS, PHONE, BORROW, KEEP, GROW, CAST, growTree } from './treegen.js';
+import { VARIANTS, PHONE, BORROW, KEEP, GROW, CAST, growTree, grown } from './treegen.js';
 import { release } from './memory.js';
 import { LENS } from './instances.js';
 import { groundUniforms, MAPS_GLSL, TERR_GLSL } from './ground.js';
@@ -620,7 +620,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     barks[n] = { map: lite ? small(map, 256) : map, nor: lite ? small(nor, 256) : nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
   spray.map = tex; spray.litter = litter; if (!lite) spray.leaf = await get(/512\/$/.test(dir) ? '../../walks/512/leaves.webp' : '../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4; if (lite) spray.nor = small(spray.nor, 512);
   const V = [];
-  for (let i = 0; i < VARIANTS.length; i++) { if (lite && !PHONE.has(VARIANTS[i].id)) continue; V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y, lite), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
+  for (let i = 0; i < VARIANTS.length; i++) { if (lite && !PHONE.has(VARIANTS[i].id)) continue; V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y, lite), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); } grown();
 
   // sun-blocking buildings, for light that reaches a tree without going through the shadow map
   const S = U.sun.value, sx = S.x / Math.hypot(S.x, S.z), sy = -S.z / Math.hypot(S.x, S.z), slope = S.y / Math.hypot(S.x, S.z);
