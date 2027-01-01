@@ -25,6 +25,7 @@ function spy() {
   if (!(await pg.evaluate(() => !!window.__nd))) { console.log('page failed:', await pg.evaluate(() => document.getElementById('loadmsg').textContent), JSON.stringify(await pg.evaluate(() => __heap.steps)), JSON.stringify(rss)); process.exit(1); }
   const raw = await pg.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1e6)), info = () => pg.evaluate(() => ({ ...__nd.renderer.info.memory, programs: __nd.renderer.info.programs.length, kept: __heap.read() }));
   console.log(`loaded in ${(Date.now() - t0) / 1000 | 0} s, ${(bytes / 1e6).toFixed(1)} MB read, heap before collecting ${raw} MB`, JSON.stringify(await info()));
+  if (/live/.test(query)) { await pg.evaluate(() => __nd.settled()); console.log('with everybody there', JSON.stringify(await info())); }
   const steps = await pg.evaluate(() => __heap.steps); steps.push(['title', (await info()).kept]); for (let i = 0; i + 1 < steps.length; i++) { const g = steps[i + 1][2] || steps[i][2], h = rss[i] || []; console.log(String((steps[i + 1][1] - steps[i][1]).toFixed(1)).padStart(8), 'MB kept |', `after it: textures ${(g[0] / 1e6).toFixed(0)} MB, buffers ${(g[1] / 1e6).toFixed(0)} MB, ${g[2]} programs; process gpu ${h[0]} MB, page ${h[1]} MB |`, steps[i][0]); }
   { // plain objects and number arrays still alive, by the function and line that allocated them
     const { profile } = await cdp.send('HeapProfiler.getSamplingProfile'), self = {}, incl = {}; let all = 0;

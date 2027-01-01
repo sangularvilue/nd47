@@ -35,10 +35,12 @@ export const MODULES = { walls, turf, walks, roofs, doors, faces, clothing, stad
 export async function buildExtras(ctx, only = null, onName = () => {}, built = null) {
   Object.assign(ctx, { THREE, colliders: [], walls: new Map(), rooms: [], areas: [] });
   ctx.replaceWalls = (id, segs) => ctx.walls.set(id, segs);
+  ctx.after ||= null; // a list: [name, async (ctx) => ...] put there is done once the cast is loaded (src/late.js), with a scene of its own; null: everything is there already
   const live = ctx.live = []; // what is built so far, for modules that stand on others
   for (const [name, mod] of Object.entries(MODULES)) {
     if (only && !only.includes(name)) continue;
     onName(name);
+    if (ctx.after && mod.CAST) { ctx.after.push([name, async (late) => { const r = await mod.build({ ...ctx, ...late }); if (r) live.push({ name, ...r }); }]); continue; }
     try { const r = await mod.build(ctx); if (r) live.push({ name, ...r }); } catch (e) { console.warn('extra failed: ' + name, e); fault('without ' + name + ': ' + e.message); }
     await new Promise((r) => setTimeout(r, 0)); await built?.(name);
   }

@@ -75,7 +75,7 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
   lib.onFree = (lv) => { for (const q of live.get(lv) || []) engine.removeDoor(q); live.delete(lv); };
 
   // ---- visitors: people of the footpath crowd are borrowed, walk in, look round, come out and go back to the paths
-  const F = people?.edges ? lib : null; let tree = null, rooms = null, t = 0; const max = lite ? 5 : 12, near = 170, out = (o, v) => [d.mid[0] + d.dir[0] * o + d.out[0] * v, d.mid[1] + d.dir[1] * o + d.out[1] * v];
+  const F = () => (people?.edges ? lib : null); let tree = null, rooms = null, t = 0; const max = lite ? 5 : 12, near = 170, out = (o, v) => [d.mid[0] + d.dir[0] * o + d.out[0] * v, d.mid[1] + d.dir[1] * o + d.out[1] * v];
   function footways() { // shortest walks from the foot of the library aisle over the mapped footpaths
     const from = out(1.5, 31), nodes = new Set(); for (const e of people.edges) { nodes.add(e.A); nodes.add(e.B); } const solid = engine.solid(null); let hub = null, hd = 60; for (const n of nodes) { const l = Math.hypot(n.x - from[0], n.y - from[1]); if (l < hd && solid.clear(n.x, n.y, ...from)) { hd = l; hub = n; } } if (!hub) return null;
     const dist = new Map([[hub, 0]]), up = new Map(), open = [hub]; while (open.length) { let k = 0; for (let i = 1; i < open.length; i++) if (dist.get(open[i]) < dist.get(open[k])) k = i; const n = open.splice(k, 1)[0]; for (const e of n.e) { const m = e.A === n ? e.B : e.A, c = dist.get(n) + e.len; if (c < near && c < (dist.get(m) ?? 1e9)) { if (!dist.has(m)) open.push(m); dist.set(m, c); up.set(m, [n, e]); } } } return { hub, dist, up };
@@ -98,8 +98,9 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
   }
   return {
     entrance, visits,
+    meet(crowd) { people = crowd; }, // they come after the first picture
     update(dt, player) {
-      if (!F || !(t -= dt < 0 ? 0 : dt, t <= 0)) return; t = 1.2; if (Math.hypot(player.x - d.mid[0], player.y - d.mid[1]) > 140 || !lib.levels[1].built) return;
+      if (!F() || !(t -= dt < 0 ? 0 : dt, t <= 0)) return; t = 1.2; if (Math.hypot(player.x - d.mid[0], player.y - d.mid[1]) > 140 || !lib.levels[1].built) return;
       tree ||= footways(); rooms ||= indoors(); if (tree && rooms && engine.walkers.list.length < max) borrow();
     },
     warm(n) { lib.ensure(1); tree ||= footways(); rooms ||= indoors(); if (tree && rooms) for (let i = 0; i < n; i++) borrow(); return { hub: !!tree, reach: tree?.dist.size, rooms: rooms?.length, walkers: engine.walkers.list.length }; },

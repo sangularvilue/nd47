@@ -23,5 +23,5 @@ export function splitInstances(root, { tile = 170, wide = 260, minTris = 6000 } 
     const set = (v) => { on = v; im.boundingSphere = on ? none : whole; for (const t of im.children) t.visible = on; }; cut.push(set); set(true);
     Object.defineProperty(im, 'count', { configurable: true, get: () => (on ? 0 : count), set(v) { count = v; if (on) { set(false); cut.splice(cut.indexOf(set), 1); } } }); // refilled by its owner after all: back to one batch
   }
-  return { batches: cut.length, set on(v) { for (const f of cut) f(v); } }; // off: for comparisons
+  return { batches: cut.length, add(o) { this.batches += o.batches; cut.push(...o.cut); }, cut, set on(v) { for (const f of cut) f(v); } }; // off: for comparisons
 }

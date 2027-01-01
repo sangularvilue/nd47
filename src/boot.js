@@ -21,9 +21,10 @@ export async function warmUp(renderer, scene, camera, { status = () => {}, maps,
 
 // Files the loader will ask for minutes of parsing later are fetched from the first moment, so that a slow line and a slow processor work at
 // the same time instead of in turns. assets/preload.json is written by `node tools/perf.cjs ultra high low --load-only --write-preload`.
-export async function prefetch(set, lanes = 6) {
+// want(file): which of them now
+export async function prefetch(set, want = () => true, lanes = 6) {
   if (navigator.connection?.saveData) return;
   let list; try { list = (await (await fetch('assets/preload.json')).json())[set]; } catch (e) { return; }
-  if (!list) return; let i = 0; const lane = async () => { while (i < list.length) { try { await (await fetch(list[i++], { priority: 'low' })).arrayBuffer(); } catch (e) { /* the loader will report it */ } } };
+  if (!list) return; list = list.filter(want); let i = 0; const lane = async () => { while (i < list.length) { try { await (await fetch(list[i++], { priority: 'low' })).arrayBuffer(); } catch (e) { /* the loader will report it */ } } };
   await Promise.all(Array.from({ length: lanes }, lane));
 }

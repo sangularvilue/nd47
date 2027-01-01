@@ -21,15 +21,16 @@ import { loadScans } from './scans.js';
 import { loadMasonry, captureSurroundings } from './masonry.js';
 import { loadWalls } from './extras/walls.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
-import { loadKit, cloneAvatar } from './avatars.js';
-import { enhancePeople } from './extras/faces.js';
+import { loadKit, loadHero, cloneAvatar } from './avatars.js';
+import { enhancePeople, enhanceHero } from './extras/faces.js';
 import { PAIR } from './extras/people2.js';
-import { buildEzTrees, settleTrees } from './eztrees.js';
+import { buildEzTrees, startTrees, settleTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
 import { worldSteps, outskirts } from './world.js';
-import { breather } from './breath.js';
+import { breather, PACE, turn } from './breath.js';
+import { LATER, HERO, makeYard, prepare, open as openYard } from './late.js';
 import { watch, health } from './health.js';
 import { lakeEdge } from './signature/outdoors2.js';
 import { farTrees } from './signature/beyond.js';
@@ -100,6 +101,8 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
   msg.textContent = 'This computer’s graphics gave up twice. Closing other tabs and programs may help.'; const b = document.createElement('button'); b.textContent = `Try again at ${reset.q} quality`; b.style.cssText = 'display:block;margin:18px auto 0'; b.onclick = again; msg.after(b);
 });
 
+// Everything before the first picture, as films and measurements need it. Tools that steer a browser get that too, unless they ask for ?live, which is what visitors have.
+const WHOLE = FILM || /[?&](bench|whole)\b/.test(location.search) || (navigator.webdriver && !/[?&]live\b/.test(location.search)); let allIn; const settled = new Promise((r) => { allIn = r; }); // settled: nothing more is on its way
 let post;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 30000); // near: at 0.3 m the camera cut the hood and collar of whoever stood right before it open; the depth is logarithmic, a smaller one costs no precision
@@ -182,6 +185,8 @@ gref.onStatus = () => {
 
 async function init() {
   await tryOut(renderer);
+  const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : LITE ? (quality === 'high' ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 10, r1: 36, max0: 4, max1: 30, res: 80, frames: 6, share: 0.45, lite: true }) /* lighter than that, never the computers' own set: it weighs more */ : quality === 'high' ? ({ r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
+  startTrees({ share: treeQ.share, lite: !!treeQ.lite, sunDir });
   status('Painting brick & limestone…'); await tick();
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
@@ -191,7 +196,7 @@ async function init() {
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), small(LITE) ? 'assets/tex/512/' : 'assets/tex/');
   T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, small(LITE) ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, LITE);
-  const before = new Set(scene.children);
+  const before = new Set(scene.children), yard = makeYard(scene), later = [];
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
@@ -207,7 +212,6 @@ async function init() {
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
   const survey = LITE ? data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
-  const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : LITE ? (quality === 'high' ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 10, r1: 36, max0: 4, max1: 30, res: 80, frames: 6, share: 0.45, lite: true }) /* lighter than that, never the computers' own set: it weighs more */ : quality === 'high' ? ({ r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: small(LITE) ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
   windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 77 : quality === 'high' ? 52.5 : 23, max: LITE ? 300 : 2600, cast: quality === 'ultra', mid: LITE ? 0 : quality === 'ultra' ? 200 : quality === 'high' ? 140 : 0 });
@@ -216,12 +220,8 @@ async function init() {
   status('Gilding the Dome…'); await tick();
   L = buildLandmarks(data, T, scene, world);
   void 0;
-  status('Filling the lots for kickoff…'); await tick();
-  status('Dressing the crowd (Rocketbox avatars)…'); await tick();
-  const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
-  if (kit) await enhancePeople(kit, { sunDir, lite: LITE }).catch((e) => console.warn('faces', e));
-  status('Filling the lots for kickoff…'); await tick();
-  const [carKit, gear] = await Promise.all([loadCars(LITE), loadTailgates(LITE).catch((e) => { console.warn(e); return null; })]);
+  status('Dressing the player…'); await tick();
+  const self = await loadHero(LITE); if (!LITE) await enhanceHero(self, sunDir); { const ra = makeRocketAgent(self, cloneAvatar); if (ra) agent = ra; }
   footPts = [];
   for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
     const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
@@ -229,14 +229,9 @@ async function init() {
   }
   footPts = footPts.filter(([x, y]) => onCampus(data, x, y));
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
-  const askCrowd = Math.min(60000, +new URLSearchParams(location.search).get('crowd') || 0); // ?crowd=50000
-  people = buildPeople(data, world, L, scene, kit, LITE
-    ? { keep, clear: L.grotto?.clear, lite: true, density: [0.5, 0.35, 0.15][guard.lean], masses: 'lite', total: askCrowd, near: [0, 9, 20], cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
-    : { keep, clear: L.grotto?.clear, cars: carKit, gear, quality, masses: quality, total: askCrowd, near: quality === 'ultra' ? [11, 30, 55] : quality === 'high' ? [7, 20, 40] : [4, 12, 24], density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
-      crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
-  if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
+  const early = { ...data }; for (const k in early) if (Array.isArray(early[k])) early[k] = early[k].map((v) => (Array.isArray(v) ? [...v] : v && typeof v === 'object' ? { ...v, ...(Array.isArray(v.p) && { p: [...v.p] }) } : v)); // who stands where is drawn by lot on the campus before src/extras.js adds to it: the same people every time
   status('Placing benches, lamps & crosswalks…'); await tick();
-  props = buildProps(data, scene, gear, { lite: LITE, quality });
+  props = buildProps(data, scene, null, { lite: LITE, quality });
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
   // the first beds of undergrowth are replaced by those of extras/planting, which marks its own: marked here, they left strips of paving in the lawns
   grass = quality === 'low' ? null : buildGrass(scene, world.maps, LITE ? 'lite' : quality); if (grass) world.mirrorHide.push(grass.mesh);
@@ -245,21 +240,21 @@ async function init() {
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   engine = createEngine({ base: baseY, walls: (lv) => (lv == null ? collider : lib && (lv === player.level ? lib.ensure(lv) : lib.levels[lv])?.collider) });
-  SURF.steps = engine.ground; engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people.crowd?.gait?.(P, v);
-  campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
+  SURF.steps = engine.ground; engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people?.crowd?.gait?.(P, v);
+  campus = wireCampus({ engine, data, scene, lib, L, people: null, world, lite: LITE, onElevator: openElevator }); engine.setCrowd([]);
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
-  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, film: FILM, stage: false, kit }, null, (n) => status('Dressing the campus: ' + n + '…'), built);
-  extras.ctx.people = people; extras.ctx.colliders.push(...people.set.colliders);
-  for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
-  for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
-  outdoor.push(...extras.ctx.colliders);
-  status('Letting everybody in…'); await tick(); await people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } }); engine.setCrowd(people.around);
-  const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => lakeEdge(w.o))]);
-  // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
-  const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
-  const low = new Set([...(lib ? lib.outdoorColliders : []), ...world.colliders.filter((c) => c.n === '' || c.n === 'fence' || c.n === 'bench'), ...extras.ctx.colliders.filter((c) => c.low || (c.o && size(c) < 2.6) || (c.segs && c.segs.length <= 2))]);
-  camCollider = new Collider(engine.cutWalls(whole.filter((c) => !low.has(c))));
+  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, film: FILM, stage: false, kit: null, after: later }, null, (n) => status('Dressing the campus: ' + n + '…'), built);
+  // what stops people. Again when the crowd brings its cars and tables
+  const walled = outdoor.filter((c) => c.id == null || !extras.ctx.walls.has(c.id)); for (const segs of extras.ctx.walls.values()) walled.push({ segs });
+  const solids = () => [...walled, ...extras.ctx.colliders], wall = () => {
+    const whole = solids(); collider = new Collider([...engine.cutWalls(whole), ...world.waterPolys.map((w) => lakeEdge(w.o))]);
+    // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
+    const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
+    const low = new Set([...(lib ? lib.outdoorColliders : []), ...world.colliders.filter((c) => c.n === '' || c.n === 'fence' || c.n === 'bench'), ...extras.ctx.colliders.filter((c) => c.low || (c.o && size(c) < 2.6) || (c.segs && c.segs.length <= 2))]);
+    camCollider = new Collider(engine.cutWalls(whole.filter((c) => !low.has(c))));
+  };
+  wall();
   posts = new Posts(data.trees.map((t) => [t[0], t[1], 0.1 + 0.16 * t[2]]));
   audio = makeAudio({ data, L, ground: TER.h.bind(TER), lite: LITE, paved: (x, y) => inGQ(x, y) && gqPaved(x, y) > 0 }); soundUi();
   hud = buildHud(data, L);
@@ -274,15 +269,34 @@ async function init() {
       player.level = null; player.z = undefined; [player.x, player.y] = collider.resolve(to[0], to[1], 0.5); player.speed = 0; follow.ready = false; setMode('play'); }
     flash(hud.nameAt(x, y) || 'On foot');
   });
+  // ---- the crowd, its cars and tailgates and who sits in the stands: after the first picture, unless everything has to be there (films, measurements, tools)
+  const say = (t) => (PACE.live ? guard.stage(t) : status(t)), pause = () => (PACE.live ? turn() : tick());
+  const crowdIn = async () => {
+    say('Dressing the crowd (Rocketbox avatars)…'); await pause();
+    const kit = await loadKit((d, n) => say(`Dressing the crowd… ${d}/${n}`), { lite: LITE, hero: self }).catch((e) => { console.warn(e); return null; });
+    if (kit) await enhancePeople(kit, { sunDir, lite: LITE }).catch((e) => console.warn('faces', e));
+    say('Filling the lots for kickoff…'); await pause();
+    const [carKit, gear] = await Promise.all([loadCars(LITE), loadTailgates(LITE).catch((e) => { console.warn(e); return null; })]);
+    const askCrowd = Math.min(60000, +new URLSearchParams(location.search).get('crowd') || 0); // ?crowd=50000
+    const folk = await buildPeople(early, world, L, yard, kit, LITE
+      ? { keep, clear: L.grotto?.clear, lite: true, density: [0.5, 0.35, 0.15][guard.lean], masses: 'lite', total: askCrowd, near: [0, 9, 20], cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+      : { keep, clear: L.grotto?.clear, cars: carKit, gear, quality, masses: quality, total: askCrowd, near: quality === 'ultra' ? [11, 30, 55] : quality === 'high' ? [7, 20, 40] : [4, 12, 24], density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+        crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
+    await pause(); extras.ctx.colliders.push(...folk.set.colliders);
+    say('Letting everybody in…'); await pause(); await folk.finish({ data, renderer, sunDir, TER, colliders: [...solids(), ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } });
+    for (const [name, f] of later) { say('Dressing the campus: ' + name + '…'); await pause(); try { await f({ ...extras.ctx, kit, scene: yard }); } catch (e) { console.warn('extra failed: ' + name, e); } }
+    return () => { const list = openYard(scene, yard); people = extras.ctx.people = folk; engine.setCrowd(folk.around); campus.meet(folk); wall(); worldObjs.push(...list.filter((o) => !worldObjs.includes(o))); return list; };
+  };
+  if (WHOLE) (await crowdIn())();
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
   finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps, lite: LITE, stacks: LITE || FILM ? '' : quality === 'ultra' ? 'colour' : 'all' }); perfT = T; perfData = data;
-  const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
+  const cards = people?.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
   if (quality !== 'low') await captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   if (cards) cards.visible = true;
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, film: FILM, groundY: TER.h(25, -300) });
-  freeBakes(); await compileWorld(renderer, scene, camera); // what has changed since: the metals now mirror their surroundings
+  if (WHOLE) freeBakes(); await compileWorld(renderer, scene, camera); // what has changed since: the metals now mirror their surroundings
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
@@ -293,9 +307,15 @@ async function init() {
   try { if (localStorage.getItem('nd47-report-key')) import('./report/queue.js').then((q) => q.watch(), () => {}); } catch (e) { /* no storage, nothing waits */ } // reports that could not be sent last time
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, touch, get camDist() { return camDist; }, get quality() { return quality; }, get refMode() { return gref.mode; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
+  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, touch, get camDist() { return camDist; }, get quality() { return quality; }, get refMode() { return gref.mode; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, get people() { return people; }, settled: () => settled, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
   { const v = parseLink(location.search); if (v) goView(v); }
   requestAnimationFrame(frame);
+  return WHOLE ? null : async (perf) => {
+    PACE.live = true; prefetch(LITE ? 'phone' : quality, (f) => LATER.test(f) && !HERO.test(f)); await turn();
+    const show = await crowdIn(); say('Compiling the crowd…'); await prepare(renderer, scene, camera, yard, { csm, lite: LITE, stacks: LITE ? '' : quality === 'ultra' ? 'colour' : 'all' }); freeBakes();
+    while (mode === 'photo' || (dissolve.timer && dissolve.c.width > 1)) await turn(); // not into somebody's photograph, nor into another dissolve
+    cut(2.4); const list = show(); for (const o of list) perf?.adopt(o); PACE.live = false; guard.stage('playing'); console.log('everybody is here');
+  };
 }
 
 // --- input
@@ -441,7 +461,7 @@ function frame(now) { requestAnimationFrame(frame); if (held) { clock.getDelta()
 function loop(now) {
   if (governor.frame(now)) { clock.getDelta(); return; } // an empty frame: how often does the display ask?
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
-  dissolve.frame(raw * 1000);
+  dissolve.frame(raw * 1000); PACE.ms = mode === 'title' || mode === 'map' ? 12 : 5;
   const [lx, ly] = look.take(dt);
   if (mode === 'title') {
     director.update(dt);
@@ -483,7 +503,7 @@ function loop(now) {
     if (post.volume && k > 0) for (const n of ['uShafts', 'uBeams']) post.atmo.uniforms.get(n).value *= 1 - k; }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, wdt, player.h); else animateAgent(agent, player.speed, wdt);
   poseSeat(agent, player.seat || 0);
-  people.update(wdt, camera.position, player); props?.update(camera.position.x, -camera.position.z);
+  people?.update(wdt, camera.position, player); props?.update(camera.position.x, -camera.position.z);
   if (world.water) world.water.material.uniforms.time.value += wdt;
   if (world.pool) world.pool.material.uniforms.time.value += wdt * 0.6;
   world.updateGround(camera.position);
@@ -540,7 +560,7 @@ async function openReport() {
   if (held || !post || (mode !== 'play' && mode !== 'drone' && mode !== 'photo')) return;
   held = true; touch.clear(); const locked = !!document.pointerLockElement; document.exitPointerLock?.(); keys.clear(); look.clear();
   try {
-    report ||= (await import('./report.js')).makeReport({ renderer, camera, scene, render: redraw, data: survey0, ground: (x, y) => TER.h(x, y), go: goView, people: () => people.around || people.people, say: flash,
+    report ||= (await import('./report.js')).makeReport({ renderer, camera, scene, render: redraw, data: survey0, ground: (x, y) => TER.h(x, y), go: goView, people: () => people?.around || people?.people || [], say: flash,
       depthTexture: () => post.composer.inputBuffer.depthTexture || post.composer.outputBuffer.depthTexture,
       info: () => ({ mode, level: mode === 'play' || (mode === 'photo' && photoFrom === 'play') ? player.level : null, roll: mode === 'photo' ? photo.roll : 0, place: hud.nameAt(camera.position.x, -camera.position.z), quality, dpr: devicePixelRatio, scale: renderer.getPixelRatio(), health: health(extras), fps: 1000 / dissolve.slow, credit: gref.mode === 'off' ? '' : 'Google · ' + gref.attributions() }),
       closed: ({ back, saved }) => { held = false; keys.clear(); look.clear(); governor.reset(); if (saved) flash('Report saved', saved === 1 ? '1 in your list' : saved + ' in your list'); if (saved && mode === 'photo') $('phMsg').textContent = `Report saved, ${saved} in your list`; if (back && report.wasLocked && mode !== 'photo') lock(); } });
@@ -578,5 +598,5 @@ function movePlayer(dt) {
 
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null, perfData = null;
-prefetch(LITE ? 'phone' : quality);
-init().then(() => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, data: perfData, TER, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+prefetch(LITE ? 'phone' : quality, (f) => WHOLE || !LATER.test(f) || HERO.test(f));
+init().then((rest) => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, data: perfData, TER, quality, lite: LITE, settled, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); (rest ? rest(window.__perf) : Promise.resolve()).catch((e) => { PACE.live = false; console.error(e); }).then(allIn); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
