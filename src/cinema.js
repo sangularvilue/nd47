@@ -1,15 +1,18 @@
 // The film layer: composed title shots, true dissolves between them, and dissolves whenever the view cuts somewhere else.
 
+import { there } from './places.js';
+
 // Shots in plan metres: from and to are [x, height above ground, y]; the camera drifts between them, always on `look`.
 // Every path was checked against the tree and building data for clearance and a clear line to the subject.
+// needs: a place that may still be on its way (src/places.js); until it is there the shot is left out
 export const SHOTS = (L) => [
   { name: 'The Golden Dome', sub: 'Main Building', from: [23, 6, -168], to: [21.5, 9, -118], look: [L.dome.x, 37, L.dome.y], fov: 34 },
   { name: 'Touchdown Jesus', sub: 'The Word of Life, Hesburgh Library', from: [432, 1.5, -171], to: [428, 1.3, -160], look: [426, 19.5, -98], fov: 52 },
   { name: 'Main Quad', sub: 'Late afternoon', from: [62, 1.9, -176], to: [58, 1.8, -186], look: [-60, 9, -262], fov: 42 },
   { name: 'Basilica of the Sacred Heart', sub: 'God Quad', from: [-20, 2.2, -130], to: [-26, 3, -112], look: [-46, 32, -60], fov: 46 },
-  { name: "St. Mary's Lake", sub: 'Looking east to the Dome', from: [-640, 5, 20], to: [-604, 4.4, 11], look: [L.dome.x, 26, L.dome.y], fov: 26 },
-  { name: 'Notre Dame Stadium', sub: 'From the south-west', from: [250, 95, -720], to: [300, 84, -760], look: [L.stadium.x, 5, L.stadium.y], fov: 34 },
-  { name: 'The Grotto', sub: 'Our Lady of Lourdes', from: [-117.2, 1.75, 0.9], to: [-112.9, 1.65, 1.3], look: [-98.4, 3.0, 1.4], fov: 47 },
+  { name: "St. Mary's Lake", sub: 'Looking east to the Dome', from: [-640, 5, 20], to: [-604, 4.4, 11], look: [L.dome.x, 26, L.dome.y], fov: 26, needs: "St. Mary's Lake" },
+  { name: 'Notre Dame Stadium', sub: 'From the south-west', from: [250, 95, -720], to: [300, 84, -760], look: [L.stadium.x, 5, L.stadium.y], fov: 34, needs: 'Notre Dame Stadium' },
+  { name: 'The Grotto', sub: 'Our Lady of Lourdes', from: [-117.2, 1.75, 0.9], to: [-112.9, 1.65, 1.3], look: [-98.4, 3.0, 1.4], fov: 47, needs: 'The Grotto' },
 ];
 
 export class Dissolve {
@@ -46,7 +49,8 @@ export class Director {
   zoom(s, sec) { const d = (p) => Math.hypot(p[0] - s.look[0], p[1] - s.look[1], p[2] - s.look[2]), v = (d(s.from) - d(s.to)) / this.dur; return Math.min(1.1, d(s.to) / Math.max(1, d(s.to) - v * sec)); }
   next() { this.t = (Math.floor(this.t / this.dur) + 1) * this.dur; }
   update(dt) {
-    this.t += dt; const n = this.shots.length, i = Math.floor(this.t / this.dur) % n, s = this.shots[i];
+    this.t += dt; const n = this.shots.length, at = () => Math.floor(this.t / this.dur) % n; for (let k = 0; k < n && at() !== this.i && this.shots[at()].needs && !there(this.shots[at()].needs); k++) this.next();
+    const i = at(), s = this.shots[i];
     if (i !== this.i) {
       if (this.i >= 0) this.dissolve.take(this.render, 1.8, this.zoom(this.shots[this.i], 1.8));
       this.i = i; const c = this.caption; if (c) { c.classList.remove('on'); clearTimeout(this.ct); this.ct = setTimeout(() => { c.textContent = s.name; const e = document.createElement('small'); e.textContent = s.sub; c.append(e); c.classList.add('on'); }, 900); }

@@ -7,6 +7,7 @@
 import { small } from './small.js';
 import * as THREE from 'three';
 import { mulberry } from './geo.js';
+import { place } from './places.js';
 import { TER } from './terrain.js';
 import { SURF } from './surface.js';
 import { claim } from './extras/walks.js';
@@ -28,18 +29,6 @@ export function buildGrotto(p, scene, world, facing, T) {
   const g = new THREE.Group(), lite = T.lite, floorY = TER.h(-104, p[1]) + 0.04, waits = [], loader = new THREE.TextureLoader(), files = {};
   const load = (f, srgb) => files[f] || (files[f] = (() => { let done; waits.push(new Promise((r) => { done = r; })); const t = loader.load(DIR + (small(lite) && f !== 'ivy' ? '512/' : '') + f + '.webp', done, undefined, done); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
   const tex = (id, rep = 1) => { const c = load(id + '_c', true), n = load(id + '_n'), k = (t) => { if (rep === 1) return t; const q = t.clone(); q.repeat.set(rep, rep); waits.push(new Promise((r) => { const w = () => (t.image ? (q.needsUpdate = true, r()) : setTimeout(w, 50)); w(); })); return q; }; const nn = k(n); return { map: k(c), normalMap: nn }; };
-  // the normal map carries roughness in blue; three rebuilds z from x and y
-  const rockMat = (color, normal = 1.2, extra = {}, skin = {}) => { const m = new THREE.MeshStandardMaterial({ ...tex('granite'), color, vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(normal, normal), ...extra }); m.userData.packed = true; rockSkin(m, skin); return m; };
-  const stone = rockMat(0xffffff, 1.0), sooty = rockMat(0xffffff, 1.0, { envMapIntensity: 0.5 }, { age: 0 }), mortar = rockMat(0xffffff, 0.6, {}, { rep: 1.1, age: 0.6 });
-  stone.color.setRGB(0.95, 0.98, 1.01);
-
-  const lods = (make, at) => { const l = new THREE.LOD(), first = lite ? 1 : 0; for (let i = first; i < 3; i++) l.addLevel(make(i), i === first ? 0 : at[i - 1], 0.08); g.add(l); return l; };
-  const cells = layWall(), pick = mulberry(5);
-  const candlelit = (m) => { bakeGlow(m.geometry, 0.8); return m; };
-  lods((k) => candlelit(buildWall(cells, k, stone)), [24, 60]); g.add(candlelit(buildMortar(lite ? 0.2 : 0.14, mortar)));
-  lods((k) => buildCave(k, sooty), [16, 45]);
-  lods((k) => { const q = new THREE.Group(); q.add(buildHollow(NICHE, 1.0, stone, 0.35, k), buildHollow(SLOT, 0.8, stone, 0.12, k)); return q; }, [24, 60]);
-
   // ---------- the bank: natural ground carried over the back of the cave and down beside the wall ----------
   const natural = (x, z) => { const q = toPlan(x, z); return TER.t.uncut(...q) - floorY; }, ground = (x, z) => TER.h(...toPlan(x, z)) - floorY;
   const oldBank = (x, z) => {
@@ -58,12 +47,30 @@ export function buildGrotto(p, scene, world, facing, T) {
   const H = { x0: -29, x1: 21, z0: -13.5, z1: 10 }, rim = (x, z) => Math.min(x - H.x0, H.x1 - x, z - H.z0, H.z1 - z), hillAt = (x, z) => lerp(ground(x, z) + 0.03, bank(x, z), ss(0.4, 2.4, rim(x, z)));
   const fade = (x, z) => Math.min(ss(1.4, 3.6, open(x, z)), ss(0, 2.4, rim(x, z))); // how much of the litter lies: it thins out into the grass
   const onHill = (x, z) => { if (x < H.x0 || x > H.x1 || z < H.z0 || z > H.z1) return false; if (open(x, z) < 1.4) return false; if (x > -10.4 && x < 10.5) { if ((x > X0 && x < 6.3 && z > -1.5) || (x >= 6.3 && z > DAIS.back + 0.15 && (x < 9.6 || daisStep(x - 0.45, z) || courtDist(x, z) < -0.3)) || (x <= X0 && z > -0.1)) return false; } else if (courtDist(x, z) < -0.35) return false; return !FLIGHTS.some((f) => { const [s, t] = onFlight(f, ...toPlan(x, z)); return Math.abs(t) < f.hw - 0.5 && s > 0.4 && s < f.L - 0.1; }); };
+  const PALE = [[3.35, 10.6, 0.54, 0.2], [3.45, 9.5, 0.4, 0.42], [5.2, 10.6, 0.55, 0.55], [6.2, 9.4, 0.5, 0.6], [4.75, 9.0, 0.3, 0.6]]; // the whitish stones at the edge of the bed, [x, z, r, how high]: one bumps into the large ones
+  const k = buildCandles(g, lite), { cands, lit } = k; g.rotation.y = facing; g.position.set(p[0], floorY, -p[1]); g.name = 'grotto'; scene.add(g); g.userData.placed?.();
+
+  const court = SURF.mesh(buildCourt(null, floorY)); court.rotation.copy(g.rotation); court.position.copy(g.position); // one stands on it from the start
+  // ---------- everything there is to see but the candles: brought when its turn comes ----------
+  place('The Grotto', [p[0], p[1], 32], function* (into) {
+  const g = new THREE.Group(); g.rotation.y = facing; g.position.set(p[0], floorY, -p[1]); g.name = 'grotto stones';
+  // the normal map carries roughness in blue; three rebuilds z from x and y
+  const rockMat = (color, normal = 1.2, extra = {}, skin = {}) => { const m = new THREE.MeshStandardMaterial({ ...tex('granite'), color, vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(normal, normal), ...extra }); m.userData.packed = true; rockSkin(m, skin); return m; };
+  const stone = rockMat(0xffffff, 1.0), sooty = rockMat(0xffffff, 1.0, { envMapIntensity: 0.5 }, { age: 0 }), mortar = rockMat(0xffffff, 0.6, {}, { rep: 1.1, age: 0.6 });
+  stone.color.setRGB(0.95, 0.98, 1.01);
+
+  const lods = function* (make, at) { const l = new THREE.LOD(), first = lite ? 1 : 0; for (let i = first; i < 3; i++) { l.addLevel(make(i), i === first ? 0 : at[i - 1], 0.08); yield; } g.add(l); };
+  const cells = layWall(), pick = mulberry(5);
+  const candlelit = (m) => { bakeGlow(m.geometry, 0.8); return m; };
+  yield* lods((k) => candlelit(buildWall(cells, k, stone)), [24, 60]); yield; g.add(candlelit(buildMortar(lite ? 0.2 : 0.14, mortar)));
+  yield; yield* lods((k) => buildCave(k, sooty), [16, 45]);
+  yield* lods((k) => { const q = new THREE.Group(); q.add(buildHollow(NICHE, 1.0, stone, 0.35, k), buildHollow(SLOT, 0.8, stone, 0.12, k)); return q; }, [24, 60]);
   { const st = lite ? 0.7 : 0.4, nu = Math.round((H.x1 - H.x0) / st), nv = Math.round((H.z1 - H.z0) / st), pos = [], id = new Map(), idx = [], ok = new Uint8Array((nu + 1) * (nv + 1)), X = (i) => lerp(H.x0, H.x1, i / nu), Z = (j) => lerp(H.z0, H.z1, j / nv);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) ok[j * (nu + 1) + i] = onHill(X(i), Z(j)) ? 1 : 0;
     const V = (k) => { let v = id.get(k); if (v == null) { const x = X(k % (nu + 1)), z = Z(Math.floor(k / (nu + 1))); id.set(k, v = pos.length / 3); pos.push(x, hillAt(x, z), z); } return v; };
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (ok[a] + ok[b] + ok[c] + ok[d] < 4) continue; idx.push(V(a), V(c), V(b), V(b), V(c), V(d)); }
+    yield; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (ok[a] + ok[b] + ok[c] + ok[d] < 4) continue; idx.push(V(a), V(c), V(b), V(b), V(c), V(d)); }
     const m = new THREE.Mesh(litterSheet(pos, idx, (x, z) => { const f = fade(x, z); return f + (f > 0.999 ? needles(x, z) : 0); }), litterMat(T)); m.castShadow = m.receiveShadow = true; m.name = 'grotto hillside'; g.add(m); }
-  { let map = null; if (!lite) { let done; waits.push(new Promise((r) => { done = r; })); map = loader.load(DIR + '../tex/bark_pine_diff.webp', done, undefined, done); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; } g.add(buildRoots(H, (x, z) => (onHill(x, z) ? hillAt(x, z) : null), map)); }
+  yield; { let map = null; if (!lite) { let done; waits.push(new Promise((r) => { done = r; })); map = loader.load(DIR + '../tex/bark_pine_diff.webp', done, undefined, done); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; } g.add(buildRoots(H, (x, z) => (onHill(x, z) ? hillAt(x, z) : null), map)); }
   // loose boulders over the bank, along the foot of the wall and round the bed
   const rocks = []; { const rng = mulberry(21), free = (x, z, r, k = 0.82) => rocks.every((q) => Math.hypot(q.x - x, q.z - z) > (q.r + r) * k), put = (x, z, r, flatness = 0.72, y = null, o = {}) => rocks.push({ x, z, r, a: r * (0.95 + rng() * 0.45), c: r * (0.8 + rng() * 0.3), b: r * (flatness + rng() * 0.22), y, yaw: rng() * 3.14, seed: rng() * 1e6 | 0, ...o });
     for (const [x, z, r] of [[8.4, -0.75, 0.52], [9.6, -1.1, 0.72], [10.9, -0.5, 0.62], [8.0, -2.1, 0.62], [9.2, -2.9, 0.66], [10.7, -2.5, 0.7], [7.9, -0.05, 0.36], [6.9, 0.55, 0.42], [11.9, 0.6, 0.66], [12.6, -1.6, 0.62]]) put(x, z, r);
@@ -74,14 +81,15 @@ export function buildGrotto(p, scene, world, facing, T) {
     // half-buried boulders on the hillside, and fieldstones packed along the steps
     for (const f of FLIGHTS) for (const [r0, r1, n, u1, big] of f.cheeks ? [[0.36, 0.66, 34, 3.6, 1], [0.18, 0.32, 90, 2.4, 0], [0.07, 0.15, 360, 1.5, 0]] : [[0.3, 0.6, 30, 3.0, 1], [0.14, 0.26, 90, 2.0, 0]]) for (let t = 0; t < n; t++) { const r = lerp(r0, r1, rng()), u = f.hw + (f.cheeks ? 0.1 : 0.05) + r * 0.8 + rng() ** 1.5 * u1, [x, z] = toLocal(...flightPoint(f, lerp(-0.2, f.L - 0.4, rng()), rng() < 0.5 ? u : -u)); if (beside(x, z, r * 0.75) || courtDist(x, z) < r * 0.6 || (x > 6 && x < 10.9 && z > -0.5) || !free(x, z, r, big ? 1.1 : 0.88)) continue; put(x, z, r, big ? 0.6 : 0.7, null, { sink: big ? 0.22 : 0.1, cob: r < 0.2 ? 1 : 0 }); }
     for (let t = 0; t < 60; t++) { const x = lerp(-20, -10.5, rng()), z = lerp(-9, 1.5, rng()), r = 0.2 + rng() ** 2 * 0.5; if (courtDist(x, z) > r && !beside(x, z, r) && free(x, z, r, 1.5)) put(x, z, r, 0.6, null, { sink: 0.25 }); }
-    for (const [x, z, r, f] of [[3.35, 10.6, 0.54, 0.2], [3.45, 9.5, 0.4, 0.42], [5.2, 10.6, 0.55, 0.55], [6.2, 9.4, 0.5, 0.6], [4.75, 9.0, 0.3, 0.6]]) put(x, z, r, f, 0, { pale: 1 });
+    for (const [x, z, r, f] of PALE) put(x, z, r, f, 0, { pale: 1 });
     for (let t = 0; t < 700; t++) { const a = rng() * 6.283, q = Math.sqrt(rng()), x = BED.x + Math.cos(a) * q * (BED.a - 0.05), z = BED.z + Math.sin(a) * q * (BED.b - 0.05), r = 0.05 + rng() ** 2 * 0.15; if (free(x, z, r, 1.0)) put(x, z, r, 0.6, 0, { cob: 1 }); } }
+  yield;
   const seat = (q) => (q.y != null ? q.y + (q.x > 2 && q.z > 8 ? ground(q.x, q.z) + 0.03 : 0) : hillAt(q.x, q.z));
-  lods((k) => { const R = new Rocks(); for (const q of rocks) { if (k && q.r < [0, 0.09, 0.2][k]) continue; const rng = mulberry(q.seed), e = 0.3, n = q.y == null ? [bank(q.x - e, q.z) - bank(q.x + e, q.z), 2 * e, bank(q.x, q.z - e) - bank(q.x, q.z + e)] : [0, 1, 0], l = Math.hypot(...n), N = [n[0] / l * 0.45, lerp(1, n[1] / l, 0.45), n[2] / l * 0.45], m = Math.hypot(...N); for (let i = 0; i < 3; i++) N[i] /= m; const c = Math.cos(q.yaw), s = Math.sin(q.yaw), d = c * N[0] + s * N[2]; let U = [c - d * N[0], -d * N[1], s - d * N[2]]; const ul = Math.hypot(...U); U = U.map((v) => v / ul); const V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]]; boulder(R, { p: [q.x, seat(q) + q.b * (0.3 - (q.sink ?? (q.y == null && q.r < 0.3 ? 0.22 : 0))), q.z], U, V, N }, q.a, q.c, q.b, rng, { lod: Math.min(2, k + (q.r < 0.48 ? 1 : 0) + (q.cob ? 1 : 0)), moss: q.pale || q.cob ? 0.1 : 0.5, ...(q.pale ? { tone: [1.2, 1.16, 1.08] } : {}) }); } return R.mesh(stone); }, [22, 55]);
+  yield* lods((k) => { const R = new Rocks(); for (const q of rocks) { if (k && q.r < [0, 0.09, 0.2][k]) continue; const rng = mulberry(q.seed), e = 0.3, n = q.y == null ? [bank(q.x - e, q.z) - bank(q.x + e, q.z), 2 * e, bank(q.x, q.z - e) - bank(q.x, q.z + e)] : [0, 1, 0], l = Math.hypot(...n), N = [n[0] / l * 0.45, lerp(1, n[1] / l, 0.45), n[2] / l * 0.45], m = Math.hypot(...N); for (let i = 0; i < 3; i++) N[i] /= m; const c = Math.cos(q.yaw), s = Math.sin(q.yaw), d = c * N[0] + s * N[2]; let U = [c - d * N[0], -d * N[1], s - d * N[2]]; const ul = Math.hypot(...U); U = U.map((v) => v / ul); const V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]]; boulder(R, { p: [q.x, seat(q) + q.b * (0.3 - (q.sink ?? (q.y == null && q.r < 0.3 ? 0.22 : 0))), q.z], U, V, N }, q.a, q.c, q.b, rng, { lod: Math.min(2, k + (q.r < 0.48 ? 1 : 0) + (q.cob ? 1 : 0)), moss: q.pale || q.cob ? 0.1 : 0.5, ...(q.pale ? { tone: [1.2, 1.16, 1.08] } : {}) }); } return R.mesh(stone); }, [22, 55]);
 
   // creeping juniper and yew between the boulders, and here and there a low box: mats of short sprays (assets/grotto/cover.webp) that lie over each other and
   // rise a little in the middle, standing close enough to run together
-  { const sprays = [[0, 0.5], [0.5, 0.5], [0, 0], [0.5, 0]], plant = (kinds, n, seed, size, rise) => { const r = mulberry(seed), pos = [], nor = [], uv = [], idx = []; for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = i * 2.39996 + r() * 0.8, X = Math.cos(a) * q * 0.8, Z = Math.sin(a) * q * 0.8, y = rise * (1 - q * q) * (0.6 + 0.6 * r()), d = a + (r() - 0.5) * 1.7, c = Math.cos(d), s = Math.sin(d), L = size * (0.75 + 0.5 * r()), up = L * lerp(0.55, 0.12, q) * (0.5 + r()), w = L * 0.44, roll = (r() - 0.5) * 0.5 * w, [u0, v0] = sprays[kinds[i % kinds.length]], b = pos.length / 3;
+  yield; { const sprays = [[0, 0.5], [0.5, 0.5], [0, 0], [0.5, 0]], plant = (kinds, n, seed, size, rise) => { const r = mulberry(seed), pos = [], nor = [], uv = [], idx = []; for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = i * 2.39996 + r() * 0.8, X = Math.cos(a) * q * 0.8, Z = Math.sin(a) * q * 0.8, y = rise * (1 - q * q) * (0.6 + 0.6 * r()), d = a + (r() - 0.5) * 1.7, c = Math.cos(d), s = Math.sin(d), L = size * (0.75 + 0.5 * r()), up = L * lerp(0.55, 0.12, q) * (0.5 + r()), w = L * 0.44, roll = (r() - 0.5) * 0.5 * w, [u0, v0] = sprays[kinds[i % kinds.length]], b = pos.length / 3;
         for (const [t, h] of [[0, 0], [1, up]]) for (const k of [-1, 1]) { pos.push(X + c * t * L - s * k * w, y + 0.02 + h + k * roll, Z + s * t * L + c * k * w); nor.push(X * 0.9 + c * t * 0.35, 1, Z * 0.9 + s * t * 0.35); uv.push(u0 + 0.25 + k * 0.235, v0 + 0.015 + 0.47 * t); } idx.push(b, b + 1, b + 3, b, b + 3, b + 2); }
       const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); o.setIndex(idx); return o; };
     const map = load('cover', true), leaf = new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75, envMapIntensity: 0.8 }), depth = new THREE.MeshDepthMaterial({ map, alphaTest: 0.4, depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
@@ -91,23 +99,25 @@ export function buildGrotto(p, scene, world, facing, T) {
       const im = new THREE.InstancedMesh(plant(kinds, n, seed, size, rise), leaf, want); let k = 0;
       for (let t = 0; t < 30000 && k < want; t++) { const x = lerp(-24.5, 18.5, pick()), z = lerp(-9, 6, pick()), far = x < -12 && pick() < 0.45; if (far || (x > -8.4 && x < 6.9) || !onHill(x, z) || fbm(x * 0.55 + seed * 3, z * 0.55) < (kinds[0] ? 0.5 : 0.53) || fade(x, z) < 0.6 || (x < -10.4 || x > 10.9 ? courtDist(x, z) < 0.25 : z > 0.1)) continue;
         const sc = lerp(s0, s1, pick()); if (beside(x, z, sc * 0.4) || rocks.some((r) => (r.x - x) ** 2 + (r.z - z) ** 2 < (r.r * 0.85 + sc * 0.12) ** 2)) continue; N.set(bank(x - 0.3, z) - bank(x + 0.3, z), 0.6, bank(x, z - 0.3) - bank(x, z + 0.3)).normalize(); tilt.setFromUnitVectors(up, N); q.setFromAxisAngle(up, pick() * 6.28).premultiply(tilt); im.setMatrixAt(k, m.compose(new THREE.Vector3(x, bank(x, z) - 0.01, z), q, new THREE.Vector3(sc, sc, sc))); im.setColorAt(k++, kinds[0] ? c.setHSL(0.26 + pick() * 0.05, 0.12 + pick() * 0.12, 0.3 + pick() * 0.14) : c.setHSL(0.3 + pick() * 0.18, 0.1 + pick() * 0.14, 0.62 + pick() * 0.24)); }
-      im.count = k; im.castShadow = im.receiveShadow = true; im.customDepthMaterial = depth; im.computeBoundingSphere(); g.add(im); } }
-  if (!lite) g.add(buildIvy(load('ivy', true), rocks, bank, (x, z) => onHill(x, z) && fade(x, z) > 0.7 && !beside(x, z, 0.35)));
-
+      im.count = k; im.castShadow = im.receiveShadow = true; im.customDepthMaterial = depth; im.computeBoundingSphere(); g.add(im); yield; } }
+  if (!lite) { yield; g.add(buildIvy(load('ivy', true), rocks, bank, (x, z) => onHill(x, z) && fade(x, z) > 0.7 && !beside(x, z, 0.35))); yield; }
+  yield;
   // ---------- court and bed ----------
-  const flag = new THREE.MeshStandardMaterial({ ...tex('sandstone'), vertexColors: true, color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }); packed(flag); damp(flag); flag.color.setRGB(1.36, 1.24, 1.03); g.add(SURF.mesh(buildCourt(flag, floorY)));
+  const flag = new THREE.MeshStandardMaterial({ ...tex('sandstone'), vertexColors: true, color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }); packed(flag); damp(flag); flag.color.setRGB(1.36, 1.24, 1.03); court.material = flag; court.rotation.set(0, 0, 0); court.position.set(0, 0, 0); g.add(court);
   { const n = 48, pos = [BED.x, ground(BED.x, BED.z) + 0.13, BED.z], uv = [BED.x / 2, BED.z / 2], idx = []; for (let r = 1; r <= 4; r++) for (let i = 0; i < n; i++) { const a = i / n * 6.283, k = r / 4, x = BED.x + Math.cos(a) * BED.a * k, z = BED.z + Math.sin(a) * BED.b * k; pos.push(x, ground(x, z) + lerp(0.13, 0.02, k ** 3), z); uv.push(x / 2, z / 2); } for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(0, 1 + j, 1 + i); for (let r = 0; r < 3; r++) { const a = 1 + r * n, b = a + n; idx.push(a + i, a + j, b + i, a + j, b + j, b + i); } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals(); const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial(T.scan?.gray_rocks ? T.scan.set('gray_rocks', 1, { color: 0xb3a08a }) : { color: 0x5a5044, roughness: 1 })); m.receiveShadow = true; g.add(m); }
-
+  yield;
   // ---------- fittings ----------
-  const k = buildCandles(g, lite), { cands, lit } = k; buildFence(g, k.iron); const top = buildAltar(g, tex, k.iron); buildStatues(g); buildStairs(g, floorY, k.iron, hillAt, lite);
-  g.rotation.y = facing; g.position.set(p[0], floorY, -p[1]); g.name = 'grotto'; scene.add(g); g.userData.placed?.();
+  buildFence(g, k.iron); buildAltar(g, tex, k.iron); yield; buildStatues(g); yield; buildStairs(g, floorY, k.iron, hillAt, lite);
+  into.add(g); yield Promise.all(waits);
+  }, scene);
+
 
   // ---------- what you can bump into, stand on and use ----------
   const Q = (x, z) => toPlan(x, z), solid = (...r) => world.colliders.push({ o: r.map(([x, z]) => Q(x, z)).reverse(), hl: [], n: 'Grotto' }), rect = (x, z, w, d) => solid([x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]);
   solid([-13, 0.2], [-8.6, 0.35], [-3.85, 0.4], [-3.85, -5], [-13, -5]); solid([3.7, 0.45], [4.2, 1.0], [4.5, 2.35], [5.6, 2.3], [6.3, 0.95], [7, 0.45], [10.55, 0.4], [10.6, 4.1], [15.3, -0.9], [15.3, -5], [3.7, -5]); solid([-3.85, -2.0], [3.7, -2.0], [3.7, -5], [-3.85, -5]); // wall and bank, with the cave let in
   for (const s of k.solids) solid(...s); for (const [[ax, az], [bx, bz]] of FENCE) { const l = Math.hypot(bx - ax, bz - az), nx = (bz - az) / l * 0.05, nz = -(bx - ax) / l * 0.05; solid([ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]); }
   rect(-3.12, FZ + 0.36, 9.95, 0.24); rect(-3.05, 1.55, 0.95, 0.5); rect(3.35, 1.1, 0.8, 0.5); rect(ALTAR.x, ALTAR.z, 1.3, 0.75); rect(-0.4, 2.55, 0.8, 0.9);
-  for (const q of rocks) if (q.pale && q.r > 0.4) solid(...[0, 1, 2, 3, 4, 5].map((i) => [q.x + Math.cos(-i * 1.0472) * q.r * 1.05, q.z + Math.sin(-i * 1.0472) * q.r * 0.95]));
+  for (const [x, z, r] of PALE) if (r > 0.4) solid(...[0, 1, 2, 3, 4, 5].map((i) => [x + Math.cos(-i * 1.0472) * r * 1.05, z + Math.sin(-i * 1.0472) * r * 0.95]));
   const c0 = Q(DAIS.x - DAIS.a, DAIS.z + DAIS.b), c1 = Q(DAIS.x + DAIS.a, DAIS.back), grounds = [{ x0: Math.min(c0[0], c1[0]), x1: Math.max(c0[0], c1[0]), y0: Math.min(c0[1], c1[1]), y1: Math.max(c0[1], c1[1]), h: (x, y) => { const n = daisStep(...toLocal(x, y)); return n ? floorY + n * DAIS.rise : null; } }];
   for (const f of FLIGHTS) { // up and down the steps between the rails, and on the hillside beside them
     const R = flightRing(f, 0, 0), xs = R.map((q) => q[0]), ys = R.map((q) => q[1]); grounds.push({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), h: (x, y) => { const [s, t] = onFlight(f, x, y); return Math.abs(t) <= f.hw ? stepTop(f, s) : null; } });
@@ -115,8 +125,8 @@ export function buildGrotto(p, scene, world, facing, T) {
   { const [a, b] = [Q(H.x1, H.z1), Q(H.x0, H.z0)]; grounds.push({ x0: a[0], y0: a[1], x1: b[0], y1: b[1], h: (x, y) => { const q = toLocal(x, y); return (q[0] > X0 - 1 && q[0] < 10.9 && q[1] > -5.6) || !onHill(...q) ? null : floorY + hillAt(...q); } }); }
   const at = cands.map(([x, , z]) => Q(x, z)), candles = { // votives that can still be lit: nearest one within r of a visitor
     unlit(x, y, r) { let b = -1, bd = r * r; for (let i = 0; i < at.length; i++) { if (lit[i]) continue; const d = (at[i][0] - x) ** 2 + (at[i][1] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }, light: k.light };
-  void top; void clamp; void inBed; void inRing;
-  return { x: p[0], y: p[1], candles, grounds, bank: (x, y) => { const q = toLocal(x, y); return onHill(...q) || ((q[0] - BED.x) / BED.a) ** 2 + ((q[1] - BED.z) / BED.b) ** 2 < 1; }, clear: [...CLEAR.map(([x, z, r]) => [...Q(x, z), r]), ...FLIGHTS.flatMap((f) => [-0.5, 2, 4.5, 7, 9.5, 12].filter((s) => s < f.L + 0.5).map((s) => [...flightPoint(f, s, 0), 2.6]))], group: g, ready: Promise.all(waits) };
+  void clamp; void inBed; void inRing;
+  return { x: p[0], y: p[1], candles, grounds, bank: (x, y) => { const q = toLocal(x, y); return onHill(...q) || ((q[0] - BED.x) / BED.a) ** 2 + ((q[1] - BED.z) / BED.b) ** 2 < 1; }, clear: [...CLEAR.map(([x, z, r]) => [...Q(x, z), r]), ...FLIGHTS.flatMap((f) => [-0.5, 2, 4.5, 7, 9.5, 12].filter((s) => s < f.L + 0.5).map((s) => [...flightPoint(f, s, 0), 2.6]))], group: g, get ready() { return Promise.all(waits); } };
 }
 
 // our normal maps keep roughness in the blue channel, so rebuild z and read the roughness from the same texel
