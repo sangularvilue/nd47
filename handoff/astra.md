@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Lid follow · 496f136 and §§129–130
+
+[Compare the glance and open the editor](../docs/character/cast.html#settle). Take warning.mjs, story.mjs and studio.mjs together. Set settle=100 in Flow for the revised closing glance. Default zero retains old takes. Saved curves use the existing blink and eye-wide controls. No campus changes. The later widening still needs review.
+
 ## Eye surfaces · 0a81437 and §§127–128
 
 [Compare two poses and edit the iris colour](../docs/character/cast.html#limbus). Adopt face.mjs, sclera.mjs and iris.mjs together. Rebuild portrait textures and film exports. Each eye now retains a distinct vessel pattern across edits. The rendered change is subtle. Gaze and acting remain unchanged.

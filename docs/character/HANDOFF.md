@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- [Lid follow in motion](cast.html#settle) · [Paired clip](evidence/settle.mp4) · See §§129–130.
+
 - [Matched eye crops and iris editor](cast.html#limbus) · See §§127–128.
 
 - [Neck motion and editor](cast.html#nape) · [Matched frames](evidence/nape.jpg) · See §§125–126.
@@ -2310,3 +2312,20 @@ node --test tools/character/warning-test.mjs
 ```
 
 Ten mature audition actors and both eyes at ten frames on the Film topology. Sample the upper rim midpoint and interpolate the lower rim at the same local horizontal coordinate. Scale by head size and body height. At 197 the signed vertical opening decreased by 0.898–1.426 mm. At 207 the decrease was 0.572–0.800 mm. Signed values near zero during the blink can be slightly negative where the rims overlap. The six sampled lip points at 211 and 212 and all sampled rim vertices at 228 matched exactly. The five mixer tests include reset, bounds, independence from edit order and zero changes outside the intended channels and times.
+
+## 130 · Checking the glance in Cycles
+
+[Motion](evidence/settle.mp4) · [Paired frames](evidence/settle.png) · [Measurements](evidence/settle.json) · [Editor](cast.html#settle). Source 496f136. Same portrait environment as §128. Use a new work directory for the script. Render sequentially on the Cloud CPU.
+
+```sh
+bash tools/character/settle-proof.sh "$work/glance"
+STUDIO_URL=http://127.0.0.1:3000/character.html READING_TAKE=flow node tools/character/story-ui.cjs
+STUDIO_URL=http://127.0.0.1:3000/ node tools/character/cast-page.cjs
+node --test --test-concurrency=1 tools/character/*test.mjs
+```
+
+The silent film stacks the original over Lid follow at 100. Frames 193–224 at 24 fps then half speed. Each view is a 384 × 192 eye crop from a 960 px square sensor, five samples with OIDN. Same room HDR, camera, eye surfaces, head motion and gaze. The script verifies matching scene data except for the performance plus exact outfit and surface matches. Frames 193 and 214–224 reuse the same render after comparing the face cache. The headless audit and both render passes were run in stages, followed by --assemble.
+
+Reed’s maximum visible pupil fraction and minimum both stayed at 1.0 on both eyes in both takes. This measurement uses pinhole geometry and excludes eyelashes and lens blur. At frame 197 visible iris cap areas including the pupil went from 817 and 759 to 703 and 685 pixels in mesh order. The opening glance looks less startled. The later widening as the head turns still looks abrupt. Five samples leave some grain and the crop cannot show how the mouth and eyes work together. This is a short acting study.
+
+All 138 tests passed. Hosted Flow seek, edit, cast link, track export, reset and phone layout passed. The studio ZIP and hosted bytes matched. Disk space is tight. Keep render scratch in /dev/shm and use sequential Cycles processes. Seven identical comparison files are hard-linked between the two staging directories. The checkout and ZIP remain independent.
