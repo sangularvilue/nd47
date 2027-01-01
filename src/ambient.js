@@ -32,6 +32,9 @@ function leafLit(sh, colour, decl = '', through = 1) { // through: how much ligh
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 1.5;');
 }
 const KIND = (t) => (t.cell < 2 || t.cell === 7 ? 0 : t.cell < 4 ? 1 : t.cell === 9 || t.cell === 8 ? 3 : 2);     // which single leaf falls from which tree
+// the height of the lawn itself: its samples stand 2 m apart (the texture is not filtered, nearest alone gives steps), each square cut from its south-east to its north-west corner as in ground.js
+const LAWN_H = `float lh(vec2 p) { vec2 f = (vec2(p.x, -p.y) - uTB.xy) * 0.5 - 0.5; ivec2 i = clamp(ivec2(floor(f)), ivec2(0), textureSize(uTerr, 0) - 2); f = clamp(f - vec2(i), 0.0, 1.0);
+  float b = texelFetch(uTerr, i + ivec2(1, 0), 0).r, c = texelFetch(uTerr, i + ivec2(0, 1), 0).r; if (f.x + f.y < 1.0) { float a = texelFetch(uTerr, i, 0).r; return a + (b - a) * f.x + (c - a) * f.y; } float d = texelFetch(uTerr, i + 1, 0).r; return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y); }`;
 // Single leaves let go of nearby crowns, tumble down at about a metre a second and lie where they land. Each tree owns a few,
 // so a leaf's path depends only on its tree and the clock. Under the crowns the ground carries litter in the tree's own colours.
 export function buildFallingLeaves(scene, T, quality = 'ultra') {
@@ -47,12 +50,12 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   patch(mat, 'fallingLeaf', (sh) => {
     common(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aT, aS, aK; uniform float uTime; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vLC;
+      attribute vec4 aT, aS, aK; uniform float uTime; uniform sampler2D uTerr; uniform vec4 uTB; ${LAWN_H} varying vec3 vLC;
       mat3 leafRot; vec3 leafPos; ${ROOFED}
       void leafMove() {      // aT tree x, z, crown bottom, crown radius; aS phase, angle, distance, height share; aK colour, kind
         float cyc = 34.0 + aS.x * 22.0, t = fract(uTime / cyc + aS.x * 7.3) * cyc, drop = aT.z + aS.w * 4.0, T = drop / 0.95, k = clamp(t / T, 0.0, 1.0), w = 1.0 - smoothstep(0.93, 1.0, k);
         vec2 xz = aT.xy + vec2(cos(aS.y), sin(aS.y)) * aT.w * aS.z + vec2(1.6, 0.6) * k * 1.4 + vec2(sin(t * 1.5 + aS.y * 5.0), cos(t * 1.15 + aS.y * 3.0)) * 0.42 * k;
-        float g = texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r;
+        float g = lh(xz);
         leafPos = vec3(xz.x, g + 0.06 + drop * (1.0 - k) , xz.y);
         float a = 1.5708 + (sin(t * 2.1 + aS.y) * 1.1 + t * 0.7) * w, b = t * 1.7 * w + aS.y * 9.0, c = aS.y * 4.0 + t * 0.9 * w; if (k >= 1.0) { a = 1.5708; b = aS.y * 9.0; c = aS.y * 4.0; }
         leafRot = mat3(cos(b), 0.0, -sin(b), 0.0, 1.0, 0.0, sin(b), 0.0, cos(b)) * mat3(1.0, 0.0, 0.0, 0.0, cos(a), sin(a), 0.0, -sin(a), cos(a)) * mat3(cos(c), sin(c), 0.0, -sin(c), cos(c), 0.0, 0.0, 0.0, 1.0);
@@ -67,16 +70,21 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   // --- on the ground: a disc draped on the terrain, thinning out leaf by leaf from the trunk to past the crown's edge
   const disc = new THREE.InstancedBufferGeometry(), dp = [0, 0, 0], di = [], RN = 7, SN = 18; for (let r = 1; r <= RN; r++) for (let s = 0; s < SN; s++) { const a = s / SN * 6.28319; dp.push(Math.cos(a) * r / RN, 0, Math.sin(a) * r / RN); const c = 1 + (r - 1) * SN + s, d = 1 + (r - 1) * SN + (s + 1) % SN; if (r === 1) di.push(0, d, c); else { const e = c - SN, f = d - SN; di.push(e, d, c, e, f, d); } }
   disc.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); disc.setAttribute('normal', new THREE.Float32BufferAttribute(dp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); disc.setIndex(di);
-  const lat = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXL * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, lT = lat(4), l1 = lat(3), l2 = lat(3), lN = lat(1); disc.setAttribute('aN', lN); disc.setAttribute('aT', lT); disc.setAttribute('aC1', l1); disc.setAttribute('aC2', l2); disc.instanceCount = 0;
+  // close by, a patch on the lawn's own corners and cut like it: two surfaces that share every triangle cannot come through each other, whatever the slope
+  const grid = new THREE.InstancedBufferGeometry(), GK = 11, NEARL = lite ? MAXL : 12, GN = GK * 2, gp = [], gi = []; for (let b = 0; b <= GN; b++) for (let a = 0; a <= GN; a++) gp.push(a - GK, 1, b - GK);
+  for (let b = 0; b < GN; b++) for (let a = 0; a < GN; a++) { const v = b * (GN + 1) + a, w = v + GN + 1; if (Math.hypot(a + 0.5 - GK, b + 0.5 - GK) < GK + 0.8) gi.push(v, v + 1, w, v + 1, w + 1, w); } grid.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); grid.setAttribute('normal', new THREE.Float32BufferAttribute(gp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); grid.setIndex(gi);
+  const laying = (g, max) => { const q = { g, max, n: 0 }; for (const [n, k] of [['aT', 4], ['aC1', 3], ['aC2', 3], ['aN', 1]]) { q[n] = new THREE.InstancedBufferAttribute(new Float32Array(max * k), k); q[n].setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, q[n]); } g.instanceCount = 0; return q; }, wide = laying(disc, MAXL), close = laying(grid, NEARL);
   const lm = new THREE.MeshStandardMaterial({ map: spray.litter, transparent: true, depthWrite: false, roughness: 1, envMapIntensity: 0.7 });
   patch(lm, 'litter', (sh) => {
     groundUniforms(sh); common(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aT; attribute vec3 aC1, aC2; attribute float aN; varying float vN; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; float lh(vec2 p) { return texture2D(uTerr, (vec2(p.x, -p.y) - uTB.xy) / uTB.zw).r; }`)
-      .replace('#include <begin_vertex>', `float rr = length(position.xz), big = aT.z * (rr + 0.9 * smoothstep(0.55, 1.0, rr)) / max(rr, 1e-4); vec2 lp = aT.xy + position.xz * big + vec2(0.55, 0.2) * aT.z * rr * rr; float gh = lh(lp);
-        vec3 transformed = vec3(lp.x, gh + 0.035 + min(0.04, distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012) /* no higher, or whoever stands on it loses the shoes; the rest is done in depth */, lp.y); vN = aN; vC1 = aC1; vC2 = aC2; vL = vec4(lp, big * rr / aT.z, aT.w); vUv2 = lp / 2.6 + fract(aT.xy * vec2(0.37, 0.61)); vRr = rr;`)
+      attribute vec4 aT; attribute vec3 aC1, aC2; attribute float aN; varying float vN; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; ${LAWN_H}`)
+      .replace('#include <begin_vertex>', `float rr = length(position.xz), big = aT.z * (rr + 0.9 * smoothstep(0.55, 1.0, rr)) / max(rr, 1e-4); vec2 lp = aT.xy + position.xz * big + vec2(0.55, 0.2) * aT.z * rr * rr;
+        bool laid = position.y > 0.5; if (laid) { vec2 c = floor((vec2(aT.x, -aT.y) - uTB.xy) * 0.5) + position.xz + 0.5; lp = uTB.xy + c * 2.0; lp.y = -lp.y; vec2 q = lp - aT.xy; float a = 0.0, b = 1.0; /* which ring of the disc this corner would lie on */
+          for (int k = 0; k < 9; k++) { rr = (a + b) * 0.5; if (length(q - vec2(0.55, 0.2) * aT.z * rr * rr) > aT.z * (rr + 0.9 * smoothstep(0.55, 1.0, rr))) a = rr; else b = rr; } big = aT.z * (rr + 0.9 * smoothstep(0.55, 1.0, rr)) / max(rr, 1e-4); } float gh = lh(lp);
+        vec3 transformed = vec3(lp.x, gh + (laid ? 0.02 : 0.035) + min(0.04, distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012) /* no higher, or whoever stands on it loses the shoes; the rest is done in depth */, lp.y); vN = aN; vC1 = aC1; vC2 = aC2; vL = vec4(lp, big * rr / aT.z, aT.w); vUv2 = lp / 2.6 + fract(aT.xy * vec2(0.37, 0.61)); vRr = rr;`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (aT.xy + position.xz * aT.z) / 2.6;')
-      .replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n#ifdef USE_LOGDEPTHBUF\n vFragDepth -= min(0.6, 0.015 * gl_Position.w);\n#endif');
+      .replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n#ifdef USE_LOGDEPTHBUF\n vFragDepth -= min(0.6, (laid ? 0.006 : 0.015) * gl_Position.w);\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr, vN; ${ROOFED} ${WAYS} ${DRIFT} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
@@ -97,20 +105,20 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
         diffuseColor.rgb *= lc * mix(lt.rgb * mix(2.7, 1.35 * (1.0 + 0.9 * c2 + 1.3 * c3), far), vec3(0.95), stray);          // from afar one sees the shadows between the leaves too`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.0); material.specularF90 = 0.0;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 3.1;'); // a thousand leaves at a thousand angles: no common sheen against the sun
   });
-  const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit); MIRRORED.hide.push(lit); // flat on the ground: from under the water nothing of it is seen
+  for (const q of [wide, close]) { const lit = q.mesh = new THREE.Mesh(q.g, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit); MIRRORED.hide.push(lit); } // flat on the ground: from under the water nothing of it is seen
   const lying = NG && spray.leaf ? new Lying(spray.leaf, NG, leafLit, common) : null; if (lying) group.add(lying.group); // single leaves close by
   let key = ''; const lap = new WeakMap(), over = (t, all) => { let n = lap.get(t); if (n === undefined) { n = 1; for (const o of all) if (o !== t && !o.con && o.cr) { const d = Math.hypot(o.x - t.x, o.z - t.z) / (1.8 * o.cr); if (d < 1) n += (1 - d) * 1.2; } lap.set(t, n); } return n; }; // how many carpets lie on a spot below this tree
   return { mesh: group, lying, update(cam, trees) {
     const h = cam.y - TER.h(cam.x, -cam.z); group.visible = h < 70; if (!group.visible || !trees) return;
     lying?.update(cam, trees.trees, h < 25);
     const k = trees.near.length + ':' + (trees.near[0]?.x || 0) + ':' + Math.round(cam.x / 2) + ':' + Math.round(cam.z / 2); if (k === key) return; key = k;
-    let i = 0, j = 0, nt = 0;
+    let i = 0, nt = 0; wide.n = close.n = 0;
     for (const t of trees.near) {
       if (t.con || t.h < 4) continue; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > RL) continue;
-      if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.8, t.v.shell ? 1.0 + 0.1 * (1 - t.inst[1]) : 0.42 + 0.55 * t.inst[1]], j * 4); lN.array[j] = over(t, trees.trees || trees.near); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
+      const q = (lite || d < 30) && close.n < NEARL ? close : wide; if (q.n < q.max) { const j = q.n++; q.aT.array.set([t.x, t.z, t.cr * 1.8, t.v.shell ? 1.0 + 0.1 * (1 - t.inst[1]) : 0.42 + 0.55 * t.inst[1]], j * 4); q.aN.array[j] = over(t, trees.trees || trees.near); q.aC1.array.set(t.c, j * 3); q.aC2.array.set(t.c2, j * 3); }
       if (nt < TREES && d < (FILM ? 90 : 48)) { nt++; for (let q = 0; q < PER; q++) { const s = Math.sin(t.x * 12.9 + t.y * 78.2 + q * 37.7) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97.13) % 1, r3 = (r * 311.7) % 1; aT.array.set([t.x, t.z, Math.max(1.6, t.cy * 0.75), t.cr], i * 4); aS.array.set([r, r2 * 6.283, 0.35 + 0.7 * r3, (r * 53.1) % 1], i * 4); const c = r3 < 0.7 ? t.c : t.c2; aK.array.set([c[0], c[1], c[2], KIND(t)], i * 4); i++; } }
     }
-    geo.instanceCount = i; disc.instanceCount = j; air.visible = i > 0; lit.visible = j > 0; for (const a of [aT, aS, aK, lT, l1, l2, lN]) a.needsUpdate = true;
+    geo.instanceCount = i; air.visible = i > 0; for (const q of [wide, close]) { q.g.instanceCount = q.n; q.mesh.visible = q.n > 0; if (q.n) for (const n of ['aT', 'aC1', 'aC2', 'aN']) q[n].needsUpdate = true; } for (const a of [aT, aS, aK]) a.needsUpdate = true;
   } };
 }
 

@@ -9,7 +9,8 @@ import { alone, compileWorld } from '../compile.js';
 import { loadParts, ALTAR, LADY } from './basilica/altar.js';
 import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SHADE, roomOf, SUN, GI_SCALE, sunLocal, lowSegments, DOOR } from './basilica/plan.js';
 import { buildModel } from './basilica/model.js';
-import { solid, glassMat, glowMat } from './basilica/shade.js';
+import { plain, solid, glassMat, glowMat } from './basilica/shade.js';
+import { fault } from '../health.js';
 import { shootSun, makeBeams, makeDust } from './basilica/light.js';
 import { personLight } from './basilica/person.js';
 import { T as at, M, Mesher, lathe } from './basilica/kit.js';
@@ -91,6 +92,7 @@ export async function build(ctx) {
     for (const l of leaves) l.inner(S); // the church side of the doors takes the light of the church
     beams = makeBeams(U, lite ? 9 : quality === 'ultra' ? 36 : quality === 'high' ? 24 : 12); add(beams); if (!lite) { dust = makeDust(U, quality === 'ultra' ? 2600 : 1200); add(dust); }
     mark('placing'); await pause(); await compileWorld(renderer, scene, ctx.camera, { root }); mark('programs'); // in the driver's own threads, not in the first frame inside
+    { const gl = renderer.getContext(), bad = [S, D].filter((m) => { const p = renderer.properties.get(m).currentProgram?.program, no = (p && !gl.getProgramParameter(p, gl.LINK_STATUS)) || /[?&]plainchurch/.test(location.search); if (no) fault('church shader ' + (p ? gl.getProgramInfoLog(p) : 'missing')); return no; }); if (bad.length) { for (const m of bad) plain(m); stats.plain = true; await compileWorld(renderer, scene, ctx.camera, { root }); } }
     shootSun(renderer, casters, m.glass, glass, sunL, U, lite ? 1024 : quality === 'ultra' ? 2560 : 2048); culling = hero;
     mark('sun'); if (!lite) await pause(), snapshot(); mark('reflections');
     if (!lite) { await pause(); for (const t of [glass, paint, sceneTex, vault]) if (t) { renderer.initTexture(t); squeeze(renderer, t); await pause(); } squeezeEnd(); }
@@ -159,7 +161,7 @@ export async function build(ctx) {
   function update(dt, cam, player) {
     const [px, py] = uvOf(player.x, player.y); p[0] = px; p[1] = py; c.copy(cam).applyMatrix4(inv); near = Math.min(Math.hypot(c.x, Math.max(0, c.z - 44, -28 - c.z), Math.max(0, c.y - 20)), Math.hypot(px, Math.max(0, py - 44, -28 - py)));
     if (state === 0) { const v = was.distanceTo(cam) / Math.max(dt, 1e-3); fast = v > 9 && v < 200 ? fast + dt : 0; was.copy(cam); } // a flight is there in seconds
-    if (state === 0 && (ctx.stage || FILM || (fast > 0.4 && near < 600) || near < (lite ? 90 : quality === 'ultra' ? 420 : 210))) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
+    if (state === 0 && (ctx.stage || FILM || (fast > 0.4 && near < 600) || near < (lite ? 90 : quality === 'ultra' ? 420 : 210))) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); stats.fault = String(e?.message || e).slice(0, 60); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
     hung.visible = near < 260; if (!ctx.stage && state !== 2 && player.level == null && py < 48.6 && inRoom(px, py)) { const q = fromUV(px, 48.7); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a church behind them
     const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6) || (Math.abs(c.x) < 6 && c.y < 9 && c.z > 38 && c.z < 66)) ? 1 : 0; /* for a flying camera too, from further off: it is fast */ doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;

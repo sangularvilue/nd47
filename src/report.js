@@ -32,7 +32,7 @@ const CSS = `
 @media (max-width: 760px) and (min-height: 461px) { #report .rform, #report .rform.l, #report .rform.r { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 50%; } #report .rform.up { bottom: auto; top: 0; padding-top: calc(16px + var(--st)); } }
 body.touch #report button { min-height: 44px; min-width: 44px; } body.touch #report .rform :is(textarea, input, .cats button) { scroll-margin: 12px 0 calc(130px + var(--sb)); }
 /* phones: the note first, so that it is in sight without scrolling */
-body.touch #report .rform { display: flex; flex-direction: column; } body.touch #report .rform > * { flex: none; } body.touch #report .rform > fieldset { order: 1; } body.touch #report .rform > .btns { order: 2; } body.touch #report textarea { min-height: 72px; resize: none; } body.touch #report .body .btns button { font-size: 15px; }
+body.touch #report .rform { display: flex; flex-direction: column; } body.touch #report .rform > * { flex: none; } body.touch #report .rform .cats { display: flex; overflow-x: auto; margin: 0 -18px; padding: 0 18px 4px; touch-action: pan-x; scrollbar-width: none; } body.touch #report .rform .cats button { flex: none; white-space: nowrap; padding: 9px 12px; } body.touch #report textarea { min-height: 72px; resize: none; } body.touch #report .body .btns button { font-size: 15px; }
 @media (max-height: 460px) { #report .rbar { width: auto; max-width: min(430px, calc(100vw - 40px)); } #report .rform { top: calc(10px + var(--st)); max-height: calc(100% - 20px - var(--st) - var(--sb)); width: 384px; } #report .rform > .btns { padding-bottom: 12px; gap: 6px; } #report .rform > .btns > button { padding: 9px 10px; font-size: 14.5px; } #report:has(.rform.l) .rbar { left: auto; right: calc(16px + var(--sr)); transform: none; } #report:has(.rform.r) .rbar { left: calc(16px + var(--sl)); transform: none; } }
 /* the on-screen keyboard is up: only what is being typed, and the buttons, in the part of the page that is left */
 body.kb #report .rbar, body.kb #report .rform > :is(h2, fieldset, .where) { display: none; } body.kb #report .rform, body.kb #report .rform.up { top: var(--vt); bottom: auto; max-height: var(--vh); padding-top: calc(12px + var(--st)); } body.kb #report .rform > .btns { position: static; } body.kb #report .rform :is(textarea, input) { scroll-margin: 8px 0; } body.kb #report .rlist { bottom: var(--kb); }`;
@@ -128,7 +128,7 @@ export function makeReport(host) {
       s.where = el('div', { class: 'where' }); s.msg = el('div', { class: 'msg', role: 'status' }); s.note = el('textarea', { id: 'rNote', maxLength: NOTE, placeholder: 'What should it look like?' }); s.go = button('Save report', () => s.save(), 'primary');
       s.uncircle = button('Remove circle', () => { s.circle = null; paint(); form(); });
       s.name = el('input', { type: 'text', maxLength: 40, autocomplete: 'off', 'aria-label': 'Your name' }); s.names = el('label', { class: 'lab hidden' }, 'Your name (if you like)', s.name); s.public = el('p', { class: 'public' }, PUBLIC);
-      s.form = el('div', { class: 'rform' }, el('h2', {}, 'What is wrong here?'), s.where, el('fieldset', {}, el('legend', {}, 'Kind of problem'), choice(CATEGORIES, () => s.category, (k) => { s.category = k; s.msg.textContent = ''; })), el('label', { class: 'lab', for: 'rNote' }, 'Note'), s.note, s.names, el('div', { class: 'btns' }, s.msg, s.public, s.go, s.uncircle, button('Move panel', () => { s.flip = !s.flip; form(); }), button('Cancel', () => leave())));
+      s.form = el('div', { class: 'rform' }, el('h2', {}, 'What is wrong here?'), s.where, el('fieldset', {}, el('legend', {}, 'Kind of problem (if you like)'), choice(CATEGORIES, () => s.category, (k) => { s.category = k; s.msg.textContent = ''; })), el('label', { class: 'lab', for: 'rNote' }, 'Note'), s.note, s.names, el('div', { class: 'btns' }, s.msg, s.public, s.go, s.uncircle, button('Move panel', () => { s.flip = !s.flip; form(); }), button('Cancel', () => leave())));
       s.save = () => save(); root.append(s.form);
     }
     s.told = shared.open; for (const e of [s.names, s.public]) e.classList.toggle('hidden', !s.told); s.uncircle.classList.toggle('hidden', !s.circle); s.whole.classList.toggle('hidden', !s.pin && !s.circle);
@@ -138,13 +138,13 @@ export function makeReport(host) {
   }
 
   async function save() {
-    const s = shot; if (busy) return; if (!s.category) { say(s.msg, 'Choose the kind of problem first.', true); return; }
+    const s = shot; if (busy) return;
     const told = s.told; busy = true; s.go.disabled = true; say(s.msg, 'Saving…'); // only a report saved under the sentence about everyone is sent
     let rec, jpeg; try {
       const c = el('canvas', { width: s.w, height: s.h }), g = c.getContext('2d', { alpha: false }); g.drawImage(s.pic, 0, 0); drawMarks(g, s.w, s.h, s, Math.max(1, s.w / 850)); jpeg = await toJpeg(c, 0.8);
       const t = el('canvas', { width: 336, height: 210 }), k = Math.max(336 / s.w, 210 / s.h), cut = (a, b, f) => Math.min(0, Math.max(b - a, b / 2 - f * a)), p = s.circle || s.pin || [0.5, 0.5]; t.getContext('2d').drawImage(c, cut(s.w * k, 336, p[0]), cut(s.h * k, 210, p[1]), s.w * k, s.h * k);
       const now = new Date(), i = s.info, q = (v, n) => (Number.isFinite(v) ? +v.toFixed(n) : null), r4 = (l) => l && l.map((v) => q(v, 4));
-      rec = clean({ id: newId(now), created: now.toISOString(), updated: now.toISOString(), category: s.category, note: s.note.value.trim(), status: 'open', place: i.place, view: s.view, level: i.level, roll: q(i.roll, 1), mode: i.mode, point: s.point, object: s.object, marks: { pin: r4(s.pin), circle: r4(s.circle) }, quality: i.quality, dpr: q(i.dpr, 2), scale: q(i.scale, 2), fps: q(i.fps, 1), screen: s.screen, version: await gameVersion() });
+      rec = clean({ id: newId(now), created: now.toISOString(), updated: now.toISOString(), category: s.category || 'other', note: s.note.value.trim(), status: 'open', place: i.place, view: s.view, level: i.level, roll: q(i.roll, 1), mode: i.mode, point: s.point, object: s.object, marks: { pin: r4(s.pin), circle: r4(s.circle) }, quality: i.quality, dpr: q(i.dpr, 2), scale: q(i.scale, 2), fps: q(i.fps, 1), screen: s.screen, version: `${(i.health || '').slice(0, 78)} | ${await gameVersion()}`.slice(0, 120) });
       if (!rec) throw new Error('this camera position cannot be described');
       rec.thumb = await toJpeg(t, 0.75); if (told) { rec.author = clean({ ...rec, author: s.name.value.trim() }).author; rec.shared = 'queued'; }
     } catch (e) { console.warn('report', e); if (shot === s) { busy = false; s.go.disabled = false; say(s.msg, 'Could not make the report: ' + e.message, true); } return; }

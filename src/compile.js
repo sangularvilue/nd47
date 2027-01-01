@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { MIRROR_CLIP } from './materials.js';
 
 const asked = new WeakSet(); const nap = () => new Promise((r) => setTimeout(r, 0));
+// three.js asks the driver every 10 ms whether it is done, and never says anything again if one object of the set is lost on the way: no wait without an end. What is not ready then is waited for one by one below
+let slow = false; const within = (p, ms) => { let t; return Promise.race([p.catch((e) => console.warn('compile', e)), new Promise((r) => { t = setTimeout(() => { slow = true; console.warn('compile: waited long enough'); r(); }, slow ? 1000 : ms); })]).finally(() => clearTimeout(t)); };
 
 // root: what to compile; scene: whose lights shine on it; batch: objects at a time, 0: all at once (the driver then works in its own threads while the page goes on)
 export async function compileWorld(renderer, scene, camera, { root = scene, batch = 0, onProgress = () => {} } = {}) {
@@ -17,9 +19,9 @@ export async function compileWorld(renderer, scene, camera, { root = scene, batc
     const part = batch ? sets[k].slice(i, i + batch) : sets[k]; i += part.length; const back = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate;
     renderer.setRenderTarget(like); renderer.shadowMap.autoUpdate = false; dot.material = own[k];
     try { renderer.render(stub, eye); /* leaves the right number of planes behind */ jobs.push(renderer.compileAsync({ traverse: (f) => part.forEach(f), traverseVisible() {} }, camera, scene)); } finally { renderer.setRenderTarget(back); renderer.shadowMap.autoUpdate = auto; }
-    if (batch) { await jobs[jobs.length - 1]; await nap(); }
+    if (batch) { await within(jobs.pop(), 15000); onProgress(k * sets[0].length + i, sets[0].length + sets[1].length, true); await nap(); }
   }
-  await Promise.all(jobs); like.dispose(); own.forEach((m) => m.dispose()); dot.geometry.dispose();
+  if (jobs.length) await within(Promise.all(jobs), 90000); like.dispose(); own.forEach((m) => m.dispose()); dot.geometry.dispose();
   // The first use of a program waits until the driver has linked it, and three.js asks for all of them in the first frame: 60 s without an answer where the driver
   // cannot say when it is done. One at a time, with a breath whenever 30 ms are gone.
   const all = renderer.info.programs.filter((p) => !asked.has(p)); let t = performance.now(), n = 0;
