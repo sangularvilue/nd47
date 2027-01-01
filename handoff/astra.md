@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Lip fullness · d4d02bb and §§136–137
+
+Take lip-detail.mjs, face.mjs, recipe.mjs, studio.mjs and both cast files together. Lip fullness is optional. The two rows in docs/character/evidence/profile.jpg compare 0 and 100. Existing performances retain zero. No campus changes.
+
 ## Speech around mouth · 8342419 and §§134–135
 
 Take cheeks.mjs, face.mjs, recipe.mjs, studio.mjs and both cast JSON files together. Leave speechTension at zero for existing performances. See docs/character/evidence/tension.jpg for the matched crops. No campus changes.

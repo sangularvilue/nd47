@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Reed lip profile](evidence/profile.jpg) · [Imani transfer](evidence/transfer.jpg) · [Edit the profile](../../character.html?take=flow&actor=Reed&frame=135&edit=lipFullness&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§136–137
+
 [Speech around mouth](evidence/tension.jpg) · [Try on Reed](../../character.html?take=flow&actor=Reed&edit=speechTension&speechTension=100&frame=135&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§134–135
 
 [Reed’s full reading](cast.html?reading=glance#reading) · [Compare reopening timings](cast.html#glance) · §§131–133
@@ -2409,3 +2411,20 @@ node tools/character/tension-audit.mjs "$work/clip.json" --profile >"$work/profi
 ```
 
 [Profile offsets on ten actors](evidence/profile.json). Vertex 5514 advanced 0.869–1.068 mm at maximum fullness. The six closure landmarks matched the unedited actors on 12 sampled poses each, including the M and the subsequent rounded sound. The four packs passed the shared vertex test. This does not establish that other lip vertices never intersect or that the distant baked representation exposes a facial control.
+
+## 137 · Lip profile on camera at d4d02bb
+
+[Reed](evidence/profile.jpg) · [Imani](evidence/transfer.jpg). Use the §130 environment and local studio server. Render on CPU with a fixed mouth crop. In both sheets the top row is zero and bottom row 100. Speech around mouth, Enamel shade and Crown rounding remain at zero. Reed uses frames 119, 135, 211 and 216 at 1280 square with 24 samples. Imani uses 135 and 216 at 960 with 16 samples. The output retains sampling noise.
+
+```sh
+bash tools/character/profile-proof.sh "$work/profile"
+bash tools/character/profile-transfer.sh "$work/profile"
+node tools/character/tension-ui.cjs --profile
+node --test --test-concurrency=1 tools/character/*test.mjs
+```
+
+The Reed run used the matching §135 zero cache and executed the export, render, check and montage stages separately. The guards compare scene inputs including textures, skeleton transforms, outfit and timing. Only the head positions and fullness setting may vary. They check the six lip contact points and compare triangle normals on the posed meshes. The independent Sol reviewer saw only the first two unlabeled Reed columns and slightly preferred the fuller profile for its lower-lip highlights. The dark corners, level gray teeth and strong separation between incisors still draw attention. The closed pose and rounded sound show a fuller rim. These frames do not establish speech realism or the behavior of the change during transitions.
+
+144 Node tests passed. The browser test held frame 135 through edit, save and undo. The initial test harness referenced a Node variable in browser scope and was fixed by passing both key and value into the page.
+
+The widest audition mouth, Imani, retained the same expression with a more prominent lower highlight. The mouth corners still taper to dark points. For all five exported poses per actor, 1,490 affected triangles had positive normal dot products against their originals. The minima were 0.889 on Reed and 0.911 on Imani. The served editor, evidence and studio ZIP were checked against the checkout.
