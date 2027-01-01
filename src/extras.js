@@ -17,6 +17,7 @@ import * as doors from './extras/doors.js';
 import * as faces from './extras/faces.js';
 import * as clothing from './extras/clothing.js';
 import * as stadium from './extras/stadium.js';
+import { fault } from './health.js';
 import * as basilica from './extras/basilica.js';
 import * as basilicaFront from './extras/basilica_front.js';
 import * as mainhall from './extras/mainhall.js';
@@ -38,12 +39,12 @@ export async function buildExtras(ctx, only = null, onName = () => {}, built = n
   for (const [name, mod] of Object.entries(MODULES)) {
     if (only && !only.includes(name)) continue;
     onName(name);
-    try { const r = await mod.build(ctx); if (r) live.push({ name, ...r }); } catch (e) { console.warn('extra failed: ' + name, e); }
+    try { const r = await mod.build(ctx); if (r) live.push({ name, ...r }); } catch (e) { console.warn('extra failed: ' + name, e); fault('without ' + name + ': ' + e.message); }
     await new Promise((r) => setTimeout(r, 0)); await built?.(name);
   }
   return {
     ctx, live,
     room: (x, y) => ctx.rooms.find((r) => r.inside(x, y)) || null,
-    update(dt, cam, player) { for (const e of live) if (e.update && !(e.fails > 60)) try { e.update(dt, cam, player); e.fails = 0; } catch (err) { if (!e.fails) console.error('extra ' + e.name, err); e.fails = (e.fails || 0) + 1; } }, // a fault in one part must not stop the picture; one that never recovers is left out
+    update(dt, cam, player) { for (const e of live) if (e.update && !(e.fails > 60)) try { e.update(dt, cam, player); e.fails = 0; } catch (err) { if (!e.fails) { console.error('extra ' + e.name, err); fault(e.name + ': ' + err.message); } e.fails = (e.fails || 0) + 1; } }, // a fault in one part must not stop the picture; one that never recovers is left out
   };
 }
