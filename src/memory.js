@@ -54,6 +54,10 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite
   renderer.getContext().flush(); await nap();
 }
 
+// One function for all, outside of hand(): three keeps the callback of every attribute for good, and one made inside would keep what hand() knew, which is every array
+// as it was before it was packed (on a phone 140 MB).
+function sent() { release(this); }
+
 // Uploads geometries and lets go of their arrays. geos: geometry -> { keep: the page still reads it, some: only its positions, batched }
 async function hand(renderer, scene, camera, geos, turn, lite) {
   const shares = new Map(); for (const g of geos.keys()) for (const k in g.attributes) { const d = g.attributes[k].data || g.attributes[k]; shares.set(d, (shares.get(d) || 0) + 1); }
@@ -66,8 +70,8 @@ async function hand(renderer, scene, camera, geos, turn, lite) {
   const kept = new Set(); for (const [g, q] of geos) if (q.keep) { if (g.index) kept.add(g.index); for (const k in g.attributes) kept.add(g.attributes[k].data || g.attributes[k]); }
   for (const [g, q] of geos) {
     const size = bytes(g);
-    if (!q.keep) for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (done.has(a) || kept.has(a) || gone.has(a) || a.isInstancedBufferAttribute || a.isInstancedInterleavedBuffer || a.isGLBufferAttribute || a.usage !== THREE.StaticDrawUsage || (q.some && k === 'position') || a.array.byteLength < 4096) continue; done.add(a); a.onUpload(function () { release(this); }); }
-    if (!q.keep && !q.batched && g.index && !gone.has(g.index) && !done.has(g.index) && !kept.has(g.index) && g.index.usage === THREE.StaticDrawUsage && g.index.array.byteLength >= 4096) { done.add(g.index); g.index.onUpload(function () { release(this); }); }
+    if (!q.keep) for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (done.has(a) || kept.has(a) || gone.has(a) || a.isInstancedBufferAttribute || a.isInstancedInterleavedBuffer || a.isGLBufferAttribute || a.usage !== THREE.StaticDrawUsage || (q.some && k === 'position') || a.array.byteLength < 4096) continue; done.add(a); a.onUpload(sent); }
+    if (!q.keep && !q.batched && g.index && !gone.has(g.index) && !done.has(g.index) && !kept.has(g.index) && g.index.usage === THREE.StaticDrawUsage && g.index.array.byteLength >= 4096) { done.add(g.index); g.index.onUpload(sent); }
     stub.geometry = g; renderer.render(sc, camera); await turn(size);
   }
   stub.material.dispose();

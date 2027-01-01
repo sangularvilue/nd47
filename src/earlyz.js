@@ -4,6 +4,7 @@
 //  - a triangle that is small for its distance: logarithmic depth set per vertex is then as good as per pixel
 // Import this before any material is compiled. earlyZ(material) switches one material; earlyZScene() finds the ones that qualify.
 import * as THREE from 'three';
+import { gone } from './memory.js';
 
 const C = THREE.ShaderChunk;
 if (!/VERTEX_DEPTH/.test(C.logdepthbuf_fragment)) {
@@ -17,10 +18,10 @@ export function earlyZ(m) { if (m.defines?.VERTEX_DEPTH !== undefined) return m;
 // Longest triangle edge of a geometry, from an even sample of its triangles
 const edges = new WeakMap();
 export function longestEdge(g) {
-  let d = edges.get(g); if (d !== undefined) return d; d = 0; const p = g.attributes.position, ix = g.index; if (!p) return Infinity;
+  let d = edges.get(g); if (d !== undefined) return d; d = 0; const p = g.attributes.position, ix = g.index; if (!p) return Infinity; if (gone.has(p) || gone.has(ix)) return edges.get(p) ?? Infinity; /* another geometry with the same corners was measured before they went */
   const n = (ix ? ix.count : p.count) / 3 | 0, step = Math.max(1, Math.floor(n / 2500)), at = (i) => (ix ? ix.getX(i) : i);
   for (let t = 0; t < n; t += step) for (let k = 0; k < 3; k++) { const a = at(t * 3 + k), b = at(t * 3 + (k + 1) % 3); d = Math.max(d, (p.getX(a) - p.getX(b)) ** 2 + (p.getY(a) - p.getY(b)) ** 2 + (p.getZ(a) - p.getZ(b)) ** 2); }
-  d = Math.sqrt(d); edges.set(g, d); return d;
+  d = Math.sqrt(d); edges.set(g, d); edges.set(p, Math.max(d, edges.get(p) || 0)); return d;
 }
 
 // Materials used only on finely divided things. `cards` are camera-facing (one depth across the card), so their size does not matter.
