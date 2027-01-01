@@ -8,12 +8,19 @@ export const random = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul
 
 // ---- where nobody can walk: buildings, water, trunks, and whatever else the caller knows of as { x, y, r } or { o: ring, hl?, m? }
 export function makeBlocked({ rings = [], posts = [] }) {
-  const C = 4, grid = new Map(), key = (i, j) => i * 65536 + j, put = (x0, y0, x1, y1, q) => { for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(y0 / C); j <= Math.floor(y1 / C); j++) { const k = key(i, j); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(q); } };
+  // the squares are lists of numbers in two common arrays, filled when somebody asks first: as a map of small arrays they took 30 MB
+  const C = 4, things = [], span = [], put = (x0, y0, x1, y1, q) => { things.push(q); span.push(Math.floor(x0 / C), Math.floor(y0 / C), Math.floor(x1 / C), Math.floor(y1 / C)); };
+  let I0 = 1e9, J0 = 1e9, W = 0, H = 0, start = null, list = null;
+  const lay = () => {
+    let I1 = -1e9, J1 = -1e9; for (let k = 0; k < span.length; k += 4) { I0 = Math.min(I0, span[k]); J0 = Math.min(J0, span[k + 1]); I1 = Math.max(I1, span[k + 2]); J1 = Math.max(J1, span[k + 3]); }
+    W = Math.max(0, I1 - I0 + 1); H = Math.max(0, J1 - J0 + 1); start = new Uint32Array(W * H + 1); const each = (f) => { for (let n = 0, k = 0; n < things.length; n++, k += 4) for (let i = span[k]; i <= span[k + 2]; i++) for (let j = span[k + 1]; j <= span[k + 3]; j++) f((i - I0) * H + j - J0, n); };
+    each((c) => start[c + 1]++); for (let c = 0; c < W * H; c++) start[c + 1] += start[c]; list = new Uint32Array(start[W * H]); const at = start.slice(); each((c, n) => { list[at[c]++] = n; }); span.length = 0;
+  };
   for (const b of rings) { if (Array.isArray(b.m) && b.m.length) continue; /* a hall made of boxes (its m): what stands of it, arcades and porches left open, comes as colliders */ const m = typeof b.m === 'number' ? b.m : 0.35; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of b.o) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } put(x0 - m, y0 - m, x1 + m, y1 + m, { o: b.o, hl: b.hl || [], m, b: [x0 - m, y0 - m, x1 + m, y1 + m] }); }
   for (const p of posts) put(p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r, p);
   const near = (x, y, ring, m) => { let b = ring[ring.length - 1]; for (let i = 0; i < ring.length; i++) { const a = b; b = ring[i]; const ax = a[0], ay = a[1], bx = b[0], by = b[1]; if ((ax < bx ? ax : bx) - x > m || x - (ax > bx ? ax : bx) > m || (ay < by ? ay : by) - y > m || y - (ay > by ? ay : by) > m) continue; const ex = bx - ax, ey = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1))), dx = x - ax - ex * t, dy = y - ay - ey * t; if (dx * dx + dy * dy < m * m) return true; } return false; };
-  return (x, y) => { const l = grid.get(key(Math.floor(x / C), Math.floor(y / C))); if (!l) return false;
-    for (const q of l) { if (q.o) { const b = q.b; if (x < b[0] || y < b[1] || x > b[2] || y > b[3]) continue; if (inPoly(x, y, q.o, q.hl) || near(x, y, q.o, q.m) || q.hl.some((h) => near(x, y, h, q.m))) return true; } else if ((q.x - x) ** 2 + (q.y - y) ** 2 < q.r * q.r) return true; }
+  return (x, y) => { if (!start) lay(); const i = Math.floor(x / C) - I0, j = Math.floor(y / C) - J0; if (!(i >= 0 && j >= 0 && i < W && j < H)) return false;
+    for (let c = i * H + j, n = start[c], e = start[c + 1]; n < e; n++) { const q = things[list[n]]; if (q.o) { const b = q.b; if (x < b[0] || y < b[1] || x > b[2] || y > b[3]) continue; if (inPoly(x, y, q.o, q.hl) || near(x, y, q.o, q.m) || q.hl.some((h) => near(x, y, h, q.m))) return true; } else if ((q.x - x) ** 2 + (q.y - y) ** 2 < q.r * q.r) return true; }
     return false; };
 }
 

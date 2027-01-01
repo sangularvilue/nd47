@@ -337,12 +337,13 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thr
   return g;
 }
 
-const DENSE = new Float64Array(1 << 21); // empty between two trees
+let DENSE = null; // empty between two trees; 17 MB, so it goes when the last one has grown
+export const grown = () => { DENSE = null; };
 // Leafy sprays on the thin wood
 function sprays(s, nodes, rng, share, cards) {
   const top = s.h, cy = (s.cb + top) / 2; if (!s.con) sprigs(s, nodes, rng, share, cards); else if (share < 1) cards = cards.filter(() => rng() < share);
   // light reaching each spray: march a coarse density grid towards the sky
-  const cs = s.r / 6.5, G = DENSE, used = [], key = (x, y, z) => (((x + 64) << 14) | ((y + 8) << 7) | (z + 64)) & 0x1fffff, at = (v) => Math.floor(v / cs);
+  const cs = s.r / 6.5, G = (DENSE ||= new Float64Array(1 << 21)), used = [], key = (x, y, z) => (((x + 64) << 14) | ((y + 8) << 7) | (z + 64)) & 0x1fffff, at = (v) => Math.floor(v / cs);
   for (const c of cards) { c.cx = c.x + c.d[0] * c.sz * 0.5; c.cy = c.y + c.d[1] * c.sz * 0.5; c.cz = c.z + c.d[2] * c.sz * 0.5; const k = key(at(c.cx), at(c.cy), at(c.cz)); if (!G[k]) used.push(k); G[k] += c.sz * c.sz; }
   const dirs = [[0, 1, 0, 1.4]]; for (let i = 0; i < 6; i++) dirs.push([Math.cos(i * 1.047) * 0.88, 0.47, Math.sin(i * 1.047) * 0.88, 1]); for (let i = 0; i < 4; i++) dirs.push([Math.cos(i * 1.57 + 0.4) * 0.94, -0.34, Math.sin(i * 1.57 + 0.4) * 0.94, 0.45]);
   const wsum = dirs.reduce((a, b) => a + b[3], 0), sd = rng() * 90;

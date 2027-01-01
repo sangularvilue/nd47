@@ -89,6 +89,7 @@ export function fuse(scene, { take = TAKE, least = 3 } = {}) {
       const o = p.of, h = o.geometry, w = new THREE.BufferGeometry(); for (const k in g.attributes) w.setAttribute(k, g.attributes[k]); w.setIndex(g.index); w.setDrawRange(p.start, p.count); w.boundingBox = h.boundingBox; w.boundingSphere = h.boundingSphere; w.userData = h.userData; w.part = true; o.geometry = p.view = p.far = w; o.layers.mask = 0; if (users.get(h) === 1) h.dispose();
       if (p.levels) { const L = o.userData.levels; L.part = p; L.geos = null; p.shown = () => on && !p.own && !p.out; } }
   }
+  users.clear(); groups.clear(); uid.clear(); // what follows lives as long as the scene, and would keep every old geometry with it
   // Whatever is moved, or given another material or geometry after all, draws itself again from then on. A few are looked at in every frame.
   let a = 0, b = 0; const out = [], gone = (R, p) => { const o = p.of; return o.geometry !== p.view ? 'geometry' : o.material !== R.mesh.material ? 'material' : !o.matrixWorld.equals(p.world) ? 'moved' : ''; };
   const F = { meshes: all, taken: all.reduce((n, R) => n + R.parts.length, 0), out,
