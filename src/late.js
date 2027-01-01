@@ -36,7 +36,7 @@ export function makeArrivals({ renderer, scene, camera, kind, where, veil, show 
   let wish = null, mine = Promise.resolve(); const left = () => PLACES.list.filter((p) => !p.there), due = () => (wish ? left().filter((p) => p.far(wish[0], wish[1]) < NEAR || (wish[2] && p.far(wish[2], wish[3]) < 0)) : []);
   // two yards are never prepared at the same time: both would set up the same renderer
   const alone = (f) => { const r = mine.then(f); mine = r.catch(() => {}); return r; }, ready = (yard) => alone(() => prepare(renderer, scene, camera, yard, kind));
-  const call = () => { const d = due(); if (d.length) { PACE.rush = 30; veil(d[0].name); } else if (wish) { wish = null; PACE.rush = 0; veil(null); } return d.length > 0; };
+  const call = () => { const d = due(); if (d.length) { PACE.rush = true; veil(d[0].name); } else if (wish) { wish = null; PACE.rush = false; veil(null); } return d.length > 0; };
   // somebody is about to be at (x, y), perhaps looking at (tx, ty): true if something of it is not there yet
   const go = (x, y, tx, ty) => { const was = wish; wish = [x, y, tx, ty]; if (!was && !due().length) { wish = null; return false; } return call(); };
   async function run() {

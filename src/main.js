@@ -310,18 +310,18 @@ async function init() {
   document.body.classList.add('cine');
   window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, touch, get camDist() { return camDist; }, get quality() { return quality; }, get refMode() { return gref.mode; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, get people() { return people; }, settled: () => settled, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
   // far places and the crowd are still to come: what somebody jumps to comes first, behind the veil if it is not there yet (src/places.js, src/late.js)
-  let perf = null; const still = async () => { while (mode === 'photo' || (dissolve.timer && dissolve.c.width > 1)) await turn(); }; // not into somebody's photograph, nor into another dissolve
+  let perf = null, told = () => {}; const still = async () => { while (mode === 'photo' || (dissolve.timer && dissolve.c.width > 1)) await turn(); }; // not into somebody's photograph, nor into another dissolve
   const adopt = (list) => { for (const o of list) { perf?.adopt(o); if (!worldObjs.includes(o)) worldObjs.push(o); } };
   if (!WHOLE) arrivals = makeArrivals({ renderer, scene, camera, kind: { csm, lite: LITE, stacks: LITE ? '' : quality === 'ultra' ? 'colour' : 'all' },
     where: () => (mode === 'play' ? [player.x, player.y, player.level == null] : [camera.position.x, -camera.position.z, false]),
     veil: (name) => { if (name) $('loadmsg').textContent = name + '…'; $('loading').classList.toggle('hidden', !name); },
-    show: async (yard, p, veiled) => { await still(); if (!veiled && (mode !== 'play' || p.far(player.x, player.y) < 150)) cut(1.6); adopt(openYard(scene, yard)); console.log('there now: ' + p.name); } });
+    show: async (yard, p, veiled) => { await still(); if (!veiled && (mode !== 'play' || p.far(player.x, player.y) < 150)) cut(1.6); adopt(openYard(scene, yard)); told('there now: ' + p.name); } });
   { const v = parseLink(location.search); if (v) goView(v); }
   requestAnimationFrame(frame);
   return WHOLE ? null : async (p) => {
-    perf = p;     PACE.live = true; const places = arrivals.run(); prefetch(LITE ? 'phone' : quality, (f) => LATER.test(f) && !HERO.test(f)); await turn();
+    perf = p; PACE.live = true; const t0 = performance.now(), f0 = dissolve.frames; told = (what) => console.log(`${what}, ${((performance.now() - t0) / 1000).toFixed(1)} s and ${dissolve.frames - f0} pictures after the title`); const places = arrivals.run(); prefetch(LITE ? 'phone' : quality, (f) => LATER.test(f) && !HERO.test(f)); await turn();
     const show = await crowdIn(); say('Compiling the crowd…'); await arrivals.ready(yard); freeBakes(); await still();
-    cut(2.4); adopt(show()); if (mode === 'play' && player.level == null) console.log('wait until nobody looks', people.hold(ahead)); console.log('everybody is here'); await places; PACE.live = false; guard.stage('playing'); console.log('all is there');
+    cut(2.4); adopt(show()); if (mode === 'play' && player.level == null) console.log('wait until nobody looks', people.hold(ahead)); told('everybody is here'); await places; PACE.live = false; guard.stage('playing'); told('all is there');
   };
 }
 
@@ -470,7 +470,7 @@ function frame(now) { requestAnimationFrame(frame); if (held) { clock.getDelta()
 function loop(now) {
   if (governor.frame(now)) { clock.getDelta(); return; } // an empty frame: how often does the display ask?
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
-  dissolve.frame(raw * 1000); PACE.ms = PACE.rush || (mode === 'title' || mode === 'map' ? 12 : 5);
+  dissolve.frame(raw * 1000); PACE.ms = PACE.rush ? Math.max(30, Math.min(500, raw * 500)) : Math.max(mode === 'title' || mode === 'map' ? 12 : 5, Math.min(120, raw * 200)); // a fifth of the time where pictures come slowly, half of it behind the veil: otherwise the crowd would take minutes there
   const [lx, ly] = look.take(dt);
   if (mode === 'title') {
     director.update(dt);
