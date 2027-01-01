@@ -987,5 +987,381 @@
         "above12": 0
       }
     ]
+  },
+  "studio": {
+    "level": "studio",
+    "frames": [
+      55,
+      90,
+      126,
+      167,
+      211,
+      220
+    ],
+    "units": "world mm",
+    "locations": [
+      "frame",
+      "vertex"
+    ],
+    "actors": [
+      {
+        "name": "Reed",
+        "min": 1.893,
+        "max": 6.949,
+        "minAt": [
+          90,
+          8526
+        ],
+        "maxAt": [
+          167,
+          8310
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Ellis",
+        "min": 1.615,
+        "max": 10.213,
+        "minAt": [
+          167,
+          8454
+        ],
+        "maxAt": [
+          167,
+          8304
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Lane",
+        "min": 2.015,
+        "max": 4.734,
+        "minAt": [
+          167,
+          8274
+        ],
+        "maxAt": [
+          167,
+          8460
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Amara",
+        "min": 1.814,
+        "max": 4.642,
+        "minAt": [
+          90,
+          8274
+        ],
+        "maxAt": [
+          167,
+          8490
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Mina",
+        "min": 1.702,
+        "max": 6.609,
+        "minAt": [
+          167,
+          8508
+        ],
+        "maxAt": [
+          220,
+          8328
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Soren",
+        "min": 1.937,
+        "max": 5.46,
+        "minAt": [
+          126,
+          8508
+        ],
+        "maxAt": [
+          126,
+          8550
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Celia",
+        "min": 2.142,
+        "max": 7.885,
+        "minAt": [
+          167,
+          8544
+        ],
+        "maxAt": [
+          90,
+          8304
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Niko",
+        "min": 1.805,
+        "max": 6.901,
+        "minAt": [
+          90,
+          8280
+        ],
+        "maxAt": [
+          126,
+          8376
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Imani",
+        "min": 1.927,
+        "max": 5.356,
+        "minAt": [
+          90,
+          8508
+        ],
+        "maxAt": [
+          167,
+          8340
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Tomas",
+        "min": 1.845,
+        "max": 4.908,
+        "minAt": [
+          211,
+          8508
+        ],
+        "maxAt": [
+          90,
+          8382
+        ],
+        "hits": 336,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      }
+    ]
+  },
+  "game": {
+    "level": "game",
+    "frames": [
+      55,
+      90,
+      126,
+      167,
+      211,
+      220
+    ],
+    "units": "world mm",
+    "locations": [
+      "frame",
+      "vertex"
+    ],
+    "actors": [
+      {
+        "name": "Reed",
+        "min": 1.535,
+        "max": 6.697,
+        "minAt": [
+          167,
+          2955
+        ],
+        "maxAt": [
+          167,
+          2963
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Ellis",
+        "min": 1.947,
+        "max": 10.192,
+        "minAt": [
+          90,
+          3011
+        ],
+        "maxAt": [
+          167,
+          2963
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Lane",
+        "min": 1.804,
+        "max": 5.274,
+        "minAt": [
+          220,
+          3035
+        ],
+        "maxAt": [
+          167,
+          3023
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Amara",
+        "min": 1.796,
+        "max": 4.616,
+        "minAt": [
+          126,
+          2955
+        ],
+        "maxAt": [
+          126,
+          2967
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Mina",
+        "min": 1.786,
+        "max": 3.97,
+        "minAt": [
+          211,
+          3031
+        ],
+        "maxAt": [
+          211,
+          3043
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Soren",
+        "min": 1.784,
+        "max": 5.13,
+        "minAt": [
+          55,
+          2955
+        ],
+        "maxAt": [
+          167,
+          2963
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Celia",
+        "min": 1.873,
+        "max": 4.728,
+        "minAt": [
+          55,
+          2951
+        ],
+        "maxAt": [
+          211,
+          2983
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Niko",
+        "min": 1.651,
+        "max": 4.831,
+        "minAt": [
+          90,
+          2955
+        ],
+        "maxAt": [
+          90,
+          2975
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Imani",
+        "min": 1.911,
+        "max": 5.304,
+        "minAt": [
+          167,
+          2955
+        ],
+        "maxAt": [
+          167,
+          2963
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      },
+      {
+        "name": "Tomas",
+        "min": 1.817,
+        "max": 3.537,
+        "minAt": [
+          211,
+          3031
+        ],
+        "maxAt": [
+          126,
+          2967
+        ],
+        "hits": 168,
+        "missing": 0,
+        "negative": 0,
+        "above12": 0
+      }
+    ]
   }
 }

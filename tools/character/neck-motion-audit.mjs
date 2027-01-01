@@ -1,4 +1,4 @@
-// Probe signed crew-rim clearance in the headless Film rig.
+// Probe signed crew-rim clearance in the headless Film, Studio or Game rig.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -13,8 +13,11 @@ const name = process.argv.slice(3).find(arg => !arg.startsWith('--'));
 assert.ok(process.argv[2], 'Supply a take path and optionally one actor for the full reading');
 const read = (path) => readFileSync(new URL('../../assets/character/' + path, import.meta.url));
 const pack = (name) => readPack(Uint8Array.from(gunzipSync(read(name + '.bin.gz'))).buffer);
-const head = pack('face0');
-const body = pack('outfit0');
+const level = process.argv.find(arg => arg.startsWith('--level='))?.slice(8) ?? 'film';
+assert.ok(['film','studio','game'].includes(level), 'Mobile has no continuous crew rim');
+const tier = tiers[level];
+const head = pack('face' + tier.face);
+const body = pack('outfit' + tier.outfit);
 const take = checkPerformance(JSON.parse(readFileSync(process.argv[2])), head.keys);
 const actors = JSON.parse(read(growth ? 'ages.json' : 'audition.json'));
 assert.ok(actors.length === 10 && (growth || actors.every(({ growth }) => growth === 'Adult')));
@@ -23,7 +26,7 @@ if (name) assert.ok(actors.some(a => a.name === name), name);
 const frames = name ? Array.from({length: 186}, (_, i) => i + 50) : [55, 90, 126, 167, 211, 220];
 const edge = Array.from({ length: body.count }, (_, i) => i).filter((i) =>
   Math.abs(body.uv[2 * i + 1] / 65535 - 0.254375) < 1e-5 && body.knit[2 * i] === 255);
-assert.equal(edge.length, 57, 'Expected the Film crew neckline chart');
+assert.equal(edge.length, level === 'game' ? 29 : 57, 'Expected the crew neckline chart');
 edge.pop(); // The final entry duplicates the seam vertex.
 
 const triangles = [];
@@ -46,7 +49,7 @@ for (const input of actors) {
   if (name && name !== input.name) continue;
   const recipe = validate(growth ? input : { ...input, maturity: 1 });
   const rig = makeRig(body, recipe);
-  const face = faceRig(recipe, { ...tiers.mobile, face: 0 }, { ...head, eyes: [] }, null, null);
+  const face = faceRig(recipe, { ...tiers.mobile, face: tier.face }, { ...head, eyes: [] }, null, null);
   let min = Infinity, max = -Infinity, missing = 0, negative = 0, above12 = 0;
   let minAt = null, maxAt = null;
   for (const frame of frames) {
@@ -103,7 +106,7 @@ for (const input of actors) {
     hits: edge.length * frames.length - missing, missing, negative, above12,
   });
 }
-console.log(JSON.stringify({ frames, units: 'world mm', locations: ['frame', 'vertex'], actors: report }));
+console.log(JSON.stringify({ level, frames, units: 'world mm', locations: ['frame', 'vertex'], actors: report }));
 if (process.argv.includes('--check')) {
   for (const row of report) {
     assert.equal(row.missing + row.negative + row.above12, 0, 'Check collar clearance ' + JSON.stringify(row));

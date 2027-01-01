@@ -767,10 +767,17 @@ if (audition) {
   if (!stage.actor) await refresh();
 } else await refresh();
 const editField = query.get('edit');
-if (editField && (Object.hasOwn(fields.Face, editField) || Object.hasOwn(fields.Hair, editField))) {
-  tab = Object.hasOwn(fields.Face, editField) ? 'Face' : 'Hair';
+const editTab = editField && Object.keys(fields).find(key => Object.hasOwn(fields[key], editField));
+if (editTab) {
+  tab = editTab;
   controls();
   $('edit-' + editField)?.scrollIntoView({ block: 'center' });
+}
+if (query.get('angle') === 'nape' && s.view === 'Face') {
+  s.yaw = 2.0;
+  s.nape = true;
+  s.zoom = 1.18;
+  stage.render(s.time, true);
 }
 if (testing) window.test = { stage, recipe: () => r, seek, pause };
 window.ready = true;

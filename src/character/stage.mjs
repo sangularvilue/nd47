@@ -185,6 +185,9 @@ export function createStage(container) {
     } else {
       const aim = close ? target.clone() : new T.Vector3(0, 0.94, 0);
       if (match) aim.y += 0.003;
+      // Keep the neckline above the playback controls in rear inspection.
+      // Fade back to the standard framing as the camera swings forward.
+      if (match && state.nape) aim.y -= 0.071 * T.MathUtils.smoothstep(-Math.cos(yaw), -0.15, 0.4);
       if (close && mode === 'Sit') aim.y -= (0.39 * actor.recipe.height) / 177;
       if (portrait) {
         const range = key.position.length();

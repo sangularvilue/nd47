@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- [Neck motion and editor](cast.html#nape) · [Matched frames](evidence/nape.jpg) · See §§125–126.
+
 - [Brow and cheek motion](cast.html?reading=response#reading) · [Before and after](evidence/response-pair.mp4) · See §§123–124.
 
 - [Concern reading with sound](cast.html?reading=warning#reading) · [Upper lid comparison](cast.html#lid-lift) · See §§120–122 for commands and limitations.
@@ -2249,3 +2251,23 @@ montage "$work/view/"{Ellis,Reed,Soren}-0-{original,current}.png -tile 2x3 -geom
 ```
 
 The original baseline used the same measurement script with face.mjs from a703abc. Compare without --check to inspect earlier failures. From frames 50 through 235 Ellis had 2,916 of 10,416 samples exceeding the 12 mm limit with a peak of 23.724 mm. Now 0 exceed it, with 1.775–10.286 mm clearance and no misses or negative values. The other actors were sampled at six frames. The adult and age-study sets passed at all 3,360 measurements each. Measurements use horizontal rays from inside the rim, scaled to world millimetres. They cannot rule out every triangle intersection. All 136 JS tests passed.
+
+## 126 · Rear neckline in motion
+
+[Compare](evidence/nape.jpg) · [Replay](evidence/nape.mp4) · [Edit](cast.html#nape) · [Measurements](evidence/nape.json)
+
+The top row uses a703abc and the bottom row uses c1d193d geometry. Frames 55, 167, 170 and 220 share a fixed rear camera, HDR and exposure. The script checks identical outfit buffers. A smaller strip of white lining shows behind Ellis, especially at frame 167. The outer jacket still lifts off the shirt. The neck looks smooth with a sharp crease toward the front. The turn is subtle. The silent replay shows frames 156–179 at 24 fps, then at one third speed. These low sample Cycles studies use the standard denoised resolve at 448 px for comparisons and 384 px for motion. They test shape and contact only.
+
+Use the film environment and local export server from §125 and the preceding reading. Set CHARACTER_HDR to the same room HDR. Use a fresh output folder. Run the proof first to prepare the recipe and performance.
+
+```sh
+unset CHARACTER_FACE_MODULE
+bash tools/character/nape-proof.sh "$work/nape"
+bash tools/character/nape-motion.sh "$work/nape"
+node tools/character/neck-motion-audit.mjs "$work/nape/take.json" --level=studio --check
+node tools/character/neck-motion-audit.mjs "$work/nape/take.json" --level=game --check
+STUDIO_URL=http://127.0.0.1:3000/ node tools/character/cast-page.cjs
+STUDIO_URL=http://127.0.0.1:3000/character.html node tools/character/nape-ui.cjs "$work/editor.png"
+```
+
+Studio passed 3,360 samples and Game passed 1,680 across six poses on ten adults. The mobile mesh has only four matching rim vertices, too few for this check. The editor link sets angle=nape and edit=neckLength. Verified the saved width, width edit and undo at frame 167 with the rear view held. Front restores the normal portrait. The hosted copy and studio archive were verified against the same nine updated files.

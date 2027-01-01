@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Neck contact · c1d193d and §§125–126
+
+[Review the turn and edit Ellis](../docs/character/cast.html#nape). Adopt face.mjs and throat.mjs together and regenerate face caches. The outfit and rig are unchanged. Take stage.mjs and studio.mjs for the rear inspection link. Ellis’s largest sampled gap fell from 23.7 to 10.3 mm across the reading. The outer collar still flares and the side crease needs work. Mobile rim coverage is insufficient for this audit.
+
 ## Brow and cheek motion · 816d81d and §§123–124
 
 [Watch the two-second comparison](../docs/character/evidence/response-pair.mp4) · [Open the reading](../docs/character/cast.html?reading=response#reading). Use warning.mjs, story.mjs and studio.mjs together. New Flow control defaults to zero. The proof uses 100, which can look like a wince on the release. The stage.mjs light change is independent and affects only the soft portrait view. No campus changes.

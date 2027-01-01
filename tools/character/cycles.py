@@ -38,12 +38,13 @@ if options - {
     "coverage",
     "mouth",
     "eyes",
+    "nape",
     "chamber",
     "reflect",
     "transmit",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes, chamber, reflect, transmit and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes, nape, chamber, reflect, transmit and coverage"
     )
 chamber = "chamber" in options
 lobes = options & {"reflect", "transmit"}
@@ -609,6 +610,14 @@ for offset, energy, width, rgb in lights:
     l.data.size = width * multiplier
     l.data.color = rgb
     point(l, Vector(offset) * multiplier)
+
+if "nape" in options:
+    # Fixed rear three-quarter view. Anchor both takes to the same
+    # calibration frame and leave the window and rim lighting in place.
+    target += Vector((0, -0.078, -0.108)) * (take["recipe"]["height"] / 177)
+    point(cam, (0.53, 0.15, -0.34))
+    cam.data.dof.focus_distance = (cam.location - target).length - 0.045
+    cam.data.dof.aperture_fstop = 13
 
 if lobe == "reflect":
     from chamber import isolate_reflections

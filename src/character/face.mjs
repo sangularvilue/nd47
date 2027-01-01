@@ -425,7 +425,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   head.add(mesh);
   const eyes = [];
   const shadeEyes = [];
-  if (tier.face < 3) {
+  if (tier.face < 3 && a.eyes.length) {
     const sharedIris = tier.face === 2 ? iris(r.iris) : null;
     for (const [x, y, z] of a.eyes) {
       const eyeball = new T.Group(),

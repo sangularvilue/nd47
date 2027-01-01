@@ -20,6 +20,10 @@ fs.mkdirSync(out, { recursive: true });
 for (const name of ['relief.png', 'reflectance.png'])
   fs.copyFileSync(path.join(__dirname, '../../assets/character', name), file(name));
 runCache(async (p) => {
+  if (process.env.CHARACTER_FACE_MODULE) {
+    const body = fs.readFileSync(process.env.CHARACTER_FACE_MODULE);
+    await p.route('**/src/character/face.mjs', r => r.fulfill({ body, contentType: 'text/javascript' }));
+  }
   await p.exposeFunction('save', (key, data) => {
     if (!/^(surface\d+\.png|face\.bin|outfit\.bin|scene\.json)$/.test(key)) throw Error('Unknown output');
     if (key.endsWith('.bin')) fs.appendFileSync(file(key), Buffer.from(data, 'base64'));
