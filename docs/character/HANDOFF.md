@@ -2297,3 +2297,16 @@ STUDIO_URL=http://127.0.0.1:3000/ node tools/character/cast-page.cjs
 The iris boundary softens slightly, most clearly on the lit eye. Individual vessels are difficult to resolve after filtering. The wide pose still looks startled. This is a small material adjustment, with no evidence of better acting. The earlier motion studies retain their own textures. Next inspect upper lid coverage relative to the pupil during upward gaze and how the lid settles after a shift. Preserve the existing blink and contact tests.
 
 The hosted editor test verified distinct left and right textures, unchanged sclera bytes during recolouring and exact texture recovery on undo at frame 199. The cast page and phone layout passed. Five updated files matched the hosted studio and ZIP.
+
+## 129 · Lid follow on the final glance
+
+Lid follow is a Flow direction control. Load warning.mjs, story.mjs and studio.mjs together. The default of zero reproduced the previous Response take byte for byte. At 100 a brief asymmetric lid dip overlaps the shift toward the listener. Both lids ease open as the gaze lands. As the head turns, the eyes rotate downward relative to the skull and the upper lids follow. These are hand-directed curves for this phrase. Saved takes bake into existing human.v1 blink and wide tracks. They do not change the globe, camera, neck, mouth or dialogue timing.
+
+```sh
+node tools/character/warning-track.mjs "$work/before.json" 100 100
+node tools/character/warning-track.mjs "$work/after.json" 100 100 100
+node tools/character/settle-audit.mjs "$work/before.json" "$work/after.json" >"$work/cast.json"
+node --test tools/character/warning-test.mjs
+```
+
+Ten mature audition actors and both eyes at ten frames on the Film topology. Sample the upper rim midpoint and interpolate the lower rim at the same local horizontal coordinate. Scale by head size and body height. At 197 the signed vertical opening decreased by 0.898–1.426 mm. At 207 the decrease was 0.572–0.800 mm. Signed values near zero during the blink can be slightly negative where the rims overlap. The six sampled lip points at 211 and 212 and all sampled rim vertices at 228 matched exactly. The five mixer tests include reset, bounds, independence from edit order and zero changes outside the intended channels and times.

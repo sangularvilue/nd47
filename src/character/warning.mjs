@@ -3,7 +3,7 @@
 import { smooth } from './performance.mjs';
 
 export function warningLayer(tracks) {
-  const edits = [], vowels = [], reactions = [];
+  const edits = [], vowels = [], reactions = [], lids = [];
   const jaw = tracks.jawOffset;
   if (jaw.at(-1)[0] >= 188 / 24 || jaw.at(-1)[1] !== 0)
     throw Error('Expected neutral jaw before the end of Flow');
@@ -40,7 +40,19 @@ export function warningLayer(tracks) {
       const lag = left ? 0 : 1.5;
       const brace = beat(202 + lag, 212 + lag, 219, 232);
       const watch = beat(194 + lag, 200 + lag, 202, 209);
-      const open = 1 - tracks['eyeBlink_' + side][i][1];
+      const blink = tracks['eyeBlink_' + side][i];
+      const wide = tracks['eyeWide_' + side][i];
+      if (blink[0] !== time || wide[0] !== time) throw Error('Misaligned eyelid control');
+      const open = 1 - blink[1];
+      // Drop the upper lids briefly during the shift. Let them recover
+      // before following the downward rotation as the head catches up.
+      const shift = beat(195.5, 197.5, 197.75, 200.75);
+      const follow = beat(199, 205, 207, 214);
+      const soften = beat(193, 197, 205, 210);
+      if (shift || follow || soften) lids.push({
+        blink, wide, rest: blink[1], lift: wide[1], soften,
+        fall: open * ((left ? 0.156 : 0.13) * shift + (left ? 0.083 : 0.071) * follow),
+      });
       // The inner brow starts the question. Compress the cheek below the
       // eye as the brow settles, then release it after the stressed vowel.
       // Leave both contact frames and the blink clock to the original take.
@@ -70,10 +82,15 @@ export function warningLayer(tracks) {
       add('mouthUpperUp_' + side, (left ? 0.085 : 0.045) * warn);
     }
   }
-  return (percent, response = 0) => {
+  return (percent, response = 0, settle = 0) => {
+    if (!Number.isFinite(settle) || settle < 0 || settle > 150) throw RangeError('Invalid settle');
     if (!Number.isFinite(response) || response < 0 || response > 150) throw RangeError('Invalid response');
     if (!Number.isFinite(percent) || percent < 0 || percent > 150) throw RangeError('Invalid warning');
     jaw.length = count;
+    for (const { blink, wide, rest, lift } of lids) {
+      blink[1] = rest;
+      wide[1] = lift;
+    }
     for (const { row, base } of reactions) row[1] = base;
     if (percent) for (const [t, delta] of vowels) jaw.push([t, delta * percent / 100]);
     for (const { row, base, delta, signed } of edits)
@@ -82,5 +99,9 @@ export function warningLayer(tracks) {
     // independently without accumulating offsets across repeated edits.
     if (response) for (const { row, amount } of reactions)
       row[1] = Math.max(0, Math.min(1, row[1] + amount * response / 100));
+    if (settle) for (const { blink, wide, fall, soften } of lids) {
+      blink[1] += fall * settle / 100;
+      wide[1] *= 1 - 0.64 * soften * settle / 100;
+    }
   };
 }

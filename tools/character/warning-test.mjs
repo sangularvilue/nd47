@@ -120,3 +120,37 @@ test('brow and cheek response is independent, order invariant and bounded', () =
   b.setWarning(90);
   assert.deepEqual(b.tracks, original);
 });
+
+test('lid follow survives rebasing and never changes the gaze, mouth or closing blink', () => {
+  const a = mix(), b = mix();
+  assert.equal(storyMixer(quiet, load('story')).setLidFollow, null);
+  const direct = m => {
+    m.setWarning(105);
+    m.setResponse(100);
+    m.setWarmth(82);
+    m.setDiction(91);
+    m.set(4, 80);
+  };
+  a.setLidFollow(150);
+  direct(a);
+  direct(b);
+  const base = structuredClone(b.tracks);
+  b.setLidFollow(150);
+  assert.deepEqual(a.tracks, b.tracks);
+  for (const [name, rows] of Object.entries(a.tracks)) {
+    if (!/^eye(Blink|Wide)_/.test(name)) {
+      assert.deepEqual(rows, base[name]);
+      continue;
+    }
+    for (const [i, [t, amount]] of rows.entries()) {
+      assert.ok(amount >= 0 && amount <= 1);
+      if (t * 24 <= 193 || t * 24 >= 214) assert.equal(amount, base[name][i][1]);
+    }
+  }
+  assert.ok(a.tracks.eyeBlink_R[395][1] > base.eyeBlink_R[395][1] + 0.15);
+  assert.ok(a.tracks.eyeWide_L[400][1] < base.eyeWide_L[400][1] * 0.1);
+  for (const value of [-1, 151, NaN, '50']) assert.throws(() => a.setLidFollow(value), /settle/);
+  assert.deepEqual(a.tracks, b.tracks);
+  a.setLidFollow(0);
+  assert.deepEqual(a.tracks, base);
+});

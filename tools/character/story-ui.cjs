@@ -11,7 +11,7 @@ runCache(async page => {
   await page.setViewportSize({ width: 960, height: 720 });
   await page.goto(url.href);
   await page.waitForFunction(() => window.ready);
-  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 11 : 5);
+  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 12 : 5);
   const snapshot = () => page.evaluate(() => {
     const { stage } = test;
     return {
@@ -31,6 +31,9 @@ runCache(async page => {
   assert.deepEqual(edited, { ...start, brow: quiet.tracks.browInnerUp_L[270][1] });
   assert.notEqual(edited.brow, start.brow);
   if (reading === 'flow') {
+    await page.getByRole('slider', { name: 'Lid follow on glance' }).fill('100');
+    await page.getByRole('button', { name: 'Lid follow', exact: true }).click();
+    assert.equal((await snapshot()).frame, 198);
     await page.getByRole('slider', { name: 'Concern on Warning' }).fill('100');
     await page.getByRole('slider', { name: 'Brow and cheek on Warning' }).fill('100');
     await page.getByRole('button', { name: 'Concern', exact: true }).click();
@@ -58,6 +61,7 @@ runCache(async page => {
   if (reading === 'flow') assert.equal(href.searchParams.get('inflection'), '100');
   if (reading === 'flow') assert.equal(href.searchParams.get('warning'), '100');
   if (reading === 'flow') assert.equal(href.searchParams.get('response'), '100');
+  if (reading === 'flow') assert.equal(href.searchParams.get('settle'), '100');
   await page.locator('#eyePanel summary').click();
   const gaze = () => page.evaluate(async () => {
     const {sample} = await import('./src/character/performance.mjs');
@@ -75,6 +79,7 @@ runCache(async page => {
   assert.equal(saved.tracks.browInnerUp_L[270][1], directed.brow);
   assert.equal(saved.delivery.eyeAdjustments.length,1);
   if (reading === 'flow') {
+    assert.ok(saved.tracks.eyeBlink_L[395][1] > expected.tracks.eyeBlink_L[395][1] + 0.12);
     assert.ok(saved.tracks.jawOffset.find(([time]) => time === 217 / 24)[1] >= 0.089);
     assert.ok(saved.tracks.browDown_R[434][1] > 0.35);
     assert.ok(saved.tracks.cheekRaiser_R[440][1] > 0.45);
@@ -91,6 +96,8 @@ runCache(async page => {
     expected.tracks.mouthSmile_L[272][1]);
   assert.equal(await page.evaluate(() => test.stage.actor.clip.tracks.eyeWide_L[330][1]),
     expected.tracks.eyeWide_L[330][1]);
+  assert.equal(await page.evaluate(() => test.stage.actor.clip.tracks.eyeBlink_L[395][1]),
+    expected.tracks.eyeBlink_L[395][1]);
   assert.deepEqual(await snapshot(), start);
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
   console.log('Story accents passed seek, edit, cast link, save and reset');
