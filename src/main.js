@@ -24,7 +24,7 @@ import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, loadHero, cloneAvatar } from './avatars.js';
 import { enhancePeople, enhanceHero } from './extras/faces.js';
 import { PAIR } from './extras/people2.js';
-import { buildEzTrees, settleTrees } from './eztrees.js';
+import { buildEzTrees, startTrees, settleTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
@@ -185,6 +185,8 @@ gref.onStatus = () => {
 
 async function init() {
   await tryOut(renderer);
+  const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : LITE ? (quality === 'high' ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 10, r1: 36, max0: 4, max1: 30, res: 80, frames: 6, share: 0.45, lite: true }) /* lighter than that, never the computers' own set: it weighs more */ : quality === 'high' ? ({ r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
+  startTrees({ share: treeQ.share, lite: !!treeQ.lite, sunDir });
   status('Painting brick & limestone…'); await tick();
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
@@ -210,7 +212,6 @@ async function init() {
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
   const survey = LITE ? data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
-  const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : LITE ? (quality === 'high' ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 10, r1: 36, max0: 4, max1: 30, res: 80, frames: 6, share: 0.45, lite: true }) /* lighter than that, never the computers' own set: it weighs more */ : quality === 'high' ? ({ r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: small(LITE) ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
   windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 77 : quality === 'high' ? 52.5 : 23, max: LITE ? 300 : 2600, cast: quality === 'ultra', mid: LITE ? 0 : quality === 'ultra' ? 200 : quality === 'high' ? 140 : 0 });
