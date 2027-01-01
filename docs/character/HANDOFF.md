@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- [Matched eye crops and iris editor](cast.html#limbus) · See §§127–128.
+
 - [Neck motion and editor](cast.html#nape) · [Matched frames](evidence/nape.jpg) · See §§125–126.
 
 - [Brow and cheek motion](cast.html?reading=response#reading) · [Before and after](evidence/response-pair.mp4) · See §§123–124.
@@ -2281,3 +2283,17 @@ The source canvas cache is bounded to four 512 px RGBA surfaces to allow two act
 ```sh
 node --test --test-concurrency=1 tools/character/*test.mjs
 ```
+
+## 128 · Matched eye crops
+
+[Full resolution comparison](evidence/limbus.png) · [Editor link](cast.html#limbus). Compare b8c0e15 on the left with 0a81437 on the right. Reed, frames 199 and 220 of Flow with all six direction controls at 100. The second row has more lid coverage. Exported files differ only in the four eye textures. Render with the standard room HDR and a fixed 95 mm portrait camera, sampling a 640 × 320 crop of a 1600 px square frame in Cycles at 16 samples. The first parallel run exceeded Cloud memory. The script runs sequentially. Use a fresh folder and the usual export server on 4173.
+
+```sh
+bash tools/character/limbus-proof.sh "$work/eyes"
+STUDIO_URL=http://127.0.0.1:3000/character.html node tools/character/limbus-ui.cjs
+STUDIO_URL=http://127.0.0.1:3000/ node tools/character/cast-page.cjs
+```
+
+The iris boundary softens slightly, most clearly on the lit eye. Individual vessels are difficult to resolve after filtering. The wide pose still looks startled. This is a small material adjustment, with no evidence of better acting. The earlier motion studies retain their own textures. Next inspect upper lid coverage relative to the pupil during upward gaze and how the lid settles after a shift. Preserve the existing blink and contact tests.
+
+The hosted editor test verified distinct left and right textures, unchanged sclera bytes during recolouring and exact texture recovery on undo at frame 199. The cast page and phone layout passed. Five updated files matched the hosted studio and ZIP.

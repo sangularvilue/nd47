@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Eye surfaces · 0a81437 and §§127–128
+
+[Compare two poses and edit the iris colour](../docs/character/cast.html#limbus). Adopt face.mjs, sclera.mjs and iris.mjs together. Rebuild portrait textures and film exports. Each eye now retains a distinct vessel pattern across edits. The rendered change is subtle. Gaze and acting remain unchanged.
+
 ## Neck contact · c1d193d and §§125–126
 
 [Review the turn and edit Ellis](../docs/character/cast.html#nape). Adopt face.mjs and throat.mjs together and regenerate face caches. The outfit and rig are unchanged. Take stage.mjs and studio.mjs for the rear inspection link. Ellis’s largest sampled gap fell from 23.7 to 10.3 mm across the reading. The outer collar still flares and the side crease needs work. Mobile rim coverage is insufficient for this audit.
