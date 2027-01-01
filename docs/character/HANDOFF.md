@@ -2271,3 +2271,13 @@ STUDIO_URL=http://127.0.0.1:3000/character.html node tools/character/nape-ui.cjs
 ```
 
 Studio passed 3,360 samples and Game passed 1,680 across six poses on ten adults. The mobile mesh has only four matching rim vertices, too few for this check. The editor link sets angle=nape and edit=neckLength. Verified the saved width, width edit and undo at frame 167 with the rear view held. Front restores the normal portrait. The hosted copy and studio archive were verified against the same nine updated files.
+
+## 127 · Iris boundary and sclera
+
+Use face.mjs, iris.mjs and sclera.mjs together. The two portrait tiers now derive the conjunctival vessels from the same identity and side as the iris fibres. They stay on the rotating eye and remain fixed across pigment edits. The anterior globe atlas adds irregular curved branches and more colour toward the corners. The outer iris blends earlier into the cool border on the globe. Pupil aperture, optics, lid shade and performance curves are unchanged. The cheaper packs retain their old eye treatment. Regenerate portrait textures and re-export film caches. No saved recipe migration or campus changes.
+
+The source canvas cache is bounded to four 512 px RGBA surfaces to allow two actors before eviction. Running the full JS suite passed 137 tests, including distinct vessel patterns for the twenty audition eyes and a check that the differences stay outside the iris. The vessel distribution is procedural. Its scale and contrast are artistic choices.
+
+```sh
+node --test --test-concurrency=1 tools/character/*test.mjs
+```

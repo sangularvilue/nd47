@@ -271,16 +271,18 @@ function portraitEye(material, iris = false) {
   };
 }
 
-// Reuse the two immutable source canvases across recipe edits. Every actor
+// Cache immutable canvases per identity and eye across edits. Every actor
 // owns its GPU textures and can dispose of them independently.
 const scleraSources = new Map();
-function scleraMap(side) {
-  if (!scleraSources.has(side)) {
+function scleraMap(side, identity) {
+  const key = irisSeed(identity, side);
+  if (!scleraSources.has(key)) {
     const ctx = canvas(512, 512);
-    ctx.putImageData(new ImageData(scleraPixels(side), 512, 512), 0, 0);
-    scleraSources.set(side, ctx);
+    ctx.putImageData(new ImageData(scleraPixels(side, 512, key), 512, 512), 0, 0);
+    if (scleraSources.size >= 4) scleraSources.delete(scleraSources.keys().next().value);
+    scleraSources.set(key, ctx);
   }
-  return texture(scleraSources.get(side));
+  return texture(scleraSources.get(key));
 }
 
 function iris(color, seed) {
@@ -476,7 +478,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       if (tier.face < 2) {
         // The exposed hemisphere uses the same eye-local XY basis as the iris.
         // Attach vessels to the rotating globe, independent of lid deformation.
-        ball.material.map = scleraMap(sign);
+        ball.material.map = scleraMap(sign, r.identity);
         const globe = ball.geometry.attributes;
         for (let i = 0; i < globe.position.count; i++)
           globe.uv.setXY(i, 0.5 + globe.position.getX(i) / (2 * radius), 0.5 + globe.position.getY(i) / (2 * radius));

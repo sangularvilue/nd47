@@ -102,7 +102,7 @@ export function irisPixels(color, size = 512, seed = 792, layered = false) {
         * Math.exp(-(((foldRadius - 0.881) / 0.007) ** 2));
       const rim = radius + 0.012 * sample(edge, turn) + 0.011 * sector;
       const limbus = 0.37 * smooth(0.826, 0.955, rim) + 0.10 * smooth(0.91, 0.975, rim);
-      const outer = smooth(0.942, 1.016, rim);
+      const outer = layered ? smooth(0.888, 1.012, rim) : smooth(0.942, 1.016, rim);
       const pupil = smooth(0.406, 0.433, radius + 0.002 * bundle);
       const structure = stroma + ridge + lip - recess - furrow;
       const exposure = (layered ? 1 + 0.54 * (structure - 1) : structure) * transmission * (1 - limbus)

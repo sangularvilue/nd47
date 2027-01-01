@@ -27,3 +27,27 @@ test('the iris border has a narrow cool transition into a neutral sclera', () =>
   const [red, green, blue] = at(-13, 0);
   assert.ok(red > blue && blue > green && green >= 220);
 });
+
+import { irisSeed } from '../../src/character/iris.mjs';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+test('the ten actors have distinct vessel beds confined outside the iris', () => {
+  const cast = JSON.parse(readFileSync(new URL('../../assets/character/audition.json', import.meta.url)));
+  const seen = new Set();
+  const size = 256;
+  for (const { identity } of cast) for (const side of [-1, 1]) {
+    const data = scleraPixels(side, size, irisSeed(identity, side));
+    const base = scleraPixels(side, size);
+    let changed = 0;
+    for (let i = 0; i < size ** 2; i++) {
+      if (base[4*i+1] === data[4*i+1]) continue;
+      const x = (i % size + 0.5) / size - 0.5;
+      assert.ok(Math.abs(x) * 30.46 > 6.1);
+      changed++;
+    }
+    assert.ok(changed > 50 && changed < size * size * 0.05);
+    seen.add(createHash('sha256').update(data).digest('hex'));
+  }
+  assert.equal(seen.size, 20);
+});
