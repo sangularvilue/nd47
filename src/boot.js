@@ -13,7 +13,7 @@ const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 export async function warmUp(renderer, scene, camera, { status = () => {}, maps, lite = false, stacks } = {}) {
   scene.updateMatrixWorld(true); if (!/[?&]noearlyz/.test(location.search)) earlyZScene(scene); if (!/[?&]nofuse/.test(location.search)) fuse(scene);
   if (FOLD.on && !/[?&]nofold/.test(location.search)) console.log('fold', JSON.stringify(foldScene(scene, lite))); // fewer programs
-  const done = compileWorld(renderer, scene, camera, { batch: lite ? 60 : 0, onProgress: (n, m) => status(`Compiling shaders… ${n}/${m}`) }); if (lite) await done;
+  const done = compileWorld(renderer, scene, camera, { batch: lite ? 60 : 0, onProgress: (n, m, first) => status(`${first ? 'Compiling' : 'Checking'} shaders… ${n}/${m}`) }); if (lite) await done;
   await nap();
   await settle(renderer, scene, camera, { maps, lite, small: true, stacks, onProgress: (n, m) => status(`Handing the campus to the graphics card… ${n}/${m}`) });
   status('Compiling shaders…'); await done;

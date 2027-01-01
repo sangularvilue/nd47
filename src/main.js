@@ -30,6 +30,7 @@ import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './lib
 import { makeTextures } from './textures.js';
 import { worldSteps, outskirts } from './world.js';
 import { breather } from './breath.js';
+import { watch, health } from './health.js';
 import { lakeEdge } from './signature/outdoors2.js';
 import { farTrees } from './signature/beyond.js';
 import { onCampus } from './signature/edge.js';
@@ -75,6 +76,7 @@ const QUALITIES = ['ultra', 'high', 'low'];
 // Phones get 'high': modern phones (A17/A18-class) handle AO, grass and cascaded shadows fine
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 filmFiltering(renderer, THREE);
+watch(renderer);
 const card = isTouch ? '' : cardName(renderer.getContext()), firstQ = startQuality({ film: FILM, hash: location.hash.slice(1), touch: isTouch, lean: guard.lean, saved: fitStore.get(), card });
 SMALL.on = firstQ.q === 'low'; let quality = firstQ.q, chosen = firstQ.chosen; console.log(`quality ${quality}: ${firstQ.why}${card ? ', ' + card : ''}`);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
@@ -205,7 +207,7 @@ async function init() {
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
   const survey = LITE ? data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
-  const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : quality === 'high' ? (LITE ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
+  const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : LITE ? (quality === 'high' ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 10, r1: 36, max0: 4, max1: 30, res: 80, frames: 6, share: 0.45, lite: true }) /* lighter than that, never the computers' own set: it weighs more */ : quality === 'high' ? ({ r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: small(LITE) ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
   windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 77 : quality === 'high' ? 52.5 : 23, max: LITE ? 300 : 2600, cast: quality === 'ultra', mid: LITE ? 0 : quality === 'ultra' ? 200 : quality === 'high' ? 140 : 0 });
@@ -540,7 +542,7 @@ async function openReport() {
   try {
     report ||= (await import('./report.js')).makeReport({ renderer, camera, scene, render: redraw, data: survey0, ground: (x, y) => TER.h(x, y), go: goView, people: () => people.around || people.people, say: flash,
       depthTexture: () => post.composer.inputBuffer.depthTexture || post.composer.outputBuffer.depthTexture,
-      info: () => ({ mode, level: mode === 'play' || (mode === 'photo' && photoFrom === 'play') ? player.level : null, roll: mode === 'photo' ? photo.roll : 0, place: hud.nameAt(camera.position.x, -camera.position.z), quality, dpr: devicePixelRatio, scale: renderer.getPixelRatio(), fps: 1000 / dissolve.slow, credit: gref.mode === 'off' ? '' : 'Google · ' + gref.attributions() }),
+      info: () => ({ mode, level: mode === 'play' || (mode === 'photo' && photoFrom === 'play') ? player.level : null, roll: mode === 'photo' ? photo.roll : 0, place: hud.nameAt(camera.position.x, -camera.position.z), quality, dpr: devicePixelRatio, scale: renderer.getPixelRatio(), health: health(extras), fps: 1000 / dissolve.slow, credit: gref.mode === 'off' ? '' : 'Google · ' + gref.attributions() }),
       closed: ({ back, saved }) => { held = false; keys.clear(); look.clear(); governor.reset(); if (saved) flash('Report saved', saved === 1 ? '1 in your list' : saved + ' in your list'); if (saved && mode === 'photo') $('phMsg').textContent = `Report saved, ${saved} in your list`; if (back && report.wasLocked && mode !== 'photo') lock(); } });
     report.wasLocked = locked; report.open();
   } catch (e) { console.warn('report', e); held = false; flash('Could not open the report', e.message); }
