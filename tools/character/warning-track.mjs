@@ -9,4 +9,5 @@ take.tracks = mixer.tracks;
 mixer.setWarning(Number(process.argv[3] ?? 100));
 mixer.setResponse(Number(process.argv[4] ?? 0));
 mixer.setLidFollow(Number(process.argv[5] ?? 0));
+mixer.setRecovery(Number(process.argv[6] ?? 0));
 writeFileSync(process.argv[2], JSON.stringify(take) + '\n');

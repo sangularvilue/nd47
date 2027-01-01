@@ -2332,12 +2332,17 @@ All 138 tests passed. Hosted Flow seek, edit, cast link, track export, reset and
 
 ## 131 · Slower reopening after the glance
 
-Use warning.mjs with §129. The same Lid follow value now eases the release over 6.5 frames on the actor’s left and 6 frames on the right. The earlier version released both sides over 3 frames from 197.75. Default zero and existing baked exports are unchanged. Old links with a nonzero settle value pick up the slower curve. The matched original can be regenerated from 93a7984.
+Experiment at 7af85d3, now available with Lid follow and Slower reopening at 100. The revised curve eases the release over 6.5 frames on the actor’s left and 6 frames on the right. The earlier version released both sides over 3 frames from 197.75. Default zero and existing baked exports are unchanged. The shipped controller preserves the earlier curve for old links. The matched original can be regenerated from 93a7984.
 
 ```sh
 node --test tools/character/warning-test.mjs
-node tools/character/warning-track.mjs "$work/revised.json" 100 100 100
+node tools/character/warning-track.mjs "$work/original.json" 100 100 100
+node tools/character/warning-track.mjs "$work/revised.json" 100 100 100 100
 node tools/character/settle-audit.mjs "$work/original.json" "$work/revised.json" --recovery
 ```
 
 All six mixer tests passed. The new audit compares the largest positive change between adjacent 24 fps samples from 196 through 207. The gap is measured at each upper lid midpoint against its corresponding lower rim at the same horizontal position. On Reed the peaks dropped from 0.509 to 0.235 mm per frame on his right and from 0.548 to 0.192 on his left. The same check on all ten mature audition actors showed more than a 50 percent reduction on every eye. This is a motion measurement without a captured reference. It does not establish naturalness.
+
+## 132 · Separate duration from strength
+
+A second model review of unlabeled rows preferred the earlier opening as the head lifted and found the slower one tired. Keep both. In Flow the existing Lid follow slider controls how far the lids drop. Slower reopening controls duration and is inactive until Lid follow is above zero. Select its label to seek to 200. Recovery at zero recreated the original §130 export byte for byte. Recovery at 100 reproduced §131 byte for byte. The intermediate curve is evaluated directly at each performance key. Existing saved tracks are untouched. Take story.mjs, warning.mjs and studio.mjs together.

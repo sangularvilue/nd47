@@ -161,6 +161,8 @@ test('lid recovery overlaps downward tracking and staggers the eyes on landing',
   m.setResponse(100);
   const baseline = structuredClone(m.tracks);
   m.setLidFollow(100);
+  const earlier = structuredClone(m.tracks);
+  m.setRecovery(100);
   const ratio = (side, f) => {
     const key = 'eyeBlink_' + side;
     const v = baseline[key][2 * f][1];
@@ -172,5 +174,16 @@ test('lid recovery overlaps downward tracking and staggers the eyes on landing',
     assert.ok(Math.abs(ratio(side, 205) - follow) < 1e-6);
     assert.equal(ratio(side, 214), 0);
   }
+  for (const v of [-1, NaN, '50', 151]) assert.throws(() => m.setRecovery(v), /recovery/);
+  const other = mix();
+  other.setRecovery(100);
+  assert.deepEqual(other.tracks, flow.tracks);
+  other.setLidFollow(100);
+  other.setResponse(100);
+  other.setWarning(100);
+  other.set(4, 100);
+  assert.deepEqual(other.tracks, m.tracks);
+  other.setRecovery(0);
+  assert.deepEqual(other.tracks, earlier);
   assert.ok(ratio('L', 201) / 0.156 > ratio('R', 201) / 0.13);
 });

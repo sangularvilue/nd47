@@ -48,12 +48,12 @@ export function warningLayer(tracks) {
       // before following the downward rotation as the head catches up.
       // The original three-frame release reopened both eyes together
       // before follow took over. Overlap the two actions through landing.
-      const shift = beat(195.5, 197.5, 197.75, left ? 204.25 : 203.75);
+      const shift = recovery => beat(195.5, 197.5, 197.75, 200.75 + (left ? 3.5 : 3) * recovery / 100);
       const follow = beat(199, 205, 207, 214);
       const soften = beat(193, 197, 205, 210);
-      if (shift || follow || soften) lids.push({
+      if (follow || soften) lids.push({
         blink, wide, rest: blink[1], lift: wide[1], soften,
-        fall: open * ((left ? 0.156 : 0.13) * shift + (left ? 0.083 : 0.071) * follow),
+        fall: recovery => open * ((left ? 0.156 : 0.13) * shift(recovery) + (left ? 0.083 : 0.071) * follow),
       });
       // The inner brow starts the question. Compress the cheek below the
       // eye as the brow settles, then release it after the stressed vowel.
@@ -84,7 +84,8 @@ export function warningLayer(tracks) {
       add('mouthUpperUp_' + side, (left ? 0.085 : 0.045) * warn);
     }
   }
-  return (percent, response = 0, settle = 0) => {
+  return (percent, response = 0, settle = 0, recovery = 0) => {
+    if (!Number.isFinite(recovery) || recovery < 0 || recovery > 150) throw RangeError('Invalid recovery');
     if (!Number.isFinite(settle) || settle < 0 || settle > 150) throw RangeError('Invalid settle');
     if (!Number.isFinite(response) || response < 0 || response > 150) throw RangeError('Invalid response');
     if (!Number.isFinite(percent) || percent < 0 || percent > 150) throw RangeError('Invalid warning');
@@ -102,7 +103,7 @@ export function warningLayer(tracks) {
     if (response) for (const { row, amount } of reactions)
       row[1] = Math.max(0, Math.min(1, row[1] + amount * response / 100));
     if (settle) for (const { blink, wide, fall, soften } of lids) {
-      blink[1] += fall * settle / 100;
+      blink[1] += fall(recovery) * settle / 100;
       wide[1] *= 1 - 0.64 * soften * settle / 100;
     }
   };

@@ -258,7 +258,7 @@ upload('file', (raw) => {
 });
 $('import').onclick = () => $('trackFile').click();
 let accentValues;
-const expressionValues = { warmth: 0, attention: 0, diction: 0, inflection: 0, warning: 0, response: 0, settle: 0 };
+const expressionValues = { warmth: 0, attention: 0, diction: 0, inflection: 0, warning: 0, response: 0, settle: 0, recovery: 0 };
 function accentPanel(mixer) {
   $('accents').hidden = !mixer;
   $('smileHint').hidden = !mixer?.setWarmth;
@@ -271,6 +271,7 @@ function accentPanel(mixer) {
   accentValues = values?.length === accents.length &&
     values.every(n => Number.isInteger(n) && n >= 0 && n <= 150) ? values : accents.map(() => 100);
   const resets = [];
+  let reopening;
   function addSlider(label, frame, description, initial, reset, change) {
     const row = document.createElement('div');
     const at = button(label, () => { pause(); seek(frame / 24); });
@@ -292,6 +293,7 @@ function accentPanel(mixer) {
     };
     row.append(at, slider, value);
     $('accentRows').append(row);
+    return slider;
   }
   accents.forEach(([word, frame], i) => {
     addSlider(word, frame, word + ' accent', accentValues[i], 100, n => {
@@ -306,18 +308,25 @@ function accentPanel(mixer) {
     ['inflection', 'Eye emphasis', 165, mixer.setInflection],
     ['warning', 'Concern', 217, mixer.setWarning],
     ['settle', 'Lid follow', 198, mixer.setLidFollow],
+    ['recovery', 'Slower reopening', 200, mixer.setRecovery],
     ['response', 'Brow and cheek', 217, mixer.setResponse],
   ]) {
     if (!update) continue;
     const n = Number(query.get(key));
     const initial = Number.isInteger(n) && n >= 0 && n <= 150 ? n : 0;
-    const cue = key === 'settle' ? 'glance' :
+    const cue = key === 'settle' || key === 'recovery' ? 'glance' :
       key === 'warning' || key === 'response' ? 'Warning' :
       key === 'inflection' ? 'Knights' : 'Queen Guinevere';
-    addSlider(label, frame, label + ' on ' + cue, initial, 0, value => {
+    const control = addSlider(label, frame, label + ' on ' + cue, initial, 0, value => {
       update(value);
       expressionValues[key] = value;
+      if (key === 'settle' && reopening) reopening.disabled = !value;
     });
+    if (key === 'recovery') {
+      reopening = control;
+      reopening.disabled = !expressionValues.settle;
+      reopening.title = 'Raise Lid follow to change how long the lids take to reopen.';
+    }
   }
   $('resetAccents').onclick = () => {
     resets.forEach(reset => reset());
