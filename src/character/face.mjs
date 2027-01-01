@@ -1,3 +1,4 @@
+import { tongueReachRig } from './tongue.mjs';
 import { lipProfile } from './lip-detail.mjs';
 import { throatProfile } from './throat.mjs';
 import { sculptFace } from './contour.mjs';
@@ -677,6 +678,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   }
   reshape(r);
   const liftTongue = tongueRig(a.src, neutral);
+  const reachTongue = tongueReachRig(a.src, a.pos);
   const seatLips = tier.face === 0 ? lipContact(a) : null;
   const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
@@ -703,6 +705,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     if (rounding) for (const [k, cut] of incisorEdges) dynamic[k] += cut * rounding / 100;
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
+    reachTongue?.(dynamic, values.tongueReach, values.autoSeal);
     // A shared fixation approximately one metre away. The visual axis
     // is slightly nasal of the optical axis, so compensate on each side.
     for (const e of eyes) {

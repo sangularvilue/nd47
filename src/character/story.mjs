@@ -1,3 +1,4 @@
+import { dentalReach } from './tongue.mjs';
 import { warningLayer } from './warning.mjs';
 import { inflectionLayer } from './inflection.mjs';
 import { dictionLayer } from './diction.mjs';
@@ -60,6 +61,11 @@ export function storyMixer(quiet, story) {
   }
   return {
     tracks,
+    setTongue: caution && !story.tracks.tongueReach && (percent => {
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) throw RangeError('Invalid tongue reach');
+      if (percent) tracks.tongueReach = dentalReach(story, percent / 100);
+      else delete tracks.tongueReach;
+    }),
     setWarning: caution && (percent => {
       caution(percent, response, settle, recovery);
       warning = percent;

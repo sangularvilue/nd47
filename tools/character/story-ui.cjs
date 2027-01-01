@@ -11,7 +11,7 @@ runCache(async page => {
   await page.setViewportSize({ width: 960, height: 720 });
   await page.goto(url.href);
   await page.waitForFunction(() => window.ready);
-  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 13 : 5);
+  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 14 : 5);
   const snapshot = () => page.evaluate(() => {
     const { stage } = test;
     return {
@@ -31,6 +31,9 @@ runCache(async page => {
   assert.deepEqual(edited, { ...start, brow: quiet.tracks.browInnerUp_L[270][1] });
   assert.notEqual(edited.brow, start.brow);
   if (reading === 'flow') {
+    await page.getByRole('slider', { name: 'TH reach on month' }).fill('100');
+    await page.getByRole('button', { name: 'TH reach', exact: true }).click();
+    assert.equal((await snapshot()).frame, 106);
     const recovery = page.getByRole('slider', { name: 'Slower reopening on glance' });
     assert.ok(await recovery.isDisabled());
     await page.getByRole('slider', { name: 'Lid follow on glance' }).fill('100');
@@ -68,6 +71,7 @@ runCache(async page => {
   if (reading === 'flow') assert.equal(href.searchParams.get('response'), '100');
   if (reading === 'flow') assert.equal(href.searchParams.get('settle'), '100');
   if (reading === 'flow') assert.equal(href.searchParams.get('recovery'), '100');
+  if (reading === 'flow') assert.equal(href.searchParams.get('tongue'), '100');
   await page.locator('#eyePanel summary').click();
   const gaze = () => page.evaluate(async () => {
     const {sample} = await import('./src/character/performance.mjs');
@@ -85,6 +89,7 @@ runCache(async page => {
   assert.equal(saved.tracks.browInnerUp_L[270][1], directed.brow);
   assert.equal(saved.delivery.eyeAdjustments.length,1);
   if (reading === 'flow') {
+    assert.ok(saved.tracks.tongueReach.some(([t,v]) => t > 4.38 && t < 4.44 && v > 0.95));
     assert.ok(saved.tracks.eyeBlink_L[400][1] > expected.tracks.eyeBlink_L[400][1] + 0.08);
     assert.ok(saved.tracks.eyeBlink_L[395][1] > expected.tracks.eyeBlink_L[395][1] + 0.12);
     assert.ok(saved.tracks.jawOffset.find(([time]) => time === 217 / 24)[1] >= 0.089);
@@ -99,6 +104,7 @@ runCache(async page => {
   if (reading === 'flow') assert.ok(directed.jaw.find(([t]) => t === 134 / 24)[1] > 0.05);
   if (reading === 'flow') assert.ok(saved.tracks.mouthSmile_L[272][1] > 0.3);
   await page.click('#resetAccents');
+  assert.equal(await page.evaluate(() => 'tongueReach' in test.stage.actor.clip.tracks), false);
   assert.equal(await page.evaluate(() => test.stage.actor.clip.tracks.mouthSmile_L[272][1]),
     expected.tracks.mouthSmile_L[272][1]);
   assert.equal(await page.evaluate(() => test.stage.actor.clip.tracks.eyeWide_L[330][1]),

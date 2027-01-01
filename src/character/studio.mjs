@@ -258,7 +258,7 @@ upload('file', (raw) => {
 });
 $('import').onclick = () => $('trackFile').click();
 let accentValues;
-const expressionValues = { warmth: 0, attention: 0, diction: 0, inflection: 0, warning: 0, response: 0, settle: 0, recovery: 0 };
+const expressionValues = { warmth: 0, attention: 0, diction: 0, inflection: 0, warning: 0, response: 0, settle: 0, recovery: 0, tongue: 0 };
 function accentPanel(mixer) {
   $('accents').hidden = !mixer;
   $('smileHint').hidden = !mixer?.setWarmth;
@@ -303,6 +303,7 @@ function accentPanel(mixer) {
   });
   for (const [key, label, frame, update] of [
     ['warmth', 'Smile', 136, mixer.setWarmth],
+    ['tongue', 'TH reach', 106, mixer.setTongue],
     ['diction', 'Upper lip', 135, mixer.setDiction],
     ['attention', 'Look back', 128, mixer.setAttention],
     ['inflection', 'Eye emphasis', 165, mixer.setInflection],
@@ -313,8 +314,8 @@ function accentPanel(mixer) {
   ]) {
     if (!update) continue;
     const n = Number(query.get(key));
-    const initial = Number.isInteger(n) && n >= 0 && n <= 150 ? n : 0;
-    const cue = key === 'settle' || key === 'recovery' ? 'glance' :
+    const initial = Number.isInteger(n) && n >= 0 && n <= (key === 'tongue' ? 100 : 150) ? n : 0;
+    const cue = key === 'tongue' ? 'month' : key === 'settle' || key === 'recovery' ? 'glance' :
       key === 'warning' || key === 'response' ? 'Warning' :
       key === 'inflection' ? 'Knights' : 'Queen Guinevere';
     const control = addSlider(label, frame, label + ' on ' + cue, initial, 0, value => {
@@ -322,6 +323,7 @@ function accentPanel(mixer) {
       expressionValues[key] = value;
       if (key === 'settle' && reopening) reopening.disabled = !value;
     });
+    if (key === 'tongue') control.max = '100';
     if (key === 'recovery') {
       reopening = control;
       reopening.disabled = !expressionValues.settle;

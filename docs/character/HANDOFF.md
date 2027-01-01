@@ -2466,3 +2466,18 @@ Rebuilt both §51 exports and verified 168 matched samples and 18 retakes. All 5
 The movie contains 96 encoded frames and four seconds of AAC audio. The 21 source exposures with enough visible enamel showed a median change in per-frame median luma of +5.64. At this scale the change is subtle. The teeth still form a regular row and a dark band is visible below them.
 
 [Three treatments on Reed at 135](evidence/oral-grade.jpg) show a milder candidate above the original and the stronger oral look. A second blind model review narrowly favored the top over the middle. The milder treatment restores more lateral shadowing, varies the side teeth and reduces the emission and scattering. Reproduce with `bash tools/character/oral-grade.sh "$work/profile" "$work/oral"`. I ran those stages separately and verified that the isolated patch recreates the tested material file byte for byte. This single pose is insufficient to select a new default. Test the milder version through the complete speech phrase and inspect actual incisor contours and tongue visibility next. All six evidence files matched the live studio and its verified ZIP.
+
+## 140 · TH and DH articulation
+
+The Flow panel now has TH reach. Click the label to seek to frame 106 in “month”. The control adds a nonnegative tongueReach channel in the performance file. The old tongueLift still handles L, T, D and N. These sounds shared the same up-only gesture with TH and DH. The new controls are independent. Zero leaves the track absent. The exporter, saved performance and browser use the same curve. No campus edits.
+
+```sh
+node tools/character/warning-track.mjs "$work/clip.json" 100 100 100 100
+node tools/character/tongue-track.mjs "$work/clip.json" "$work/reach.json"
+node --test --test-concurrency=1 tools/character/*test.mjs
+READING_TAKE=flow node tools/character/story-ui.cjs
+```
+
+The command bakes the estimated dental sounds at 120 samples per second within each gesture and refuses to overwrite an authored channel. The rig narrows the tongue tip and follows the gap between the posed central incisors. It releases as the lips seal. The tip anchor is chosen at bind time. Film and Studio retain the required anatomy. Game and mobile ignore this channel. Older players that reject unrecognized channels need the updated performance module before importing new tracks.
+
+150 JS tests passed. The Flow browser test exercised seeking, blending, switching cast links, saving and resetting. The final collision adjustment changes the internal tongue mesh only. This is hand-authored timing against licensed speech. The lead and release times have no synchronized facial capture reference.

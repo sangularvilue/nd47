@@ -26,6 +26,7 @@ export const extraControls = [
   'neckRoll',
   'torsoYaw',
   'tongueLift',
+  'tongueReach',
   'chestLift',
   'jawOffset',
   'incisorContact',
@@ -138,7 +139,7 @@ export function checkPerformance(c, keys) {
         t > c.duration ||
         t <= last ||
         !Number.isFinite(v) ||
-        v < (extraControls.includes(k) && !['tongueLift', 'chestLift', 'incisorContact'].includes(k) ? -1 : 0) ||
+        v < (extraControls.includes(k) && !['tongueLift', 'tongueReach', 'chestLift', 'incisorContact'].includes(k) ? -1 : 0) ||
         v > 1
       )
         throw Error('Invalid key on ' + k);
