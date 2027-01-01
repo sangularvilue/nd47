@@ -229,7 +229,7 @@ async function init() {
   }
   footPts = footPts.filter(([x, y]) => onCampus(data, x, y));
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
-  const early = { ...data }; for (const k in early) if (Array.isArray(early[k])) early[k] = [...early[k]]; // who stands where is drawn by lot on the campus before src/extras.js adds to it: the same people every time
+  const early = { ...data }; for (const k in early) if (Array.isArray(early[k])) early[k] = early[k].map((v) => (Array.isArray(v) ? [...v] : v && typeof v === 'object' ? { ...v, ...(Array.isArray(v.p) && { p: [...v.p] }) } : v)); // who stands where is drawn by lot on the campus before src/extras.js adds to it: the same people every time
   status('Placing benches, lamps & crosswalks…'); await tick();
   props = buildProps(data, scene, null, { lite: LITE, quality });
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
