@@ -59,6 +59,23 @@ class TestDentition(TestCase):
         self.assertTrue(np.all((fraction > 0.48) & (fraction < 1)))
         self.assertTrue(np.all(fraction[:, 0] > fraction[:, 2]))
 
+    def test_oral_shading_preserves_geometry_and_shade_control(self):
+        base, wear = finish(self.points, self.faces)
+        light, same = finish(self.points, self.faces, oral=True)
+        mid, _ = finish(self.points, self.faces, 50, oral=True)
+        dark, worn = finish(self.points, self.faces, 100, oral=True)
+        np.testing.assert_array_equal(wear, same)
+        np.testing.assert_array_equal(wear, worn)
+        np.testing.assert_array_equal(light[-1], base[-1])
+        np.testing.assert_array_equal(light[:, 3], base[:, 3])
+        np.testing.assert_allclose(mid, (light + dark) / 2, atol=1e-7)
+        self.assertTrue(np.all(light[:-1, :3] > dark[:-1, :3]))
+        self.assertTrue(np.all((light > 0) & (light <= 1)))
+        # Distal edges receive more correction than the centre.
+        relative = light[:9, 0] / base[:9, 0]
+        self.assertGreater(relative[3], relative[4])
+        self.assertGreater(relative[5], relative[4])
+
     def test_triangle_order_is_irrelevant(self):
         gold = finish(self.points, self.faces)
         reordered = finish(self.points, self.faces[::-1])

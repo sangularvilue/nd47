@@ -37,6 +37,7 @@ if options - {
     "tousled",
     "coverage",
     "mouth",
+    "oral",
     "eyes",
     "nape",
     "chamber",
@@ -44,8 +45,11 @@ if options - {
     "transmit",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes, nape, chamber, reflect, transmit and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, oral, eyes, nape, chamber, reflect, transmit and coverage"
     )
+oral = "oral" in options
+if oral and not tousled:
+    raise ValueError("Oral shading requires the tousled portrait rig")
 chamber = "chamber" in options
 lobes = options & {"reflect", "transmit"}
 if lobes and (not chamber or "passes" not in options or len(lobes) != 1):
@@ -148,6 +152,12 @@ def material(name, m, index, use_pigment=False):
         # Low diffuse fill approximates the short light paths missed inside the mouth.
         bs.inputs["Emission Color"].default_value = [*m["color"], 1]
         bs.inputs["Emission Strength"].default_value = (0.05, 0.055, 0.048)[index - 1]
+    if oral and name == "head" and index in (1, 2):
+        # A warmer diffuse return inside the cheeks and under the tongue.
+        bs.inputs["Emission Strength"].default_value = 0.105 if index == 1 else 0.078
+        bs.inputs["Subsurface Weight"].default_value = 0.33
+        bs.inputs["Subsurface Scale"].default_value = 0.0012
+        bs.inputs["Subsurface Radius"].default_value = (1.0, 0.32, 0.21)
     if portrait and name == "head" and index == 3:
         tooth = nodes.new("ShaderNodeVertexColor")
         tooth.layer_name = "Enamel"
@@ -475,7 +485,7 @@ for k, part in enumerate(take["meshes"]):
             from dentition import bind_teeth
 
             update_teeth = bind_teeth(
-                mesh, v, f, part["groups"], take["recipe"].get("dentalShade", 0)
+                mesh, v, f, part["groups"], take["recipe"].get("dentalShade", 0), oral=oral
             )
         else:
             enamel(mesh, v, f, part["groups"])

@@ -2428,3 +2428,15 @@ The Reed run used the matching §135 zero cache and executed the export, render,
 144 Node tests passed. The browser test held frame 135 through edit, save and undo. The initial test harness referenced a Node variable in browser scope and was fixed by passing both key and value into the page.
 
 The widest audition mouth, Imani, retained the same expression with a more prominent lower highlight. The mouth corners still taper to dark points. For all five exported poses per actor, 1,490 affected triangles had positive normal dot products against their originals. The minima were 0.889 on Reed and 0.911 on Imani. The served editor, evidence and studio ZIP were checked against the checkout.
+
+## 138 · Enamel scattering experiment
+
+Append oral to the tousled Cycles options for an experimental look. The default remains unchanged. Keep dentition.py and cycles.py together. No character fields or browser defaults change. Reuse the existing dentalShade, crownRound and lipFullness settings.
+
+The crown sides have painted occlusion as well as geometric shadowing. This experiment reduces the quadratic darkening coefficient from 0.18 to 0.02, widens subsurface transport in enamel and changes the wet reflection. The soft tissues use warmer indirect fill. The small constant emission is an approximation in the fixed portrait lighting. It may show through in deep shadow. Treat this as a lighting test. There is no measured enamel response or validation in other lighting.
+
+```sh
+python -m unittest discover -s tools/character -p 'test_dentition.py' -v
+```
+
+Five unit tests passed including identical wear offsets and preservation of the shade control. The optional recorded closure test needs the §51 Smile cache. On the first two-column Reed study an independent Sol review narrowly preferred the old shading. The new look can merge the outlines of adjacent incisors. Do not enable it by default.

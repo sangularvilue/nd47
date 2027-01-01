@@ -30,7 +30,7 @@ def _arches(points, triangles):
             yield sorted(half, key=lambda ids: points[ids, 2].mean(), reverse=True)
 
 
-def finish(points, triangles, dental_shade=0):
+def finish(points, triangles, dental_shade=0, *, oral=False):
     """Return Enamel vertex colours and upper crown wear offsets in metres."""
     if not 0 <= dental_shade <= 100:
         raise ValueError("Dental shade out of range")
@@ -69,6 +69,11 @@ def finish(points, triangles, dental_shade=0):
             if rank == 2:
                 body *= [0.96, 0.91, 0.84]  # More chromatic canines.
             shade = 1 - 0.18 * u**2 + side * (0.018 if rank % 2 else -0.023)
+            if oral:
+                # The curved crown already shadows its sides. Ease the
+                # painted falloff, especially toward the cutting surface.
+                shade += 0.16 * u**2
+                body *= [1.035, 1.012, 0.975]
             tint[ids, :3] = body * shade[:, None]
             if dental_shade:
                 # Same relative linear RGB change as enamel.mjs. Dentin is
@@ -81,11 +86,11 @@ def finish(points, triangles, dental_shade=0):
     return tint, wear
 
 
-def bind_teeth(mesh, points, faces, groups, dental_shade=0):
+def bind_teeth(mesh, points, faces, groups, dental_shade=0, *, oral=False):
     """Bind once, then apply to a fresh, welded copy of each posed sample."""
     slot = groups[3]
     start, count = slot["start"] // 3, slot["count"] // 3
-    color, wear = finish(points, faces[start : start + count], dental_shade)
+    color, wear = finish(points, faces[start : start + count], dental_shade, oral=oral)
     mesh.color_attributes.new(name="Enamel", type="FLOAT_COLOR", domain="POINT").data.foreach_set(
         "color", color.ravel()
     )
@@ -95,6 +100,14 @@ def bind_teeth(mesh, points, faces, groups, dental_shade=0):
     bs.inputs["Subsurface Radius"].default_value = (1.0, 0.79, 0.57)
     bs.inputs["Coat IOR"].default_value = 1.336
     bs.inputs["Coat Roughness"].default_value = 0.17
+    if oral:
+        # Broader, more even transport through enamel below the saliva coat.
+        bs.inputs["Subsurface Weight"].default_value = 0.68
+        bs.inputs["Subsurface Scale"].default_value = 0.00155
+        bs.inputs["Subsurface Radius"].default_value = (1.0, 0.9, 0.81)
+        bs.inputs["Emission Strength"].default_value = 0.032
+        bs.inputs["Coat Roughness"].default_value = 0.21
+        bs.inputs["Specular IOR Level"].default_value = 0.27
     worn = np.flatnonzero(wear)
 
     def update(posed):
