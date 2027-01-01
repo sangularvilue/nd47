@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Reopening timing · 91df74c and §§131–133
+
+Take story.mjs, warning.mjs and studio.mjs together for Flow. Slower reopening defaults to zero and depends on Lid follow. Keep the original timing for existing shots. Review docs/character/cast.html#glance before opting in. No campus changes.
+
 ## Lid follow · 496f136 and §§129–130
 
 [Compare the glance and open the editor](../docs/character/cast.html#settle). Take warning.mjs, story.mjs and studio.mjs together. Set settle=100 in Flow for the revised closing glance. Default zero retains old takes. Saved curves use the existing blink and eye-wide controls. No campus changes. The later widening still needs review.

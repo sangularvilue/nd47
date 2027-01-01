@@ -98,14 +98,15 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Ten readings, one voice</h2>
-<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Switch between Concern and Brow and cheek at “them” and “warning” to see the brow draw in and the cheeks lift.</p>
+<h2>Reed · Eleven readings, one voice</h2>
+<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Choose Lid follow and jump to “Landing” to see Reed’s eyes settle after “Round”.</p>
 <div class="marks">
 <button data-reading="flow" aria-pressed="true">Flow</button>
 <button data-reading="warmth" aria-pressed="false">Smile</button>
 <button data-reading="attention" aria-pressed="false">Look back</button>
 <button data-reading="diction" aria-pressed="false">Upper lip</button>
 <button data-reading="inflection" aria-pressed="false">Eye emphasis</button>
+<button data-reading="glance" aria-pressed="false">Lid follow</button>
 <button data-reading="response" aria-pressed="false">Brow and cheek</button>
 <button data-reading="warning" aria-pressed="false">Concern</button>
 <button data-reading="story" aria-pressed="false">Story</button>
@@ -114,7 +115,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </div>
 <div class="marks">
 <button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Befell</button><button data-at="108">Of</button><button data-at="111">M in May</button>
-<button data-at="115">May</button><button data-at="123">Blink</button><button data-at="128">Dip</button><button data-at="131">Return</button><button data-at="136">Queen</button><button data-at="143">Guinevere</button><button data-at="159">Glance</button><button data-at="165">Eyes return</button><button data-at="168">Knights</button><button data-at="192">Round</button><button data-at="211">M in them</button><button data-at="217">Warning</button><button data-at="220">Release</button>
+<button data-at="115">May</button><button data-at="123">Blink</button><button data-at="128">Dip</button><button data-at="131">Return</button><button data-at="136">Queen</button><button data-at="143">Guinevere</button><button data-at="159">Glance</button><button data-at="165">Eyes return</button><button data-at="168">Knights</button><button data-at="192">Round</button><button data-at="200">Landing</button><button data-at="211">M in them</button><button data-at="217">Warning</button><button data-at="220">Release</button>
 </div>
 <div class="marks">
 <button id="back">−1 frame</button><button id="forward">+1 frame</button>
@@ -156,9 +157,17 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
 <a href="evidence/quiet-vowel.jpg"><img src="evidence/quiet-vowel.jpg" alt="Six phases of the original and adjusted vowel release"></a>
 </details>
+<section id="glance">
+<h2>How the eyes settle</h2>
+<p><a href="?reading=glance#reading">Hear the whole line</a> · <a href="evidence/glance-pair.mp4">Watch the comparison</a> · <a href="../../character.html?take=flow&amp;actor=Reed&amp;frame=200&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;warning=100&amp;response=100&amp;settle=100&amp;recovery=100">Edit frame 200</a> · <a href="evidence/glance.json">Measurements</a></p>
+<p>Watch the upper lids just before “and gave them warning”. Reed’s eyes reopen over three frames on the left and about six on the right. Both versions have identical gaze and speech timing. The silent replay runs at half speed.</p>
+<video controls playsinline preload="metadata" src="evidence/glance-pair.mp4" aria-label="Reed speaks with earlier lid timing on the left and slower recovery on the right"></video>
+<p>Frames 198, 200 and 202. Earlier timing above, revised timing below.</p>
+<a href="evidence/glance.jpg"><img src="evidence/glance.jpg" alt="Matched close-ups of Reed during the glance"></a>
+</section>
 <section id="settle">
-<h2>Following the glance</h2>
-<p><a href="evidence/settle.mp4">Watch the comparison</a> · <a href="../../character.html?take=flow&amp;actor=Reed&amp;frame=198&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;warning=100&amp;response=100&amp;settle=100">Edit Lid follow</a> · <a href="evidence/settle.json">Check the measurements</a></p>
+<h2>Following the glance · earlier study</h2>
+<p><a href="evidence/settle.mp4">Watch the comparison</a> · <a href="../../character.html?take=flow&amp;actor=Reed&amp;frame=198&amp;warmth=100&amp;attention=100&amp;diction=100&amp;inflection=100&amp;warning=100&amp;response=100&amp;settle=100">Edit the original timing</a> · <a href="evidence/settle.json">Check the measurements</a></p>
 <p>Reed looks toward the listener. The upper view keeps the original timing. In the lower view his lids dip with the glance, recover and follow the downward eye rotation. Both views use the same gaze. The silent replay runs at half speed after the first pass.</p>
 <video src="evidence/settle.mp4" controls playsinline muted loop preload="metadata" aria-label="Reed’s glance with original lids above and Lid follow below"></video>
 <p>Frames 197, 199 and 202 from left to right. Compare the space between the iris and upper lid as the head turns.</p>
@@ -549,6 +558,7 @@ async function source(file) {
   return sources.get(file);
 }
 const readings = {
+  glance: ['evidence/glance-reading.mp4', 'Lid follow take', 'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100'],
   response: ['evidence/response-reading.mp4', 'Brow and cheek take', 'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100'],
   warning: ['evidence/warning-reading.mp4', 'Concern take', 'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100'],
   inflection: ['evidence/inflection-reading.mp4', 'Eye emphasis take', 'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0'],

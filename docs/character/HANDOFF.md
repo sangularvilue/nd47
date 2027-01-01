@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Reed’s full reading](cast.html?reading=glance#reading) · [Compare reopening timings](cast.html#glance) · §§131–133
+
 - [Lid follow in motion](cast.html#settle) · [Paired clip](evidence/settle.mp4) · See §§129–130.
 
 - [Matched eye crops and iris editor](cast.html#limbus) · See §§127–128.
@@ -2346,3 +2348,22 @@ All six mixer tests passed. The new audit compares the largest positive change b
 ## 132 · Separate duration from strength
 
 A second model review of unlabeled rows preferred the earlier opening as the head lifted and found the slower one tired. Keep both. In Flow the existing Lid follow slider controls how far the lids drop. Slower reopening controls duration and is inactive until Lid follow is above zero. Select its label to seek to 200. Recovery at zero recreated the original §130 export byte for byte. Recovery at 100 reproduced §131 byte for byte. The intermediate curve is evaluated directly at each performance key. Existing saved tracks are untouched. Take story.mjs, warning.mjs and studio.mjs together.
+
+## 133 · Reed in motion at 91df74c
+
+[Full reading](evidence/glance-reading.mp4) · [Comparison](evidence/glance-pair.mp4) · [Matched crops](evidence/glance.jpg) · [Geometry](evidence/glance.json) · [Contact](evidence/glance-contact.json)
+
+Use the §130 environment, checkout server and a fresh output directory. The script needs commit 93a7984 locally. This run used the stages separately with the original §130 cache and finished with --assemble. The script includes the fresh baseline path.
+
+```sh
+bash tools/character/glance-proof.sh "$work/glance"
+node --test --test-concurrency=1 tools/character/*test.mjs
+READING_TAKE=flow node tools/character/story-ui.cjs
+STUDIO_URL=http://127.0.0.1:3000/ node tools/character/cast-page.cjs
+```
+
+Cycles CPU, 384 square, five samples, filament pass, 24 fps. Frames 50–235 give 7.75 seconds. The AAC stream matches inflection-reading.mp4. Facial timing is estimated against licensed speech. The comparison shows the original at left and longer recovery at right for frames 193–224, then repeats silently at half speed. Only 198–204 changed. We reused matched frames after checking the scene inputs. All 32 projected pupil checks retained full visibility under a pinhole model that excludes lashes and lens blur. The full reading had zero upper incisor crossings. Lip contact samples at 211 and 212 were unchanged.
+
+The slower release is subtle and can read as fatigue. The cheeks look static around the thin dark mouth corners, the skin still looks artificial and the hair remains fuzzy. Prioritize the motion around the mouth next. This take falls short of live action.
+
+139 Node tests passed. The editor passed seek, edit, save, cast switching and reset. The review page passed synchronized playback, ten cast links and phone layout. Nine packaged files matched the live server and ZIP. Some identical earlier comparison videos share hard links across the two staging directories to save disk. Replace those files atomically when updating a single copy.

@@ -50,7 +50,7 @@ const actors = require('../../assets/character/audition.json');
       await Promise.all(images.map(image => image.decode()));
       return images.map(image => [image.naturalWidth, image.naturalHeight]);
     }), [[1170, 472], [966, 644]]);
-    for (const [i, length] of [7.75, 4, 4, 4, 4, 4, 4, 3, 3, 4, 4, 4, 4, 1, 1, 7.75, 1, 3, 3, 2].entries()) {
+    for (const [i, length] of [7.75, 4, 4, 4, 4, 4, 4, 4, 3, 3, 4, 4, 4, 4, 1, 1, 7.75, 1, 3, 3, 2].entries()) {
       const video = page.locator('video').nth(i);
       assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);
       await video.evaluate(v => { v.muted = true; return v.play(); });
@@ -156,7 +156,7 @@ const actors = require('../../assets/character/audition.json');
       return [image.naturalWidth, image.naturalHeight];
     }), [1064, 440]);
     const take = page.locator('#take');
-    for (const [selector, frame] of [['[data-at="123"]', 123], ['#back', 122], ['#forward', 123], ['[data-at="220"]', 220]]) {
+    for (const [selector, frame] of [['[data-at="123"]', 123], ['#back', 122], ['#forward', 123], ['[data-at="200"]', 200], ['[data-at="220"]', 220]]) {
       await page.click(selector);
       await page.waitForFunction(n => {
         const video = document.getElementById('take');
@@ -171,12 +171,12 @@ const actors = require('../../assets/character/audition.json');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     await page.click('#slow');
-    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'diction', 'inflection', 'warning', 'response', 'flow']) {
+    for (const name of ['mature', 'quiet', 'story', 'warmth', 'attention', 'diction', 'inflection', 'warning', 'response', 'glance', 'flow']) {
       await page.click('[data-reading="' + name + '"]');
       await page.waitForFunction(name => {
         const film = document.getElementById('take');
         return !document.querySelector('[data-reading]').disabled && !film.seeking &&
-          document.getElementById('editPose').href.endsWith('?take=' + ({response:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100',warning:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100',inflection:'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0',diction:'flow&warmth=100&attention=100&diction=100&eyeSmile=0',warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
+          document.getElementById('editPose').href.endsWith('?take=' + ({glance:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100',response:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100',warning:'flow&warmth=100&attention=100&diction=100&inflection=100&warning=100',inflection:'flow&warmth=100&attention=100&diction=100&inflection=100&eyeSmile=0',diction:'flow&warmth=100&attention=100&diction=100&eyeSmile=0',warmth:'flow&warmth=100',attention:'flow&warmth=100&attention=100'}[name] || name) + '&actor=Reed&frame=220');
       }, name);
       assert.equal(await take.evaluate(t => Math.floor(t.currentTime * 24) + 50), 220);
       assert.equal(await take.evaluate(t => t.playbackRate), 0.5);
@@ -211,6 +211,12 @@ const actors = require('../../assets/character/audition.json');
         await image.decode();
         return [image.naturalWidth, image.naturalHeight];
       }))), [[904, 400], [1056, 726], [828, 544]]);
+    assert.deepEqual(await page.locator('#glance video').evaluate(v =>
+      [v.videoWidth, v.videoHeight]), [768, 384]);
+    assert.deepEqual(await page.locator('#glance img').evaluate(async image => {
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }), [702, 468]);
     assert.deepEqual(await page.locator('#settle video').evaluate(v =>
       [v.videoWidth, v.videoHeight, v.muted, v.loop]), [384, 384, true, true]);
     assert.deepEqual(await page.locator('#settle img').evaluate(async image => {
