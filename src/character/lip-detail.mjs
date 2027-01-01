@@ -83,3 +83,34 @@ export function paintLipCreases(context, field) {
   }
   context.putImageData(patch, x, y);
 }
+
+// Give the outward-facing lip a convex profile. The upper tubercle sits
+// between two smaller lobes. The lower lip has paired pads. Distances in
+// the common scan chart taper to zero before the moist contact surface.
+export function lipProfile(asset, amount = 0) {
+  if (!amount) return null;
+  const offsets = [];
+  for (let i = 0; i < asset.src.length; i++) {
+    if (asset.src[i] >= 11248) continue;
+    const u = Math.abs(asset.uv[i * 2] * 1536 - 512);
+    const y = (1 - asset.uv[i * 2 + 1]) * 1024;
+    if (u >= 116 || y < 475 || y > 700) continue;
+    const upper = y < 583;
+    const [edge, inside] = contours(512 + Math.min(90, u), upper);
+    const sign = upper ? 1 : -1;
+    const span = (inside - edge) * sign;
+    const t = (y - edge) * sign / span;
+    const guard = smooth(6, 18, (inside - y) * sign);
+    const lobe = (c, w) => Math.exp(-(((u - c) / w) ** 2));
+    const thickness = upper ? 0.82 + 0.43 * lobe(0, 15) + 0.32 * lobe(44, 20)
+      : 0.94 + 0.46 * lobe(31, 25);
+    const roll = guard * smooth(116, 75, u) * Math.exp(-(((t - 0.38) / 0.58) ** 2));
+    if (roll > 0) offsets.push([i * 3, sign, roll * thickness * amount / 100000]);
+  }
+  return positions => {
+    for (const [k, sign, depth] of offsets) {
+      positions[k + 1] += sign * depth * 0.45;
+      positions[k + 2] += depth;
+    }
+  };
+}

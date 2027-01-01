@@ -1,3 +1,4 @@
+import { lipProfile } from './lip-detail.mjs';
 import { throatProfile } from './throat.mjs';
 import { sculptFace } from './contour.mjs';
 import { scleraPixels } from './sclera.mjs';
@@ -680,6 +681,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
   const moveCorners = speechRig(a, r.speechTension);
+  const shapeLips = lipProfile(a, r.lipFullness);
   const compressOrbit = tier.face < 2 ? orbitalRig(a, 100) : null;
   function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0, rounding = r.crownRound ?? 0, lidWeight = r.lidWeight ?? 0) {
     dynamic.set(neutral);
@@ -688,6 +690,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     animateBrow?.(dynamic, values);
     moveCheeks?.(dynamic, values);
     moveCorners?.(dynamic, values);
+    shapeLips?.(dynamic);
     compressOrbit?.(dynamic, values, eyeSmile);
     lowerLids(dynamic, values, lidWeight);
     fold?.(dynamic, values);

@@ -30,7 +30,7 @@ if (audition && query.get('contour') === '1')
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
-for (const key of ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension']) {
+for (const key of ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness']) {
   const value = Number(query.get(key));
   if (audition && query.has(key) && Number.isInteger(value) && value >= (key === 'lidWeight' ? -100 : 0) && value <= 100)
     for (const actor of choices) actor[key] = value;
@@ -585,7 +585,7 @@ if (audition) {
       if (accentValues) next.set('accents', accentValues.join(','));
       for (const [key, value] of Object.entries(expressionValues)) if (value) next.set(key, value);
       if (flow && query.get('eyeSmile') === '0') next.set('eyeSmile', '0');
-      for (const key of ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension'])
+      for (const key of ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness'])
         if (query.has(key)) next.set(key, query.get(key));
       if (query.get('contour') === '1') next.set('contour', '1');
       if (!ages) next.set('cast', 'ages');

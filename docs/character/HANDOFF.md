@@ -2397,3 +2397,15 @@ node --test --test-concurrency=1 tools/character/*test.mjs
 Ran the render and final cache checks separately. All 142 tests passed after adding the zero default to both cast files. The editor held frame 135 through editing, saving and undo. Served files and studio ZIP verified.
 
 An independent Sol review of unlabeled rows slightly preferred the original on the first two frames. The stronger stretch gives the lip outline a sharper edge. Keep this as an optional control. The comparison does not establish improved acting. Next examine how the lip edge rolls into the corner and how skin shading changes there before expanding the movement. The §133 movie predates this control.
+
+## 136 · Lip profile and contact
+
+Face → Lip fullness changes the profile of both lips in scan coordinates. The center and paired side pads move forward and away from the mouth opening. A smooth falloff protects the contact edge. The first prototype moved the lower flank landmarks about 0.06 mm. Increasing the guard to six chart pixels fixed that. The profile is a static character feature applied to each posed mesh before contact correction. It adds no speech timing or measured muscle behavior. Zero preserves the earlier shape.
+
+```sh
+node --test tools/character/profile-test.mjs
+node tools/character/warning-track.mjs "$work/clip.json" 100 100 100 100
+node tools/character/tension-audit.mjs "$work/clip.json" --profile >"$work/profile.json"
+```
+
+[Profile offsets on ten actors](evidence/profile.json). Vertex 5514 advanced 0.869–1.068 mm at maximum fullness. The six closure landmarks matched the unedited actors on 12 sampled poses each, including the M and the subsequent rounded sound. The four packs passed the shared vertex test. This does not establish that other lip vertices never intersect or that the distant baked representation exposes a facial control.
