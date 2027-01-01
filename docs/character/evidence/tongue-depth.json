@@ -1,0 +1,160 @@
+{
+  "original": [
+    {
+      "frame": 97,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 107.0,
+        "tongueTip": 148.375
+      },
+      "total": 255.375,
+      "tipBehindLipsMM": 19.856
+    },
+    {
+      "frame": 104,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 97.75,
+        "tongueTip": 80.8125
+      },
+      "total": 178.5625,
+      "tipBehindLipsMM": 19.464
+    },
+    {
+      "frame": 105,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 121.875,
+        "tongueTip": 136.0625
+      },
+      "total": 257.9375,
+      "tipBehindLipsMM": 19.259
+    },
+    {
+      "frame": 106,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 122.9375,
+        "tongueTip": 94.9375
+      },
+      "total": 217.875,
+      "tipBehindLipsMM": 18.44
+    },
+    {
+      "frame": 107,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 116.625,
+        "tongueTip": 59.0625
+      },
+      "total": 175.6875,
+      "tipBehindLipsMM": 18.456
+    },
+    {
+      "frame": 178,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 106.8125,
+        "tongueTip": 60.4375
+      },
+      "total": 167.25,
+      "tipBehindLipsMM": 16.758
+    },
+    {
+      "frame": 208,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 135.625,
+        "tongueTip": 66.25
+      },
+      "total": 201.875,
+      "tipBehindLipsMM": 17.333
+    }
+  ],
+  "reach": [
+    {
+      "frame": 97,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 107.0,
+        "tongueTip": 148.375
+      },
+      "total": 255.375,
+      "tipBehindLipsMM": 19.035
+    },
+    {
+      "frame": 104,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 97.75,
+        "tongueTip": 80.8125
+      },
+      "total": 178.5625,
+      "tipBehindLipsMM": 16.833
+    },
+    {
+      "frame": 105,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 121.875,
+        "tongueTip": 136.0625
+      },
+      "total": 257.9375,
+      "tipBehindLipsMM": 13.051
+    },
+    {
+      "frame": 106,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 122.9375,
+        "tongueTip": 94.9375
+      },
+      "total": 217.875,
+      "tipBehindLipsMM": 10.615
+    },
+    {
+      "frame": 107,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 116.625,
+        "tongueTip": 59.0625
+      },
+      "total": 175.6875,
+      "tipBehindLipsMM": 15.355
+    },
+    {
+      "frame": 178,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 106.8125,
+        "tongueTip": 60.4375
+      },
+      "total": 167.25,
+      "tipBehindLipsMM": 10.946
+    },
+    {
+      "frame": 208,
+      "visiblePixels": {
+        "cavity": 0.0,
+        "remainingTissue": 0.0,
+        "teeth": 135.625,
+        "tongueTip": 66.25
+      },
+      "total": 201.875,
+      "tipBehindLipsMM": 13.607
+    }
+  ]
+}

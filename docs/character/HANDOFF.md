@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[TH comparison](evidence/tongue.mp4) · [Open the Flow control](../../character.html?take=flow&actor=Reed&frame=106&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100&tongue=100) · §§140–141
+
 [Mouth motion study](evidence/oral.mp4) · [Three dental treatments](evidence/oral-grade.jpg) · §§138–139
 
 [Reed lip profile](evidence/profile.jpg) · [Imani transfer](evidence/transfer.jpg) · [Edit the profile](../../character.html?take=flow&actor=Reed&frame=135&edit=lipFullness&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§136–137
@@ -2481,3 +2483,23 @@ READING_TAKE=flow node tools/character/story-ui.cjs
 The command bakes the estimated dental sounds at 120 samples per second within each gesture and refuses to overwrite an authored channel. The rig narrows the tongue tip and follows the gap between the posed central incisors. It releases as the lips seal. The tip anchor is chosen at bind time. Film and Studio retain the required anatomy. Game and mobile ignore this channel. Older players that reject unrecognized channels need the updated performance module before importing new tracks.
 
 150 JS tests passed. The Flow browser test exercised seeking, blending, switching cast links, saving and resetting. The final collision adjustment changes the internal tongue mesh only. This is hand-authored timing against licensed speech. The lead and release times have no synchronized facial capture reference.
+
+## 141 · Tongue contact and visibility at e528821
+
+[Paired clip](evidence/tongue.mp4) · [Stills](evidence/tongue.jpg) · [Depth samples](evidence/tongue-depth.json) · [Cast results](evidence/tongue-cast.json)
+
+Use §130 portrait dependencies, checkout server and a fresh directory. I ran the components in stages, including --motion and --assemble. The matrix command generates Film facial geometry in Node and tests the changed triangles at 25, 50, 75 and 100 percent. Its four checks were followed by a separate summary step. Python passed the 58 existing tests using the §51 Smile cache and both new contact tests separately.
+
+```sh
+bash tools/character/tongue-proof.sh "$work/tongue"
+bash tools/character/tongue-matrix.sh "$work/tongue"
+SMILE_CACHE="$work/pair/smile" python -m unittest discover tools/character -p 'test_*.py'
+```
+
+Reed at maximum lip fullness, eight Flow accents at 100, unchanged teeth, 1024 square sensor, 16 Cycles samples. Stills show original above reach for 105, 106 and 208. The clip shows original left and reach right. The nine source exposures from 102 through 110 isolate the end of “month” and its transition. The first 0.375 seconds use the licensed voice at 24 fps. A silent fivefold replay follows. Five unchanged poses share rendered images after input equality checks. This short study cannot establish realism in a sustained performance.
+
+In the first prototype, frame 106 added 16 tongue and tooth triangle pairs on Reed. After narrowing the motion, aligning it with a stable tongue landmark and adjusting compression to the posed blade, the contact reports on 19 Film samples matched. Ten existing pairs remain in the posterior region of this source mesh. The audit compares ten adult actors at 21 frames carrying a nonzero cue per actor at each of four strengths. It found no new tooth intersections or reversed normals on moved tongue triangles. The smallest normal dot was 0.108. Maximum local advance across actors at full strength ranged from 10.19 to 12.75 mm. This is a sampled test. Arbitrary captures, other poses, soft tissue intersections and transitions between samples still need scrutiny.
+
+At frame 106 the near edge of the projected tongue surface moved from 18.44 to 10.62 mm behind the lip midpoint. This measures the tenth percentile of camera depth on the visible tongue region at a 384 square pinhole projection. The area remained about 95 pixels. The independent blind reviewer noticed a faint pink sliver but had low confidence that it read as the tongue. The tip is still hidden behind the teeth in much of the shot. Revisit the timing of jaw opening against a real reference before increasing travel. Keep zero on existing takes.
+
+Verified the 54-frame, 738 × 246 H.264 comparison and sampled all nine original exposures from the encode. The five updated browser modules and four evidence files matched the served preview and ZIP.

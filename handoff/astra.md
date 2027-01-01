@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## TH reach · e528821 and §§140–141
+
+Adopt tongue.mjs with face.mjs, performance.mjs, story.mjs and studio.mjs. Flow can bake the optional tongueReach curve for Film and Studio. Older readers need the new channel registered. Existing speech remains at zero. Review docs/character/evidence/tongue.mp4. No campus changes.
+
 ## Oral shading · a3caf68 and §§138–139
 
 The experimental Cycles oral option needs cycles.py and dentition.py together. Keep it off for existing shots. Review docs/character/evidence/oral.mp4 and oral-grade.jpg. The milder study is isolated in oral-grade.sh. No browser or campus changes.

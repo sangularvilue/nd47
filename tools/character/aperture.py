@@ -68,7 +68,7 @@ def visibility(scene, faces, frames):
     return report
 
 
-def visible_mouth(scene, faces, frames, size=384, offset=WORKSHOP):
+def visible_mouth(scene, faces, frames, size=384, offset=WORKSHOP, *, separate_tip=False):
     """Projected oral surfaces in the selected camera. Units are output pixels."""
     index = next(i for i, p in enumerate(scene["meshes"]) if p["name"] == "head")
     part = scene["meshes"][index]
@@ -88,6 +88,14 @@ def visible_mouth(scene, faces, frames, size=384, offset=WORKSHOP):
         ranges.append(ix[g["start"] : g["start"] + g["count"]].reshape(-1, 3))
     if len(ranges) != 4:
         raise ValueError("The projected mouth check requires a full film cache")
+    labels = ["skin", "cavity", "gumAndTongue", "teeth"]
+    if separate_tip:
+        ids = np.asarray(keys)[ranges[2]]
+        tip = ((ids >= 16611) & (ids <= 17038)).all(axis=1)
+        ranges.append(ranges[2][tip])
+        ranges[2] = ranges[2][~tip]
+        labels[2] = "remainingTissue"
+        labels.append("tongueTip")
     report = []
     for frame in frames:
         m = matrices[frame]
@@ -105,8 +113,16 @@ def visible_mouth(scene, faces, frames, size=384, offset=WORKSHOP):
         front = np.argmax(planes, axis=0)
         visible = {
             name: float(np.count_nonzero(front == slot)) / 16
-            for slot, name in enumerate(["skin", "cavity", "gumAndTongue", "teeth"])
+            for slot, name in enumerate(labels)
             if slot
         }
-        report.append(dict(frame=int(frame), visiblePixels=visible, total=sum(visible.values())))
+        row = dict(frame=int(frame), visiblePixels=visible, total=sum(visible.values()))
+        if separate_tip:
+            # Positive behind the lip midpoint. Use a percentile to avoid
+            # drawing conclusions from one isolated foreground sample.
+            tip_depth = planes[-1][front == len(planes) - 1]
+            row['tipBehindLipsMM'] = None if not tip_depth.size else round(
+                1000 * (np.percentile(1 / tip_depth, 10) + local[lip, 2].mean()), 3
+            )
+        report.append(row)
     return report
