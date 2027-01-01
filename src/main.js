@@ -31,7 +31,7 @@ import { makeTextures } from './textures.js';
 import { worldSteps, outskirts } from './world.js';
 import { breather, PACE, turn } from './breath.js';
 import { LATER, HERO, makeYard, prepare, open as openYard } from './late.js';
-import { watch, health } from './health.js';
+import { watch, health, fault } from './health.js';
 import { lakeEdge } from './signature/outdoors2.js';
 import { farTrees } from './signature/beyond.js';
 import { onCampus } from './signature/edge.js';
@@ -284,7 +284,7 @@ async function init() {
         crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
     await pause(); extras.ctx.colliders.push(...folk.set.colliders);
     say('Letting everybody in…'); await pause(); await folk.finish({ data, renderer, sunDir, TER, colliders: [...solids(), ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } });
-    for (const [name, f] of later) { say('Dressing the campus: ' + name + '…'); await pause(); try { await f({ ...extras.ctx, kit, scene: yard }); } catch (e) { console.warn('extra failed: ' + name, e); } }
+    for (const [name, f] of later) { say('Dressing the campus: ' + name + '…'); await pause(); try { await f({ ...extras.ctx, kit, scene: yard }); } catch (e) { console.warn('extra failed: ' + name, e); fault('without ' + name + ': ' + e.message); } }
     return () => { const list = openYard(scene, yard); people = extras.ctx.people = folk; engine.setCrowd(folk.around); campus.meet(folk); wall(); worldObjs.push(...list.filter((o) => !worldObjs.includes(o))); return list; };
   };
   if (WHOLE) (await crowdIn())();
@@ -599,4 +599,4 @@ function movePlayer(dt) {
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null, perfData = null;
 prefetch(LITE ? 'phone' : quality, (f) => WHOLE || !LATER.test(f) || HERO.test(f));
-init().then((rest) => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, data: perfData, TER, quality, lite: LITE, settled, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); (rest ? rest(window.__perf) : Promise.resolve()).catch((e) => { PACE.live = false; console.error(e); }).then(allIn); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+init().then((rest) => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, data: perfData, TER, quality, lite: LITE, settled, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); (rest ? rest(window.__perf) : Promise.resolve()).catch((e) => { PACE.live = false; fault('without the crowd: ' + (e?.message || e)); guard.stage('playing'); console.error(e); }).then(allIn); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
