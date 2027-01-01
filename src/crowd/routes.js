@@ -24,18 +24,19 @@ export function makeBlocked({ rings = [], posts = [] }) {
     return false; };
 }
 
-function graph(roads, blocked, within) {
+function* graph(roads, blocked, within) {
   const nodes = new Map(), edges = [], key = (p) => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), node = (p) => { const k = key(p); let n = nodes.get(k); if (!n) nodes.set(k, n = { x: p[0], y: p[1], e: new Set() }); return n; };
-  for (const r of roads) { if (!r.f || r.w < 1.6) continue; for (let i = 0; i + 1 < r.p.length; i++) { const A = node(r.p[i]), B = node(r.p[i + 1]), len = Math.hypot(B.x - A.x, B.y - A.y); if (A === B || len < 0.3 || !within((A.x + B.x) / 2, (A.y + B.y) / 2)) continue;
+  let job = 0; for (const r of roads) { if (!r.f || r.w < 1.6) continue; if (!(++job & 7)) yield; for (let i = 0; i + 1 < r.p.length; i++) { const A = node(r.p[i]), B = node(r.p[i + 1]), len = Math.hypot(B.x - A.x, B.y - A.y); if (A === B || len < 0.3 || !within((A.x + B.x) / 2, (A.y + B.y) / 2)) continue;
     let bad = false; for (let s = 0, n = Math.ceil(len); s <= n && !bad; s++) bad = blocked(A.x + (B.x - A.x) * s / n, A.y + (B.y - A.y) * s / n); if (bad) continue;
     const e = { A, B, len, w: r.w }; A.e.add(e); B.e.add(e); edges.push(e); } }
   return { nodes: [...nodes.values()], edges };
 }
 // Layers overlap: the ones that stay near the stadium keep their people there, so the crowd is as dense as each layer's share says for good
-export function buildCircuits(data, { blocked = () => false, height = () => 0, layers = [{ within: () => true }], seed = 47, minLength = 220, step = 1 } = {}) {
+export function buildCircuits(data, o) { const g = circuitSteps(data, o); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+export function* circuitSteps(data, { blocked = () => false, height = () => 0, layers = [{ within: () => true }], seed = 47, minLength = 220, step = 1 } = {}) {
   const rng = random(seed), parts = [], circuits = []; let total = 0, dropped = 0;
-  layers.forEach((layer, li) => {
-    const { nodes } = graph(data.roads, blocked, layer.within); let again = true; while (again) { again = false; for (const n of nodes) if (n.e.size === 1) { const [e] = n.e; e.A.e.delete(e); e.B.e.delete(e); again = true; } } // dead ends go
+  for (const [li, layer] of layers.entries()) {
+    const { nodes } = yield* graph(data.roads, blocked, layer.within); let again = true; while (again) { again = false; for (const n of nodes) if (n.e.size === 1) { const [e] = n.e; e.A.e.delete(e); e.B.e.delete(e); again = true; } } // dead ends go
     const next = new Map(), at = (e, n) => (e.A === n ? 0 : 1); // state: edge * 2 + (0: leaves A, 1: leaves B)
     const id = new Map(); let k = 0; for (const n of nodes) for (const e of n.e) if (!id.has(e)) id.set(e, k++); const list = [...id.keys()], code = (e, side) => id.get(e) * 2 + side;
     for (const n of nodes) { const E = [...n.e]; if (!E.length) continue; for (let i = E.length; i > 1;) { const j = (rng() * i--) | 0; [E[i], E[j]] = [E[j], E[i]]; }
@@ -43,16 +44,16 @@ export function buildCircuits(data, { blocked = () => false, height = () => 0, l
       for (let i = 0; i < E.length; i++) { let b = -1, bs = -1e9; for (let j = 0; j < E.length; j++) { if (i === j || used.has(j)) continue; const s = -(D[i][0] * D[j][0] + D[i][1] * D[j][1]) + rng() * 0.9; if (s > bs) { bs = s; b = j; } } if (b < 0) { const s = i ? 0 : 1; b = out[s]; out[s] = i; used.add(i); } out[i] = b; used.add(b); } // the last one may be left with its own way back: swap with the first
       E.forEach((e, i) => next.set(code(e, 1 - at(e, n)), code(E[out[i]], at(E[out[i]], n)))); }
     const done = new Set();
-    for (const s0 of next.keys()) { if (done.has(s0)) continue; const pts = []; let len = 0; for (let s = s0; !done.has(s); s = next.get(s)) { done.add(s); const e = list[s >> 1], [a, b] = s & 1 ? [e.B, e.A] : [e.A, e.B]; pts.push([a.x, a.y, e.w, e.len]); len += e.len; } if (len < minLength) { dropped += len; continue; }
+    for (const s0 of next.keys()) { if (done.has(s0)) continue; yield; const pts = []; let len = 0; for (let s = s0; !done.has(s); s = next.get(s)) { done.add(s); const e = list[s >> 1], [a, b] = s & 1 ? [e.B, e.A] : [e.A, e.B]; pts.push([a.x, a.y, e.w, e.len]); len += e.len; } if (len < minLength) { dropped += len; continue; }
       const n = Math.round(len / step), P = new Float64Array(n * 2), W = new Float64Array(n); let i = 0, base = 0;
       for (let k = 0; k < n; k++) { const s = k * len / n; while (i < pts.length - 1 && s > base + pts[i][3]) base += pts[i++][3]; const a = pts[i], b = pts[(i + 1) % pts.length], t = Math.min(1, (s - base) / a[3]); P[k * 2] = a[0] + (b[0] - a[0]) * t; P[k * 2 + 1] = a[1] + (b[1] - a[1]) * t; W[k] = a[2] / 2; }
       const raw = P.slice(); for (let r = 0; r < 6; r++) { const q = P.slice(); for (let k = 0; k < n; k++) for (let c = 0; c < 2; c++) P[k * 2 + c] = q[k * 2 + c] / 2 + (q[((k + n - 1) % n) * 2 + c] + q[((k + 1) % n) * 2 + c]) / 4; } // round the corners
       for (let k = 0; k < n; k++) if (blocked(P[k * 2], P[k * 2 + 1])) for (let d = -4; d <= 4; d++) { const j = (k + d + n) % n; P[j * 2] = raw[j * 2]; P[j * 2 + 1] = raw[j * 2 + 1]; }
       const room = new Float64Array(n), out = new Float32Array(n * 4);
-      for (let k = 0; k < n; k++) { const a = (k + n - 1) % n, b = (k + 1) % n; let ux = P[b * 2] - P[a * 2], uy = P[b * 2 + 1] - P[a * 2 + 1]; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; const want = Math.max(0.2, W[k] - 0.2); let w = 0; while (w + 0.15 <= want && !blocked(P[k * 2] + uy * (w + 0.25), P[k * 2 + 1] - ux * (w + 0.25))) w += 0.15; room[k] = w; }
-      for (let k = 0; k < n; k++) { let w = 9; for (let d = -3; d <= 3; d++) w = Math.min(w, room[(k + d + n) % n]); out.set([P[k * 2], P[k * 2 + 1], height(P[k * 2], P[k * 2 + 1]), w], k * 4); }
+      for (let k = 0; k < n; k++) { if (!(k & 63)) yield; const a = (k + n - 1) % n, b = (k + 1) % n; let ux = P[b * 2] - P[a * 2], uy = P[b * 2 + 1] - P[a * 2 + 1]; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; const want = Math.max(0.2, W[k] - 0.2); let w = 0; while (w + 0.15 <= want && !blocked(P[k * 2] + uy * (w + 0.25), P[k * 2 + 1] - ux * (w + 0.25))) w += 0.15; room[k] = w; }
+      for (let k = 0; k < n; k++) { if (!(k & 255)) yield; let w = 9; for (let d = -3; d <= 3; d++) w = Math.min(w, room[(k + d + n) % n]); out.set([P[k * 2], P[k * 2 + 1], height(P[k * 2], P[k * 2 + 1]), w], k * 4); }
       circuits.push({ base: total, len: n, layer: li, samples: out }); parts.push(out); total += n; }
-  });
+  }
   const data4 = new Float32Array(total * 4); for (const c of circuits) data4.set(c.samples, c.base * 4); for (const c of circuits) c.samples = data4.subarray(c.base * 4, (c.base + c.len) * 4);
   return { data: data4, count: total, circuits, dropped };
 }

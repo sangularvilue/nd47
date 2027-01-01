@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { VERT_HEAD } from '../avatars.js';
 import { ROWS, ACC, plainRow } from '../extras/clothing/outfits.js';
 import { settle } from '../baked.js';
-import { breather } from '../breath.js';
+import { breather, turn, PACE } from '../breath.js';
 
 export const STILL = ['idle', 'talk', 'drink', 'sit', 'cheer', 'clap', 'ground', 'fold', 'eat', 'sitEat'], WALK = STILL.length, SPAN = 2.24, MID = SPAN / 2 - 0.05, HIGH = 0.7, LOW = 0.06;
 const CLIP = { walk: ['walk_even', 0], idle: ['idle_neutral_01', 0.3], talk: ['gestic_talk_relaxed_01', 0.4], drink: ['drink_drinking', 0.35], sit: ['sit_chair_idle_neutral_01', 0.2], cheer: ['cheer_01', 0.45], clap: ['claphands_01', 0.5], ground: ['sit_ground', 0.3], fold: ['stand_fold', 0.3], eat: ['eat', 0.3], sitEat: ['sit_eat', 0.3], carry: ['walk_carry', 0] };
@@ -73,8 +73,8 @@ export function strips(w, h, rows, half = [0, 0, 1]) {
   } };
 }
 // Every face is measured on the graphics card and read back, which waits for all that was asked of the card before: so before the large sheet is drawn, and with pauses
-export async function facesFirst(renderer, kit) {
-  const breath = breather(); plainRow(kit.wardrobe, ROWS - 1); kit.wardrobe.tex.needsUpdate = true; for (const A of Object.values(kit.avatars)) { faceOf(renderer, A, 1); await breath(); }
+export async function facesFirst(renderer, kit, levels = [1, 3]) {
+  const breath = breather(); plainRow(kit.wardrobe, ROWS - 1); kit.wardrobe.tex.needsUpdate = true; for (const l of levels) for (const A of Object.values(kit.avatars)) { faceOf(renderer, A, l); await (PACE.live ? turn() : breath()); } // reading one back waits for the graphics card: not two in one picture
 }
 export function bakeSheet(renderer, kit, { bodies = 12, cell = 48, fine = false, small = false, soft = false } = {}) {
   const list = pickBodies(kit, bodies), LAY = layout(fine, small), PER = LAY.per, LOAD = LAY.carry ? ['m', 'f'].map((x) => list.findIndex((a) => a.sex === x && !a.child && bareLegs(a) < 0.5)) : [], W = cell, H = cell * 2, cols = Math.floor(2048 / W), rows = Math.ceil((list.length * PER + LAY.carry * 2) / cols), w = 2048, h = rows * H;

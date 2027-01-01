@@ -6,6 +6,7 @@
 // keep only the per-person skin and hair colour. Data: assets/faces, made by tools/faces/build.py. lite (phones): colour, gaze and blinking only.
 import { attend } from './facegen/attend.js';
 import * as THREE from 'three';
+import { turn, PACE } from '../breath.js';
 import { patch } from '../materials.js';
 import { sunVector } from '../sun.js';
 import { fitGlasses, glassesPatch } from '../crowd/glasses.js';
@@ -250,14 +251,15 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVect
   const tl = new THREE.TextureLoader(), load = (f, an) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; t.anisotropy = an; t.colorSpace = THREE.NoColorSpace; return t; }), flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
   const gen = (kit.gen = await loadFaces(kit, { lite, file })), soft = gen.S.names.length, names = [...gen.S.names, ...gen.S.soft, ...Object.keys(info).filter((n) => !gen.S.names.includes(n) && kit.avatars[n])], none = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1), det = { value: none }, on = { value: 0 }; none.needsUpdate = true;
   const hatFolds = crowd && (await loadFolds()), live = { sun: { value: sunDir.clone().normalize() } };
-  await Promise.all(Object.values(kit.avatars).map(async (A) => {
+  const pause = () => (PACE.live ? turn() : null), one = async (A) => {
     const I = info[A.name], K = A.attrs.aK; if (!I || K.count < I.n) { console.warn('faces: no data for', A.name); return; }
-    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } turnBun(A, I.eye); dropLocks(A, I.eye); tips(A, I.eye); if (!lite) roundHead(A, I.eye, { len: 0.0065, all: true }); else K.needsUpdate = true; if (crowd) { fitHats(A, I.eye, hatFolds, { patch, light: lite }); fitGlasses(A, I.eye, { light: lite }); }
-    const map = await load(A.name + '_m.webp', 2).catch(() => flat), row = (n) => A.anim.clips[n]?.row ?? -9;
+    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } turnBun(A, I.eye); dropLocks(A, I.eye); tips(A, I.eye); await pause(); if (!lite) roundHead(A, I.eye, { len: 0.0065, all: true }); else K.needsUpdate = true; if (crowd) { await pause(); fitHats(A, I.eye, hatFolds, { patch, light: lite }); await pause(); fitGlasses(A, I.eye, { light: lite }); }
+    const map = await maps.get(A), row = (n) => A.anim.clips[n]?.row ?? -9;
     const u = { tFM: { value: map }, tFD: det, uDet: on, uDetL: { value: names.indexOf(A.name) }, ...gen.attach(A, I.eye), uOld: { value: OLD[A.name] ?? (A.child ? 0 : 0.06) }, uSkin: { value: new THREE.Vector3(...I.skin) }, uHair: { value: new THREE.Vector3(...I.hair) }, uSex: { value: A.child ? 2 : A.sex === 'm' ? 0 : 1 }, uIris: { value: new THREE.Vector2(...I.iris) }, uSkCy: { value: A.u.uSkC.value.y }, uEye: { value: new THREE.Vector4(...I.eye) }, uRest: { value: new THREE.Vector3(I.rest[0], I.rest[1], 0) }, uJaw: { value: new THREE.Vector3(...I.jaw) }, uMouth: { value: new THREE.Vector3(...I.mouth) }, uSunW: live.sun, uTalk: { value: new THREE.Vector4(row('gestic_talk_relaxed_01'), row('gestic_talk_neutral_01'), row('gestic_laugh_low'), 0) } };
     A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; } if (crowd) { faceDepth(A.depth, u); glassesPatch(A); }
-  }));
-  if (lite && crowd) for (const A of Object.values(kit.avatars)) pack(A, gen);
+  }, all = Object.values(kit.avatars), maps = new Map(all.map((A) => [A, info[A.name] ? load(A.name + '_m.webp', 2).catch(() => flat) : null]));
+  if (PACE.live) for (const A of all) { await one(A); await turn(); } else await Promise.all(all.map(one)); // with the visitor there already: one after the other
+  if (lite && crowd) for (const A of Object.values(kit.avatars)) { pack(A, gen); await pause(); }
   if (crowd && !lite) await enhanceHero(kit, sunDir);
   // close-up maps stream in behind the loading screen: one array, so that a face can wear the pores and lines of another head
   live.detail = lite ? Promise.resolve() : (async () => { const w = 768, h = 448, px = new Uint8Array(w * h * 4 * names.length), cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }), il = new THREE.ImageLoader(); cv.width = w; cv.height = h;
