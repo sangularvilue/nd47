@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { cheekRig } from '../../src/character/cheeks.mjs';
+import { cheekRig, speechRig } from '../../src/character/cheeks.mjs';
 import { readPack, tiers } from '../../src/character/recipe.mjs';
 
 function face(tier) {
@@ -82,3 +82,38 @@ test('spread speech moves the cheek independently of smile and lip seal', () => 
   }
   assert.ok(lift > 0.0001 && lift < 0.0006);
 });
+
+for (const tier of [tiers.film, tiers.studio, tiers.game]) {
+  test('speech tension protects contact and follows articulation at LOD ' + tier.face, () => {
+    const asset = face(tier);
+    assert.equal(speechRig(asset), null);
+    const move = speechRig(asset, 100);
+    const pose = values => {
+      const p = asset.pos.slice();
+      move(p, values);
+      return p;
+    };
+    const wide = { mouthStretch_L: 0.3, mouthDimple_L: 0.2 };
+    assert.deepEqual(pose({}), asset.pos);
+    assert.deepEqual(pose({ ...wide, autoSeal: 1, jawOpen: 0.2 }), asset.pos);
+    const spread = pose(wide);
+    const round = pose({ mouthPucker: 0.55, mouthFunnel: 0.3, jawOpen: 0.23 });
+    const seen = new Map();
+    let peak = 0;
+    for (let i = 0; i < asset.src.length; i++) {
+      const k = i * 3;
+      const delta = round.slice(k, k + 3).map((v, c) => v - asset.pos[k + c]);
+      if (seen.has(asset.src[i])) assert.deepEqual(delta, seen.get(asset.src[i]));
+      seen.set(asset.src[i], delta);
+      if (asset.pos[k] <= 0) assert.deepEqual(spread.slice(k,k+3), asset.pos.slice(k,k+3));
+      if (asset.src[i] >= 11248 || Math.abs(asset.pos[k]) <= 0.014)
+        assert.deepEqual(round.slice(k,k+3), asset.pos.slice(k,k+3));
+      assert.ok(Math.hypot(...delta) < 0.003);
+      if (spread[k] > asset.pos[k]) {
+        assert.ok(round[k] < asset.pos[k]);
+        peak = Math.max(peak, spread[k] - asset.pos[k]);
+      }
+    }
+    assert.ok(peak > 0.001);
+  });
+}

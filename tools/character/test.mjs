@@ -23,6 +23,7 @@ test('canonical recipes, cut library and rejection of malformed edits', () => {
     { wisps: 101 },
     { separation: -1 },
     { cheekDetail: 101 },
+    { speechTension: 101 },
     { version: 2 },
     { age: undefined },
     { extra: 0 },

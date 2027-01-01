@@ -2367,3 +2367,17 @@ Cycles CPU, 384 square, five samples, filament pass, 24 fps. Frames 50–235 giv
 The slower release is subtle and can read as fatigue. The cheeks look static around the thin dark mouth corners, the skin still looks artificial and the hair remains fuzzy. Prioritize the motion around the mouth next. This take falls short of live action.
 
 139 Node tests passed. The editor passed seek, edit, save, cast switching and reset. The review page passed synchronized playback, ten cast links and phone layout. Nine packaged files matched the live server and ZIP. Some identical earlier comparison videos share hard links across the two staging directories to save disk. Replace those files atomically when updating a single copy.
+
+## 134 · Speech around mouth
+
+The optional Face control speechTension (0–100) adds a rest-space deformation to the existing cheek response. Stretch and dimpling pull each side outward, puckering draws it in and jaw opening hollows the lower cheek. Full autoSeal suppresses this contribution. The solver runs before lip and incisor seating. Existing recipes default to zero. The field is saved on the character and does not require a new performance channel. Keep it at zero for earlier comparisons.
+
+Use the §130 portrait environment and loopback server. Generate the performance and run the geometry check with
+
+```sh
+node tools/character/warning-track.mjs "$work/clip.json" 100 100 100 100
+node tools/character/tension-audit.mjs "$work/clip.json" >"$work/tension.json"
+node --test tools/character/cheeks-test.mjs
+```
+
+[Ten actor results](evidence/tension.json) compare 0 and 100 using two independently posed Film meshes per mature audition actor. At source vertex 2376 beside the left corner, the additional horizontal motion ranged from 1.050 to 1.290 mm outward at 135 and 1.634 to 2.008 mm inward at 216. Six lip landmarks held exactly at all 12 sampled frames per character. The sealed poses at 211 and 212 had no added displacement at that vertex. This is an authored estimate. There is no motion capture target for the displacement. Unit tests exercise film, studio and game packs. The distant crowd has no separate speech test here.
