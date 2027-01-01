@@ -2329,3 +2329,15 @@ The silent film stacks the original over Lid follow at 100. Frames 193–224 at 
 Reed’s maximum visible pupil fraction and minimum both stayed at 1.0 on both eyes in both takes. This measurement uses pinhole geometry and excludes eyelashes and lens blur. At frame 197 visible iris cap areas including the pupil went from 817 and 759 to 703 and 685 pixels in mesh order. The opening glance looks less startled. The later widening as the head turns still looks abrupt. Five samples leave some grain and the crop cannot show how the mouth and eyes work together. This is a short acting study.
 
 All 138 tests passed. Hosted Flow seek, edit, cast link, track export, reset and phone layout passed. The studio ZIP and hosted bytes matched. Disk space is tight. Keep render scratch in /dev/shm and use sequential Cycles processes. Seven identical comparison files are hard-linked between the two staging directories. The checkout and ZIP remain independent.
+
+## 131 · Slower reopening after the glance
+
+Use warning.mjs with §129. The same Lid follow value now eases the release over 6.5 frames on the actor’s left and 6 frames on the right. The earlier version released both sides over 3 frames from 197.75. Default zero and existing baked exports are unchanged. Old links with a nonzero settle value pick up the slower curve. The matched original can be regenerated from 93a7984.
+
+```sh
+node --test tools/character/warning-test.mjs
+node tools/character/warning-track.mjs "$work/revised.json" 100 100 100
+node tools/character/settle-audit.mjs "$work/original.json" "$work/revised.json" --recovery
+```
+
+All six mixer tests passed. The new audit compares the largest positive change between adjacent 24 fps samples from 196 through 207. The gap is measured at each upper lid midpoint against its corresponding lower rim at the same horizontal position. On Reed the peaks dropped from 0.509 to 0.235 mm per frame on his right and from 0.548 to 0.192 on his left. The same check on all ten mature audition actors showed more than a 50 percent reduction on every eye. This is a motion measurement without a captured reference. It does not establish naturalness.

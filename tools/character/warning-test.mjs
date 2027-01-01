@@ -154,3 +154,23 @@ test('lid follow survives rebasing and never changes the gaze, mouth or closing 
   a.setLidFollow(0);
   assert.deepEqual(a.tracks, base);
 });
+
+test('lid recovery overlaps downward tracking and staggers the eyes on landing', () => {
+  const m = mix();
+  m.setWarning(100);
+  m.setResponse(100);
+  const baseline = structuredClone(m.tracks);
+  m.setLidFollow(100);
+  const ratio = (side, f) => {
+    const key = 'eyeBlink_' + side;
+    const v = baseline[key][2 * f][1];
+    return (m.tracks[key][2 * f][1] - v) / (1 - v);
+  };
+  for (const [side, peak, follow] of [['L', 0.156, 0.083], ['R', 0.13, 0.071]]) {
+    assert.ok(Math.abs(ratio(side, 197.5) - peak) < 1e-6);
+    assert.ok(ratio(side, 200) > 0.65 * peak);
+    assert.ok(Math.abs(ratio(side, 205) - follow) < 1e-6);
+    assert.equal(ratio(side, 214), 0);
+  }
+  assert.ok(ratio('L', 201) / 0.156 > ratio('R', 201) / 0.13);
+});

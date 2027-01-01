@@ -46,7 +46,9 @@ export function warningLayer(tracks) {
       const open = 1 - blink[1];
       // Drop the upper lids briefly during the shift. Let them recover
       // before following the downward rotation as the head catches up.
-      const shift = beat(195.5, 197.5, 197.75, 200.75);
+      // The original three-frame release reopened both eyes together
+      // before follow took over. Overlap the two actions through landing.
+      const shift = beat(195.5, 197.5, 197.75, left ? 204.25 : 203.75);
       const follow = beat(199, 205, 207, 214);
       const soften = beat(193, 197, 205, 210);
       if (shift || follow || soften) lids.push({

@@ -6,8 +6,9 @@ import { faceRig } from '../../src/character/face.mjs';
 import { checkPerformance, sample } from '../../src/character/performance.mjs';
 import { readPack, tiers, validate } from '../../src/character/recipe.mjs';
 
-const paths = process.argv.slice(2);
-assert.equal(paths.length, 2, 'Usage: node tools/character/settle-audit.mjs before.json after.json');
+const recovery = process.argv[4] === '--recovery';
+const paths = process.argv.slice(2, recovery ? 4 : undefined);
+assert.equal(paths.length, 2, 'Usage: node tools/character/settle-audit.mjs before.json after.json [--recovery]');
 const load = (name) => readFileSync(new URL('../../assets/character/' + name, import.meta.url));
 const asset = readPack(Uint8Array.from(gunzipSync(load('face0.bin.gz'))).buffer);
 const clips = paths.map((path) => checkPerformance(JSON.parse(readFileSync(path)), asset.keys));
@@ -32,7 +33,7 @@ const pairs = [0, 2214].map(offset => ({
   upper: offsets([offset + 1539])[0],
   lower: offsets(Array.from({length: 16}, (_, i) => offset + 1523 - i)),
 }));
-const frames = [194, 197, 199, 202, 207, 211, 217, 220, 224, 228];
+const frames = recovery ? Array.from({ length: 12 }, (_, i) => i + 196) : [194, 197, 199, 202, 207, 211, 217, 220, 224, 228];
 const results = recipes.map((recipe) => {
   const actor = faceRig(validate({ ...recipe, maturity: 1 }),
     { ...tiers.mobile, face: 0 }, { ...asset, eyes: [] }, null, null);
@@ -52,7 +53,7 @@ const results = recipes.map((recipe) => {
   };
   const round = (n) => +n.toFixed(4);
   const measurements = {};
-  for (const frame of [...frames, 212]) {
+  for (const frame of new Set([...frames, 211, 212, 228])) {
     const time = frame / 24;
     actor.animate(sample(clips[0], time), time);
     baseline.set(positions);
@@ -64,8 +65,9 @@ const results = recipes.map((recipe) => {
     if (frames.includes(frame)) {
       measurements[frame] = pairs.map(pair => {
         const before = aperture(baseline, pair), after = aperture(positions, pair);
-        if (frame === 197) assert.ok(after < before - 0.4 && after > 2, context);
-        if (frame >= 217) assert.equal(after, before, context);
+        if (!recovery && frame === 197) assert.ok(after < before - 0.4 && after > 2, context);
+        if (frame >= 217 || (recovery && (frame <= 197 || frame >= 205))) assert.equal(after, before, context);
+        if (recovery) assert.ok(after > 2 && after <= before + 0.001, context);
         return [before, after, after - before].map(round);
       });
     }
@@ -74,6 +76,14 @@ const results = recipes.map((recipe) => {
     object.geometry?.dispose();
     for (const material of [object.material].flat()) material?.dispose();
   });
-  return { name: recipe.name, aperture: measurements };
+  if (!recovery) return { name: recipe.name, aperture: measurements };
+  const peakOpening = pairs.map((_, side) => [0, 1].map(take => {
+    const widths = frames.map(f => measurements[f][side][take]);
+    return round(Math.max(...widths.slice(1).map((v, i) => v - widths[i])));
+  }));
+  for (const [before, after] of peakOpening) {
+    assert.ok(after > 0 && after < before / 2, 'Abrupt lid recovery on ' + recipe.name);
+  }
+  return { name: recipe.name, peakOpening, aperture: measurements };
 });
 console.log(JSON.stringify({ units: 'mm', sides: ['R','L'], fields: ['before', 'after', 'delta'], actors: results }));
