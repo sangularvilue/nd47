@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Speech around mouth](evidence/tension.jpg) · [Try on Reed](../../character.html?take=flow&actor=Reed&edit=speechTension&speechTension=100&frame=135&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§134–135
+
 [Reed’s full reading](cast.html?reading=glance#reading) · [Compare reopening timings](cast.html#glance) · §§131–133
 
 - [Lid follow in motion](cast.html#settle) · [Paired clip](evidence/settle.mp4) · See §§129–130.
@@ -2381,3 +2383,17 @@ node --test tools/character/cheeks-test.mjs
 ```
 
 [Ten actor results](evidence/tension.json) compare 0 and 100 using two independently posed Film meshes per mature audition actor. At source vertex 2376 beside the left corner, the additional horizontal motion ranged from 1.050 to 1.290 mm outward at 135 and 1.634 to 2.008 mm inward at 216. Six lip landmarks held exactly at all 12 sampled frames per character. The sealed poses at 211 and 212 had no added displacement at that vertex. This is an authored estimate. There is no motion capture target for the displacement. Unit tests exercise film, studio and game packs. The distant crowd has no separate speech test here.
+
+## 135 · Corner comparison at 8342419
+
+[Matched Cycles renders](evidence/tension.jpg). Top row zero, bottom row 100. From left to right, frames 119, 135, 211 and 216 on Reed with all eight Flow accents at full strength. The crops are from 384 square images at five samples. The comparison uses the same camera, lighting, textures and outfit. Frame 211 has identical exported face positions and a small residual render difference (normalized full-frame RMSE 0.000072).
+
+```sh
+bash tools/character/tension-proof.sh "$work/pair"
+node tools/character/tension-ui.cjs
+node --test --test-concurrency=1 tools/character/*test.mjs
+```
+
+Ran the render and final cache checks separately. All 142 tests passed after adding the zero default to both cast files. The editor held frame 135 through editing, saving and undo. Served files and studio ZIP verified.
+
+An independent Sol review of unlabeled rows slightly preferred the original on the first two frames. The stronger stretch gives the lip outline a sharper edge. Keep this as an optional control. The comparison does not establish improved acting. Next examine how the lip edge rolls into the corner and how skin shading changes there before expanding the movement. The §133 movie predates this control.

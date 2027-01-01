@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Speech around mouth · 8342419 and §§134–135
+
+Take cheeks.mjs, face.mjs, recipe.mjs, studio.mjs and both cast JSON files together. Leave speechTension at zero for existing performances. See docs/character/evidence/tension.jpg for the matched crops. No campus changes.
+
 ## Reopening timing · 91df74c and §§131–133
 
 Take story.mjs, warning.mjs and studio.mjs together for Flow. Slower reopening defaults to zero and depends on Lid follow. Keep the original timing for existing shots. Review docs/character/cast.html#glance before opting in. No campus changes.
