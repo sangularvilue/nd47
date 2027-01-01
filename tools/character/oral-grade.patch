@@ -1,0 +1,22 @@
+--- dentition.py
++++ dentition.py
+@@ -75 +75,7 @@
+-                shade += 0.16 * u**2
++                shade += 0.085 * u**2
++                # Keep some individuality in the translucency gradient.
++                # Less dentin shows through the lateral incisors.
++                edge_zone = np.exp(-edge[:, None] / 2.1)
++                halo = np.exp(-((edge[:, None] - 0.42) / 0.32) ** 2)
++                body += (0.031 * halo - 0.018 * edge_zone) * np.array([0.55, 0.78, 1.0])
++                shade *= (1.02, 0.89, 0.94, 0.92)[min(rank, 3)]
+@@ -105,2 +111,2 @@
+-        bs.inputs["Subsurface Weight"].default_value = 0.68
+-        bs.inputs["Subsurface Scale"].default_value = 0.00155
++        bs.inputs["Subsurface Weight"].default_value = 0.46
++        bs.inputs["Subsurface Scale"].default_value = 0.00112
+@@ -108 +114 @@
+-        bs.inputs["Emission Strength"].default_value = 0.032
++        bs.inputs["Emission Strength"].default_value = 0.019
+@@ -110 +116 @@
+-        bs.inputs["Specular IOR Level"].default_value = 0.27
++        bs.inputs["Specular IOR Level"].default_value = 0.32

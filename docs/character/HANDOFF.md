@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Mouth motion study](evidence/oral.mp4) · [Three dental treatments](evidence/oral-grade.jpg) · §§138–139
+
 [Reed lip profile](evidence/profile.jpg) · [Imani transfer](evidence/transfer.jpg) · [Edit the profile](../../character.html?take=flow&actor=Reed&frame=135&edit=lipFullness&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§136–137
 
 [Speech around mouth](evidence/tension.jpg) · [Try on Reed](../../character.html?take=flow&actor=Reed&edit=speechTension&speechTension=100&frame=135&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§134–135
@@ -2440,3 +2442,27 @@ python -m unittest discover -s tools/character -p 'test_dentition.py' -v
 ```
 
 Five unit tests passed including identical wear offsets and preservation of the shade control. The optional recorded closure test needs the §51 Smile cache. On the first two-column Reed study an independent Sol review narrowly preferred the old shading. The new look can merge the outlines of adjacent incisors. Do not enable it by default.
+
+## 139 · Matched enamel review at a3caf68
+
+[Reed](evidence/oral-reed.jpg) · [Imani](evidence/oral-imani.jpg) · [Speech](evidence/oral.mp4) · [Motion samples](evidence/oral.jpg) · [Luma data](evidence/oral-measure.json)
+
+Top original and bottom oral in the stills. Left original and right oral in the movie. The stills use §137's full lip profile with the original dental controls at zero, frames 135 and 216. Reed uses the mouth crop from 1280 square at 24 samples and Imani from 960 at 16. The movie uses the separate §104 Reed cache with both dental controls at 100 and the original lip shape. It plays 24 consecutive rendered frames at 24 fps, frames 121–144 with licensed Cart audio, followed by a silent threefold slow replay. Both sides use the same baked head geometry and the same shading parameters outside the mouth. OIDN runs independently per frame with 9% original signal retained. Each side is 216 × 144 from a 600 square sensor at eight samples.
+
+Use the §130 portrait environment. Start with the §137 study folder and the §104 rounded crown cache. The local run used /workspace/crown104 and assembled separately rendered §137 inputs with --assemble.
+
+```sh
+bash tools/character/oral-proof.sh "$work/profile" "$work/oral"
+bash tools/character/oral-motion.sh "$work/round" "$work/oral/motion"
+cp "$work/oral/motion/motion.json" "$work/oral/motion.json"
+python tools/character/oral-summary.py "$work/oral" >"$work/oral-measure.json"
+python tools/character/talking_study.py "$work/pair" --prepare-only
+SMILE_CACHE="$work/pair/smile" python -m unittest discover tools/character -p 'test_*.py'
+node --test tools/character/{dental,enamel}-test.mjs
+```
+
+Rebuilt both §51 exports and verified 168 matched samples and 18 retakes. All 58 Python tests and 9 dental JS tests passed. The projected mask uses the original welded triangles, worn tips and pinhole portrait camera. It omits the outer pixel of the visible teeth. Raw display luma percentiles exclude frames with fewer than 30 retained pixels. These numbers are approximate in the presence of lens blur, subdivision and sampling noise. They measure tonal changes only. The lower tenth percentile on frame 135 rose from 37.74 to 44.98 for Reed and 57.99 to 64.68 for Imani on a 0–255 scale. Frame 216 showed a stronger lift in shadow. This does not establish a better match to live action.
+
+The movie contains 96 encoded frames and four seconds of AAC audio. The 21 source exposures with enough visible enamel showed a median change in per-frame median luma of +5.64. At this scale the change is subtle. The teeth still form a regular row and a dark band is visible below them.
+
+[Three treatments on Reed at 135](evidence/oral-grade.jpg) show a milder candidate above the original and the stronger oral look. A second blind model review narrowly favored the top over the middle. The milder treatment restores more lateral shadowing, varies the side teeth and reduces the emission and scattering. Reproduce with `bash tools/character/oral-grade.sh "$work/profile" "$work/oral"`. I ran those stages separately and verified that the isolated patch recreates the tested material file byte for byte. This single pose is insufficient to select a new default. Test the milder version through the complete speech phrase and inspect actual incisor contours and tongue visibility next. All six evidence files matched the live studio and its verified ZIP.

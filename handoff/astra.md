@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Oral shading · a3caf68 and §§138–139
+
+The experimental Cycles oral option needs cycles.py and dentition.py together. Keep it off for existing shots. Review docs/character/evidence/oral.mp4 and oral-grade.jpg. The milder study is isolated in oral-grade.sh. No browser or campus changes.
+
 ## Lip fullness · d4d02bb and §§136–137
 
 Take lip-detail.mjs, face.mjs, recipe.mjs, studio.mjs and both cast files together. Lip fullness is optional. The two rows in docs/character/evidence/profile.jpg compare 0 and 100. Existing performances retain zero. No campus changes.
