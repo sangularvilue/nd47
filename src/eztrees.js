@@ -9,7 +9,8 @@ import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
 import { hash1, placeKey, pip } from './geo.js';
 import { kerbs, conifer } from './skirts.js';
-import { VARIANTS, PHONE, BORROW, KEEP, GROW, CAST, growTree } from './treegen.js';
+import { growAhead } from './treework.js';
+import { VARIANTS, PHONE, BORROW, KEEP, GROW, CAST, growTree, grown } from './treegen.js';
 import { release } from './memory.js';
 import { LENS } from './instances.js';
 import { groundUniforms, MAPS_GLSL, TERR_GLSL } from './ground.js';
@@ -611,6 +612,8 @@ export async function settleTrees(data, dir = 'data/') {
 export const needleLight = () => ({ uniforms: { uEye: U.eye, uSun: U.sun, uWind: G.wind, uThin: { value: 0.05 } }, sway: SWAY, dither: DITHER, light: LEAF_LIGHT, trans: TRANS, end: LEAF_END, ao: LEAF_AO });
 
 // ---------------- the forest ----------------
+// The trees start to grow in a worker while the page does something else (src/treework.js); buildEzTrees takes them when they are ready
+let ahead = null; export function startTrees({ share = 1, lite = false, sunDir }) { const ids = VARIANTS.map((v, i) => i).filter((i) => !lite || PHONE.has(VARIANTS[i].id)); ahead = growAhead(THREE, ids, share, sunDir.clone().normalize().y, lite); }
 export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, max0 = 34, max1 = 260, res = 176, frames = 8, share: sprayShare = 1, lite = false, dir = 'assets/tex/', sunDir, csm, data } = {}) {
   if (sunDir) U.sun.value.copy(sunDir).normalize(); if (lite) frames = Math.min(frames, 5);
   const small = (t, n) => { const c = document.createElement('canvas'), o = new THREE.CanvasTexture(c); c.width = c.height = n; c.getContext('2d').drawImage(t.image, 0, 0, n, n); o.wrapS = t.wrapS; o.wrapT = t.wrapT; o.colorSpace = t.colorSpace; o.anisotropy = t.anisotropy; o.onUpdate = () => drop(c); o.userData.size = n; return o; };
@@ -620,7 +623,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     barks[n] = { map: lite ? small(map, 256) : map, nor: lite ? small(nor, 256) : nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
   spray.map = tex; spray.litter = litter; if (!lite) spray.leaf = await get(/512\/$/.test(dir) ? '../../walks/512/leaves.webp' : '../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4; if (lite) spray.nor = small(spray.nor, 512);
   const V = [];
-  for (let i = 0; i < VARIANTS.length; i++) { if (lite && !PHONE.has(VARIANTS[i].id)) continue; V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y, lite), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
+  for (let i = 0; i < VARIANTS.length; i++) { if (lite && !PHONE.has(VARIANTS[i].id)) continue; V.push({ ...((await ahead?.(i)) || growTree(VARIANTS[i], i, sprayShare, U.sun.value.y, lite)), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); } grown();
 
   // sun-blocking buildings, for light that reaches a tree without going through the shadow map
   const S = U.sun.value, sx = S.x / Math.hypot(S.x, S.z), sy = -S.z / Math.hypot(S.x, S.z), slope = S.y / Math.hypot(S.x, S.z);

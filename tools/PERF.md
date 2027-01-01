@@ -55,6 +55,14 @@ Older tables counted another way (every cascade in every frame, smaller screen) 
 - Geometry arrays are released after upload (src/memory.js). Set `geometry.userData.keep` if they are read later.
 - New files the loader needs before the title belong in `assets/preload.json`; regenerate it, do not edit it.
 
+## What comes after the first picture
+
+The visitor walks as soon as the campus stands. The cast, cars, tailgates, people in the stands and everything in `ctx.after` (src/extras.js; a module with `export const CAST = true` goes there by itself) is fetched, built, compiled and uploaded afterwards, in a hidden group (src/late.js), and shown at once in a dissolve.
+
+- Work in there gives way with `breather()` or `turn()` (src/breath.js): 5 ms a frame on foot, 12 ms behind the title. No loop over the whole campus without it.
+- Automated browsers (`navigator.webdriver`), `?bench`, `?whole` and the film get everything before the title, as before. `?live` shows them what visitors get.
+- `await __nd.settled()` is over when everybody is there. Until then `__nd.people` is empty.
+
 ## Tools
 
     CDN=<cache dir> node tools/perf.cjs ultra                                    counts, memory, load phases, biggest owners

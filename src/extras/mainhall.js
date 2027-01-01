@@ -63,7 +63,7 @@ export async function build(ctx) {
     hung.visible = near < 260; const pin = player.level == null && inRoom(px, py); if (!ctx.stage && state !== 2 && pin) { const q = site(px, 3.08); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a hall behind them
     const cin = c.y < 40 && c.y > -0.5 && (inRoom(c.x, c.z) || (c.y > 4 && Math.hypot(c.x, c.z - C) < 6) || (pin && Math.hypot(c.x - px, c.z - py) < 9));
     doors.want = state === 2 && ((pin && py > -3.5) || (Math.abs(px) < 3.2 && py > 1 && py < 10) || (Math.abs(c.x) < 3.2 && c.y > -1 && c.y < 5 && c.z > -3.5 && c.z < 12)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (!doors.want && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = -l.s * doors.open * 1.6; U.uDoor.value = Math.min(1, doors.open * 1.3);
-    if (state === 2 && !ctx.stage && near < 70) { folk ||= guests({ engine: ctx.engine, people: ctx.people, n: lite || quality === 'low' ? 6 : 10 }); folk.enter(player.x, player.y); } folk?.update();
+    if (state === 2 && !ctx.stage && ctx.people && near < 70) { folk ||= guests({ engine: ctx.engine, people: ctx.people, n: lite || quality === 'low' ? 6 : 10 }); folk.enter(player.x, player.y); } folk?.update();
     for (const m of [oak, brass]) { m.envMap = scene.environment; m.envMapIntensity = scene.environmentIntensity * (1 - 0.85 * doors.open) * (m === oak ? 0.6 : 1); } // a leaf that has swung in no longer mirrors the sky
     root.visible = state === 2 && (!!ctx.stage || cin || (doors.open > 0 && c.z > 2 && c.z < 60));
     deep = !ctx.stage && cin && c.z < 2 && doors.open === 0; me = player; if (!root.visible) { lit.rest(); return; }

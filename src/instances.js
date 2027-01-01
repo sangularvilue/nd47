@@ -64,7 +64,8 @@ class Batch {
 const fresh = (a, n) => { const b = new THREE.InstancedBufferAttribute(new a.array.constructor(n * a.itemSize), a.itemSize, a.normalized, a.meshPerAttribute); b.gpuType = a.gpuType; return b.setUsage(THREE.DynamicDrawUsage); };
 
 export class Instances {
-  constructor(scene, cascades) { this.of = new Map(); this.shown = []; this.on = true; const list = []; this.last = 1 + cascades; scene.traverse((o) => { if (o.isInstancedMesh && o.userData.instances && !o.morphTexture) list.push(o); }); for (const o of list) this.of.set(o, new Batch(o, 2 + cascades)); }
+  constructor(scene, cascades) { this.of = new Map(); this.shown = []; this.on = true; this.last = 1 + cascades; this.add(scene); }
+  add(root) { const list = []; root.traverse((o) => { if (o.isInstancedMesh && o.userData.instances && !o.morphTexture && !this.of.has(o)) list.push(o); }); for (const o of list) this.of.set(o, new Batch(o, 1 + this.last)); }
   // the view: each batch steps aside for its copy until restore()
   view(planes) { for (const [o, b] of this.of) { if (!o.visible || !o.count || !o.layers.mask) continue; const m = b.fill(0, planes, 4); m.layers.mask = o.layers.mask; m.visible = m.count > 0; this.shown.push([o, m, o.layers.mask]); o.layers.mask = 0; } }
   restore() { for (const [o, m, mask] of this.shown) { o.layers.mask = mask; m.visible = false; } this.shown.length = 0; }

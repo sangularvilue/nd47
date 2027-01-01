@@ -1,5 +1,6 @@
 // Game day: who and what is where. Cars stand in the painted stalls of the mapped car parks, tailgates take over runs of stalls and the
 // lawns by the stadium, walkers follow the real footpath network and everyone else stands about in groups.
+import { breather, turn, PACE } from './breath.js';
 import { devout, HUSH } from './crowd/devout.js'; import { toPlan } from './grotto/plan.js';
 import { SURF } from './surface.js';
 import { onCampus } from './signature/edge.js';
@@ -19,7 +20,8 @@ import { layoutTailgates } from './tailgate/layout.js';
 import { PLACES, ANCHORS } from './extras/dressing/places.js';
 import { horseshoe, sight } from './crowd/horseshoe.js';
 
-export function buildPeople(data, world, L, scene, kit, opts = {}) {
+export async function buildPeople(data, world, L, scene, kit, opts = {}) {
+  const breath = breather();
   const rng = mulberry(2024), people = [], cars = [], D = opts.density ?? 1, many = kit && opts.masses ? opts.total || TOTAL[opts.masses] : 0; // many: thousands, drawn by crowd/masses.js once finish() is called
   const S = [L.stadium.x, L.stadium.y], Q = [423, -180], dS = (x, y) => Math.hypot(x - S[0], y - S[1]), wpick = (l) => { let v = rng() * l.reduce((s, q) => s + q[1], 0); for (const q of l) if ((v -= q[1]) <= 0) return q[0]; return l[0][0]; }, any = (l) => l[(rng() * l.length) | 0];
 
@@ -54,14 +56,15 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   // ---- the lawns the tailgates may use, then the tailgates themselves (tailgate/layout.js): what stands where, and the places people take
   const taken = [], clear = (x, y, r) => taken.every((t) => Math.hypot(t[0] - x, t[1] - y) > r + t[2]), lawns = [];
   for (const a of data.areas) { if (a.n !== 'Irish Green') continue; const o = obb(a.o); for (let k = 0, n = o.A / 170; k < n; k++) { const u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, p = [o.c[0] + o.u[0] * u + o.v[0] * v, o.c[1] + o.u[1] * u + o.v[1] * v], an = Math.atan2(o.u[1], o.u[0]) + (rng() - 0.5) * 0.5 + (rng() < 0.5 ? Math.PI : 0); if (![[5, 0], [-5, 0], [0, 5], [0, -5]].every(([q, r]) => inPoly([p[0] + q, p[1] + r], a.o, a.hl || [])) || !free(...p, 4) || !clear(...p, 5.4)) continue; taken.push([...p, 5.4]); lawns.push([...p, an]); } }
-  const set = layoutTailgates(data, { stadium: S, lawns, ok: (x, y) => !inside(x, y) && !tree(x, y, 1.8) && lone(x, y, 4.5) });
+  await breath(); const set = layoutTailgates(data, { stadium: S, lawns, ok: (x, y) => !inside(x, y) && !tree(x, y, 1.8) && lone(x, y, 4.5) });
   // some of the places are taken. Others may fill them: everything is in set.anchors
   const games = [];
   set.anchors.push(...ANCHORS);
   for (const a of set.anchors) { if (rng() > a.p * Math.min(1, 0.35 + 0.65 * D) || inside(a.x, a.y)) continue; a.used = true; people.push(atAnchor(a, set, rng, games)); }
 
   // ---- parking: the bays painted by world.js (bays.js), less the ones a tailgate has taken over
-  for (const [a, bays] of lotBays(data)) {
+  await breath(); for (const [a, bays] of lotBays(data)) {
+    await breath();
     const near = dS(...obb(a.o).c) < 1300;
     for (const b of bays) { const [x, y, hx, hy] = b; if (set.isTaken(b) || inside(x, y) || tree(x, y, 1.8) || !lone(x, y, 4.5)) continue;
       if (rng() < (near ? 0.07 : 0.38)) continue; const n = rng() < 0.8 ? 1 : -1, u = (rng() - 0.5) * 0.24, v = (rng() - 0.5) * 0.4;
@@ -70,10 +73,10 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   }
   for (const c of officers(data)) cars.push(c); // where the streets are closed
   for (const c of data.kerbCars || []) if (free(c[0], c[1], 1)) cars.push([...c]); // along a street
-  people.push(...devout()); gameDay({ data, set, people, cars, games, taken, free, clear, S, Q, pairs: many ? 22 : 6 });
+  await breath(); people.push(...devout()); gameDay({ data, set, people, cars, games, taken, free, clear, S, Q, pairs: many ? 22 : 6 });
   // ---- lawns: groups on every lawn near the stadium and thickest on the quad below the library
   for (const a of data.areas) {
-    if (a.t !== 'grass' && a.t !== 'plaza') continue; const c = centroid(a.o), d = Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1]) * 0.8), o = obb(a.o); if (!o || d > 900) continue; const irish = a.n === 'Irish Green';
+    await breath(); if (a.t !== 'grass' && a.t !== 'plaza') continue; const c = centroid(a.o), d = Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1]) * 0.8), o = obb(a.o); if (!o || d > 900) continue; const irish = a.n === 'Irish Green';
     const at = () => [o.c[0] + o.u[0] * (rng() - 0.5) * 2 * o.hu + o.v[0] * (rng() - 0.5) * 2 * o.hv, o.c[1] + o.u[1] * (rng() - 0.5) * 2 * o.hu + o.v[1] * (rng() - 0.5) * 2 * o.hv];
     // parties of every size with uneven room between them: the crowd thickens and thins across a lawn instead of filling it like a grid
     const paved = a.t === 'plaza', n = Math.min(360, o.A / (paved ? (d < 160 ? 20 : 70) : irish ? 60 : d < 160 ? 38 : d < 350 ? 170 : 600)) * D;
@@ -81,25 +84,26 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
       const size = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6][(rng() * 12) | 0], R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6, gap = R + (paved ? 0.9 : 1.6) + rng() * rng() * (paved ? 4 : d < 160 ? 8 : 12); if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.4 + R * 0.6) || !clear(...p, gap)) continue; taken.push([...p, R]); group(p[0], p[1], size, { lawn: a.t === 'grass' }); }
   }
 
-  const mix = {};
+  const mix = {}; await breath();
   // ---- a big crowd: gatherings where people already are. Each is a few dozen small parties, close together in the middle and thinning outwards
   if (many) {
     const SHARE = { 'South Quad': 0.24, 'God Quad': 0.16, 'Debartolo Quad': 0.1 }, near0 = (a) => a.n || '', near = data.areas.filter((a) => a.t === 'grass' || a.t === 'plaza').map((a) => [a, obb(a.o), centroid(a.o)]).filter(([a, o, c]) => o && o.A > 120 && (SHARE[near0(a)] || Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1])) < 620)), pull = near.map(([a, o, c]) => [[a, o], Math.sqrt(o.A) * (a.t === 'plaza' ? 2.5 : 1) / (60 + Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1])))]);
     // the great quads get a fixed part of the gatherings, whatever their distance from the stadium
     { const sum = pull.reduce((v, q) => v + (SHARE[near0(q[0][0])] ? 0 : q[1]), 0) / (1 - Object.values(SHARE).reduce((v, q) => v + q, 0)); for (const n in SHARE) { const l = pull.filter((q) => q[0][0].n === n), all = l.reduce((v, q) => v + q[0][1].A, 0); for (const q of l) q[1] = sum * SHARE[n] * q[0][1].A / all; } }
     mix.before = people.length;
-    for (let k = 0, want = Math.max(many * (1 - WALKING), people.length + many * 0.16); k < 12000 && people.length < want; k++) { const [a, o] = wpick(pull), u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, cx = o.c[0] + o.u[0] * u + o.v[0] * v, cy = o.c[1] + o.u[1] * u + o.v[1] * v; if (!inPoly([cx, cy], a.o, a.hl || [])) continue;
+    for (let k = 0, want = Math.max(many * (1 - WALKING), people.length + many * 0.16); k < 12000 && people.length < want; k++) { if (!(k & 15)) await breath(); const [a, o] = wpick(pull), u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, cx = o.c[0] + o.u[0] * u + o.v[0] * v, cy = o.c[1] + o.u[1] * u + o.v[1] * v; if (!inPoly([cx, cy], a.o, a.hl || [])) continue;
       const wide = 4 + rng() * 11, n = 4 + rng() * rng() * 26; for (let j = 0; j < n && people.length < want; j++) { const t = rng() * 6.28, r = wide * Math.sqrt(-Math.log(1 - rng() * 0.95)), p = [cx + Math.cos(t) * r, cy + Math.sin(t) * r], size = 1 + (rng() * rng() * 6 | 0), R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6; if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.3 + R * 0.6) || !clear(...p, R + 0.7)) continue; taken.push([...p, R]); group(p[0], p[1], size, { lawn: a.t === 'grass' }); } }
   }
 
   mix.standing = people.length;
 
   // ---- walkers: a graph of the mapped footpaths, joined where they share points
-  const nodes = new Map(), key = (p) => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), node = (p) => { const k = key(p); let n = nodes.get(k); if (!n) nodes.set(k, n = { x: p[0], y: p[1], e: [] }); return n; }, edges = [];
+  await breath(); const nodes = new Map(), key = (p) => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), node = (p) => { const k = key(p); let n = nodes.get(k); if (!n) nodes.set(k, n = { x: p[0], y: p[1], e: [] }); return n; }, edges = [];
   for (const r of data.roads) { if (!r.f || r.w < 1.8) continue; for (let i = 0; i + 1 < r.p.length; i++) { const A = node(r.p[i]), B = node(r.p[i + 1]), len = Math.hypot(B.x - A.x, B.y - A.y); if (A === B || len < 0.3) continue; let bad = false; for (let s = 0; s <= 1 && !bad; s += Math.min(0.5, 3 / len)) { const x = A.x + (B.x - A.x) * s, y = A.y + (B.y - A.y) * s; bad = inside(x, y) || !onCampus(data, x, y); } if (bad) continue; const nx = (B.y - A.y) / len, ny = -(B.x - A.x) / len; let tight = false; for (let s = 0; s <= 1 && !tight; s += Math.min(0.5, 4 / len)) { const x = A.x + (B.x - A.x) * s, y = A.y + (B.y - A.y) * s; if (wet(x, y, 1.6)) { tight = true; bad = true; } else tight = wet(x + nx * r.w / 2, y + ny * r.w / 2, 1.8) || wet(x - nx * r.w / 2, y - ny * r.w / 2, 1.8); } if (bad) continue; const e = { A, B, len, w: tight ? 0.8 : r.w }; A.e.push(e); B.e.push(e); edges.push(e); } }
   const walkers = [], aim = (w) => { const e = w.e, a = w.fwd ? e.A : e.B, b = w.fwd ? e.B : e.A; w.ax = a.x; w.ay = a.y; w.ux = (b.x - a.x) / e.len; w.uy = (b.y - a.y) / e.len; w.off = Math.max(-e.w / 2 + 0.35, Math.min(e.w / 2 - 0.35, w.lane * e.w * 0.5)); };
   const onward = (w) => { const n = w.fwd ? w.e.B : w.e.A; let best = null, bs = -1e9; for (const e of n.e) { if (e === w.e) continue; const f = e.A === n, o = f ? e.B : e.A, c = ((o.x - n.x) * w.ux + (o.y - n.y) * w.uy) / e.len, s = c + Math.random() * 0.9 + e.w * 0.05; if (c > -0.75 && s > bs) { bs = s; best = [e, f]; } } if (best) { [w.e, w.fwd] = best; } else w.fwd = !w.fwd; aim(w); };
   for (const e of edges) {
+    await breath();
     const x = (e.A.x + e.B.x) / 2, y = (e.A.y + e.B.y) / 2; if (x < -1900 || x > 1100 || y > 1000 || y < -1150) continue; const d = Math.min(dS(x, y), Math.hypot(x - Q[0], y - Q[1]) + 60), n = Math.floor(e.len * (d < 330 ? 1 / 9 : d < 800 ? 1 / 26 : 1 / 75) * Math.min(1.4, e.w / 3) * D + rng());
     for (let k = 0; k < n; k++) { const fwd = rng() < 0.5, s = rng() * e.len, size = e.w < 2.4 ? 1 : rng() < 0.42 ? 1 : rng() < 0.84 ? 2 : 3, speed = 1.05 + rng() * 0.45, w = { e, fwd, lane: 0.25 + rng() * 0.6, speed, turn: 0 }; aim(w);
       const P = { x: w.ax + w.ux * s + w.uy * w.off, y: w.ay + w.uy * s - w.ux * w.off, h: Math.atan2(w.ux, -w.uy), w, act: 'walk', role: '' }; people.push(P); walkers.push(P);
@@ -109,7 +113,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   for (const p of data.props) if (p.k === 'gate' && dS(p.x, p.y) < 260) for (const s of [-1, 1]) { const x = p.x + s * 1.6, y = p.y; if (free(x, y, 0.5)) people.push({ x, y, h: face(x, y, S[0], S[1]) + Math.PI, act: 'idle', role: 'guard' }); }
 
   if (L.doe?.cars) { cars.push(...L.doe.cars); for (const t of L.doe.tents) set.items.push({ ...t, t: 'tent', k: 0.5 }); for (const t of L.doe.tables) set.items.push({ ...t, t: 'table', k: 0.5 }, { ...t, t: 'cover', k: 0.5 }); } // the research yard
-  const parked = buildCars(cars, scene, opts.cars || [], opts.carOpts), gear = buildTailgates(set, scene, opts.gear, opts);
+  await breath(); const parked = buildCars(cars, scene, opts.cars || [], opts.carOpts); await breath(); const gear = buildTailgates(set, scene, opts.gear, opts);
   // a big crowd leaves this file: the walks fill from crowd/campus.js, and of the walkers here only some who are alone near the library stay, for src/engine/campus.js to send in
   let standing = []; if (many) { const lib = data.buildings.find((b) => b.id === 16109833), c = lib ? centroid(lib.o) : Q, alone = new Set(walkers); for (const P of walkers) if (P.w.lead) { alone.delete(P); alone.delete(P.w.lead); } const stay = [...alone].map((P) => [P, Math.hypot(P.x - c[0], P.y - c[1])]).sort((a, b) => a[1] - b[1]).slice(0, opts.lite ? 12 : 30).map((q) => q[0]); standing = people.filter((P) => !P.w); people.length = walkers.length = 0; people.push(...stay); walkers.push(...stay); }
   let crowd = kit && !many ? makeCrowd(kit, people, scene, opts.crowd) : null; const last = [1e9, 0]; const close = []; let fr = 0; walkers.forEach((P, i) => { P.id = i; });
@@ -131,8 +135,9 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   }
   // once everything solid is known: { renderer, sunDir, TER, colliders, gates }
   async function finish(o) {
-    gear.settle?.(SURF.h); if (!many) return; if (!opts.lite) await facesFirst(o.renderer, kit); if (!opts.lite) standing.push(...onSteps(data, o.rim)); const t = performance.now(), f = await fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, onWalk, cars, centre: S, quad: Q, games, units: set.units, spots: set.items, from: set.units.filter((u) => u.name !== 'toilets').map((u) => ({ x: u.x, y: u.y, w: 0.25 })) }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
-    api.traffic = opts.traffic === false ? null : buildTraffic({ data, scene, models: opts.cars, carOpts: opts.carOpts, TER: o.TER, routes: { circuits: [...f.routes.circuits, ...f.flow.circuits] }, masses: f.masses, centre: S, share: opts.lite ? 0.35 : 1 });
+    data = o.data || data; // the campus with everything the extras have added
+    gear.settle?.(SURF.h); if (!many) return; if (!opts.lite || PACE.live) await facesFirst(o.renderer, kit); if (!opts.lite) standing.push(...onSteps(data, o.rim)); const t = performance.now(), f = await fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, onWalk, cars, centre: S, quad: Q, games, units: set.units, spots: set.items, from: set.units.filter((u) => u.name !== 'toilets').map((u) => ({ x: u.x, y: u.y, w: 0.25 })) }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
+    if (PACE.live) await turn(); api.traffic = opts.traffic === false ? null : buildTraffic({ data, scene, models: opts.cars, carOpts: opts.carOpts, TER: o.TER, routes: { circuits: [...f.routes.circuits, ...f.flow.circuits] }, masses: f.masses, centre: S, share: opts.lite ? 0.35 : 1 });
     api.masses = f.masses; api.filled = f; api.count = people.length + f.masses.count; api.around = { *[Symbol.iterator]() { yield* people; yield* f.masses.out; } }; api.took = Math.round(performance.now() - t);
   }
   const api = { mix, update, finish, around: people, count: people.length, cars: cars.length, tents: set.items.reduce((s, i) => s + (i.t === 'tent'), 0), tailgates: gear, crowd, set, people, edges, aim, carList: cars }; return api;

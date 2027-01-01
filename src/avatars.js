@@ -169,12 +169,34 @@ function newHeads(lods, K, H, name, F) {
   const h = H?.heads[name]; if (!h) return lods; return lods.map((ix, l) => { if (!l || !h[l - 1] || (f && l === 3)) return ix; let n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) n += 3; const [at, len] = h[l - 1], o = new ix.constructor(n + len); n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } o.set(H.data[0].subarray(at, at + len), n); return o; });
 }
 const LITE_CAST = /^(Male_Adult_(01|03|06)|Female_Adult_(04|07|14)|(Fem|M)ale_Child_01)$/; // the same in tools/people/lite.py
-export async function loadKit(onProgress, { lite = false } = {}) {
+// the agent keeps a real skeleton so gaits can blend. Loaded by itself: the player walks before the crowd is there
+export async function loadHero(lite = false) {
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
+  const clips = {}; let hero = null;
+  try {
+    const f = lite ? '_512.jpg' : '.jpg', [g, body, head, bn, hn] = await Promise.all([gl.loadAsync(`${DIR}${HERO}.glb`), tex(`${HERO}/body${f}`, true, 8), tex(`${HERO}/head${f}`, true, 8), lite ? null : tex(`${HERO}/body_n.jpg`, false), lite ? null : tex(`${HERO}/head_n.jpg`, false)]);
+    const mats = { body: new THREE.MeshPhysicalMaterial({ map: body, normalMap: bn, roughness: 0.82, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x3a3d46) }), head: new THREE.MeshStandardMaterial({ map: head, normalMap: hn, roughness: 0.5 }) };
+    patch(mats.head, 'heroskin', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.55, 0.95, 0.78), 1.0 - smoothstep(0.0, 0.42, dot(normal, directionalLights[0].direction)));
+      #endif`); });
+    g.scene.traverse((o) => { if (!o.isMesh) return; const k = /opacity/.test(o.material.name) ? 'opacity' : /head/.test(o.material.name) ? 'head' : 'body'; o.userData.part = k; o.material = mats[k] || mats.head; });
+    hero = { scene: g.scene };
+    await Promise.all(HERO_CLIPS.map(async (c) => {
+      const clip = (await gl.loadAsync(`${DIR}anim/${c}.glb`)).animations[0]; clip.tracks = clip.tracks.filter((t) => !/MotionExtractionHelper|Footsteps/.test(t.name));
+      for (const t of clip.tracks) if (t.name === 'Bip01.position') { const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } } // paths and the player drive position
+      clip.name = c; clips[c] = clip;
+    }));
+  } catch (e) { console.warn('agent failed', e); }
+  return { clips, hero };
+}
+export async function loadKit(onProgress, { lite = false, hero: body = null } = {}) { // body: what loadHero gave, if it is there already
+
   if (lite) { const a = VERT_HEAD.indexOf('  mat4 cwBone('), b = VERT_HEAD.indexOf('\n', a); if (a > 0) VERT_HEAD = VERT_HEAD.slice(0, a) + POSE_LITE + VERT_HEAD.slice(b); VERT_HEAD = VERT_HEAD.replace('uniform highp sampler2D tAnim; ', '')
     .replace('vec3 cwBulk(vec3 p, vec3 n) {', '$& if (aK.x < 0.5 && !cwGearOff(5.0, 0.0)) { float u = smoothstep(uFit.w - 0.05, uFit.w - 0.005, p.z); p.xy = mix(p.xy, vec2(0.0, uFit.y), 0.28 * u); p.z -= 0.02 * u; } // the few large triangles of a collar would come through the scarf\n   '); }
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
+  const tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
   if (lite) names = names.filter((n) => LITE_CAST.test(n)); // phones: eight figures; faces, hair and clothes differ on them all the same
-  const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(47, { calm: true }), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
+  const jobs = names.length + 4, wardrobe = makeWardrobe(47, { calm: true }), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
   const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = (lite ? animLite : animTexture)(await bin(`${DIR}anim_${k}${lite ? '_s' : ''}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
@@ -193,23 +215,7 @@ export async function loadKit(onProgress, { lite = false } = {}) {
     } catch (e) { console.warn('avatar failed', name, e); }
     tick();
   }));
-  // the agent keeps a real skeleton so gaits can blend
-  const clips = {}; let hero = null;
-  try {
-    const f = lite ? '_512.jpg' : '.jpg', [g, body, head, bn, hn] = await Promise.all([gl.loadAsync(`${DIR}${HERO}.glb`), tex(`${HERO}/body${f}`, true, 8), tex(`${HERO}/head${f}`, true, 8), lite ? null : tex(`${HERO}/body_n.jpg`, false), lite ? null : tex(`${HERO}/head_n.jpg`, false)]);
-    const mats = { body: new THREE.MeshPhysicalMaterial({ map: body, normalMap: bn, roughness: 0.82, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x3a3d46) }), head: new THREE.MeshStandardMaterial({ map: head, normalMap: hn, roughness: 0.5 }) };
-    patch(mats.head, 'heroskin', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      #if NUM_DIR_LIGHTS > 0
-        reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.55, 0.95, 0.78), 1.0 - smoothstep(0.0, 0.42, dot(normal, directionalLights[0].direction)));
-      #endif`); });
-    g.scene.traverse((o) => { if (!o.isMesh) return; const k = /opacity/.test(o.material.name) ? 'opacity' : /head/.test(o.material.name) ? 'head' : 'body'; o.userData.part = k; o.material = mats[k] || mats.head; });
-    hero = { scene: g.scene }; tick();
-    await Promise.all(HERO_CLIPS.map(async (c) => {
-      const clip = (await gl.loadAsync(`${DIR}anim/${c}.glb`)).animations[0]; clip.tracks = clip.tracks.filter((t) => !/MotionExtractionHelper|Footsteps/.test(t.name));
-      for (const t of clip.tracks) if (t.name === 'Bip01.position') { const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } } // paths and the player drive position
-      clip.name = c; clips[c] = clip;
-    })); tick();
-  } catch (e) { console.warn('agent failed', e); }
+  const { clips, hero } = body || await loadHero(lite);
   // phones: once the cards of the campus and of the stands are photographed, whichever comes first, nobody reads the pictures again; the graphics card has them
   const seen = new Set(), letGo = (renderer, who) => { seen.add(who); if (seen.size < 2) return; for (const A of Object.values(avatars)) for (const u of [A.u.tBody, A.u.tHead, A.u.tBodyN, A.face?.tFM]) { const t = u?.value, im = t?.image; if (!im || !(im.naturalWidth > 1)) continue; renderer.initTexture(t); t.source.data = { width: im.naturalWidth, height: im.naturalHeight }; im.removeAttribute?.('src'); } };
   return { avatars, clips, hero, uT, uGuest, uCut, G, wardrobe, letGo };
