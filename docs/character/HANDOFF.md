@@ -2231,3 +2231,21 @@ Reed’s Cycles proof checks the cache outside the revised range and regenerates
 In the side-by-side review the right-hand brow draws down before “them”. Cheek compression is clearest near 221 where it also causes a slight wince. Try an amount below 100 for a less emphatic performance. The forehead is still smooth under load. Face shading and the gap behind the neck still give away the render. Timing is estimated. No matched facial capture was used. The film remains below the live-action requirement.
 
 The editor test passed slider adjustment, seeking, alternate cast URL propagation, download and reset. The served page passed the ten-way reading switch, image dimensions, cast links and phone layout. Sixteen updated files matched between the served copy and downloadable studio archive.
+
+## 125 · Neck and crew contact
+
+[Before and after on the Film mesh](evidence/nape-mesh.jpg) · [Signed clearance](evidence/nape.json). At frame 167 Ellis, Reed and Soren are shown from the side in WebGL with the hair hidden and plain materials for inspection. The left column uses a703abc. The right adds a posterior profile above the shirt opening. The first trial fixed the numerical gap but produced an angular hump. A longer transition made the neck too thick. The adopted profile eases from the base of the neck toward the back of the skull.
+
+On Ellis, some vertices above the old blend were very close to the centre of the collar. The radial adjustment could only expand by 8 mm. Correct posterior depth in the torso frame first, with falloff across the nape and toward the skull. The front relief follows the relative rotation of the skull and responds to the jaw. Its strength varies with growth and the existing visual muscle and fat estimates. The extra relief tapers to zero within 8 mm of the local crew height. This does not imply zero change in each triangle interpolated across that height.
+
+```sh
+node tools/character/warning-track.mjs "$work/after.json" 100 100
+node tools/character/neck-motion-audit.mjs "$work/after.json" --check
+node tools/character/neck-motion-audit.mjs "$work/after.json" --growth --check
+node tools/character/neck-motion-audit.mjs "$work/after.json" Ellis --check
+node --test --test-concurrency=1 tools/character/*test.mjs
+CHARACTER_CPU_CANVAS=1 node tools/character/nape-view.cjs "$work/view" "$work/after.json"
+montage "$work/view/"{Ellis,Reed,Soren}-0-{original,current}.png -tile 2x3 -geometry +1+1 -quality 96 "$work/nape-mesh.jpg"
+```
+
+The original baseline used the same measurement script with face.mjs from a703abc. Compare without --check to inspect earlier failures. From frames 50 through 235 Ellis had 2,916 of 10,416 samples exceeding the 12 mm limit with a peak of 23.724 mm. Now 0 exceed it, with 1.775–10.286 mm clearance and no misses or negative values. The other actors were sampled at six frames. The adult and age-study sets passed at all 3,360 measurements each. Measurements use horizontal rays from inside the rim, scaled to world millimetres. They cannot rule out every triangle intersection. All 136 JS tests passed.

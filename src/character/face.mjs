@@ -1,3 +1,4 @@
+import { throatProfile } from './throat.mjs';
 import { sculptFace } from './contour.mjs';
 import { scleraPixels } from './sclera.mjs';
 import { irisPixels, irisSeed } from './iris.mjs';
@@ -544,7 +545,12 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   for (let i = 0; i < a.src.length; i++) {
     const k = i * 3,
       depth = -neutral[k + 1];
-    if (a.src[i] >= 11248 || depth < 0.108 - 0.02 * youth) continue;
+    if (a.src[i] >= 11248) continue;
+    // A short neck can put the back of the skull below the crew edge.
+    // Include that scan patch even where ordinary neck blending is zero.
+    const rear = smooth(-0.104, -0.139, a.pos[k + 2]) * smooth(-0.040, -0.086, a.pos[k + 1]);
+    const high = depth < 0.108 - 0.02 * youth;
+    if (high && !rear) continue;
     const x = neutral[k],
       z = neutral[k + 2];
     const back = 0.086 + 0.018 * smooth(0.109, 0.155, depth) + 0.045 * smooth(0.116, 0.242, depth);
@@ -556,19 +562,20 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     // With a proportionally larger skull, the underside reaches the
     // throat earlier. A late handoff reverses the first rows of the neck.
     const throat = youth * smooth(0.2, 0.9, front);
-    const mix = smooth(
+    const mix = high ? 0 : smooth(
       0.102 - 0.018 * nape + 0.027 * Math.max(0, front) - 0.024 * throat,
       0.173 - 0.031 * nape - 0.016 * throat, depth,
     );
     const spread = smooth(0.126, 0.214, depth);
     const tendon = Math.exp(-(((Math.abs(side) - (0.82 - 0.58 * spread)) / 0.14) ** 2)) * Math.max(0, front);
-    neck.push({ k, depth, mix, side, front, spread, tendon });
+    neck.push({ k, depth, mix, side, front, spread, tendon, rear });
   }
   const point = new T.Vector3(),
     inverse = new T.Quaternion();
   // Soften the skin where the crew band touches it. At the garment edge
   // preserve a few mm of ease. The lower mesh ends inside the knit,
   // so taper its hidden edge behind the facing even well below the rim.
+  const throat = throatProfile(r, youth);
   function followRim(p, rim) {
     const a = Math.atan2(p.x, p.z);
     let j = 0;
@@ -580,7 +587,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     const t = (a - before) / Math.max(1e-7, after - before);
     const h = p.y - (lo.y + t * (hi.y - lo.y));
     const contact = smooth(0.035, 0.004, h);
-    if (contact === 0) return;
+    if (contact === 0) return h;
     const d = Math.hypot(p.x, p.z);
     const covered = smooth(-0.002, -0.014, h);
     const limit = lo.radius + t * (hi.radius - lo.radius) - 0.002 - 0.24 * Math.max(0, h) - 0.003 * covered;
@@ -588,13 +595,17 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     const factor = 1 + shift / Math.max(0.001, d);
     p.x *= factor;
     p.z *= factor;
+    return h;
   }
   const local = new T.Vector3(),
     untwist = new T.Quaternion();
+  const relative = new T.Euler(0, 0, 0, 'YXZ');
+  const turn = new T.Quaternion();
   function seatNeck({ collar, eye, rotation }, jaw) {
     inverse.copy(rotation).invert();
     untwist.copy(collar.orientation).invert();
-    for (const { k, depth, mix, side, front, spread, tendon } of neck) {
+    relative.setFromQuaternion(turn.copy(untwist).multiply(rotation));
+    for (const { k, depth, mix, side, front, spread, tendon, rear } of neck) {
       // Taper into the trapezius at the sides, leaving a shallow hollow
       // beside the two oblique muscles. The larynx follows the mandible
       // slightly, fading to zero before the chest attachment.
@@ -628,7 +639,17 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
           .add(eye)
           .sub(collar.origin)
           .applyQuaternion(untwist);
-        followRim(local, collar.rim);
+        if (rear) {
+          // Near the rear centre the uncorrected neck can lie on the
+          // polar axis. Give it posterior depth before sampling the rim.
+          const across = local.x / (0.064 * collar.span);
+          const arch = smooth(0.033, 0.094, local.y);
+          const extent = (0.037 - 0.028 * arch) * Math.sqrt(Math.max(0, 1 - across * across));
+          const blend = rear * smooth(0.134, 0.068, local.y);
+          local.z -= blend * Math.max(0, local.z + extent);
+        }
+        const clearance = followRim(local, collar.rim);
+        throat(local, clearance, depth, relative.y, relative.z, jaw);
         local
           .applyQuaternion(collar.orientation)
           .add(collar.origin)
