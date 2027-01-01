@@ -229,6 +229,7 @@ async function init() {
   }
   footPts = footPts.filter(([x, y]) => onCampus(data, x, y));
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
+  const early = { ...data }; for (const k in early) if (Array.isArray(early[k])) early[k] = [...early[k]]; // who stands where is drawn by lot on the campus before src/extras.js adds to it: the same people every time
   status('Placing benches, lamps & crosswalks…'); await tick();
   props = buildProps(data, scene, null, { lite: LITE, quality });
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
@@ -277,12 +278,12 @@ async function init() {
     say('Filling the lots for kickoff…'); await pause();
     const [carKit, gear] = await Promise.all([loadCars(LITE), loadTailgates(LITE).catch((e) => { console.warn(e); return null; })]);
     const askCrowd = Math.min(60000, +new URLSearchParams(location.search).get('crowd') || 0); // ?crowd=50000
-    const folk = await buildPeople(data, world, L, yard, kit, LITE
+    const folk = await buildPeople(early, world, L, yard, kit, LITE
       ? { keep, clear: L.grotto?.clear, lite: true, density: [0.5, 0.35, 0.15][guard.lean], masses: 'lite', total: askCrowd, near: [0, 9, 20], cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
       : { keep, clear: L.grotto?.clear, cars: carKit, gear, quality, masses: quality, total: askCrowd, near: quality === 'ultra' ? [11, 30, 55] : quality === 'high' ? [7, 20, 40] : [4, 12, 24], density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
         crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
     await pause(); extras.ctx.colliders.push(...folk.set.colliders);
-    say('Letting everybody in…'); await pause(); await folk.finish({ renderer, sunDir, TER, colliders: [...solids(), ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } });
+    say('Letting everybody in…'); await pause(); await folk.finish({ data, renderer, sunDir, TER, colliders: [...solids(), ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } });
     for (const [name, f] of later) { say('Dressing the campus: ' + name + '…'); await pause(); try { await f({ ...extras.ctx, kit, scene: yard }); } catch (e) { console.warn('extra failed: ' + name, e); } }
     return () => { const list = openYard(scene, yard); people = extras.ctx.people = folk; engine.setCrowd(folk.around); campus.meet(folk); wall(); worldObjs.push(...list.filter((o) => !worldObjs.includes(o))); return list; };
   };
