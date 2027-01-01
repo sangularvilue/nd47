@@ -17,6 +17,8 @@ export function loadGuard(on) {
   return {
     lean, was: last?.open && lean ? last.at : '',
     stage(t) { t = t.replace(/\s*[\d,]+\/[\d,]+$/, ''); if (t === note.at) return; note.at = t; save(); },
-    ready(ms = 20000) { note.at = 'playing'; save(); setTimeout(() => { note.open = false; save(); }, ms); }, // it holds: the next start is as heavy as this one
+    // While one plays the note stays open: a tab the phone closes half an hour in must start lighter too, not just as heavy again. Put away in the background it is closed: what the phone clears there is no crash.
+    // Ten minutes without one, and the next start may be a step heavier.
+    ready(ms = 6e5) { note.at = 'playing'; save(); const mark = () => { note.open = document.visibilityState !== 'hidden'; save(); }; document.addEventListener('visibilitychange', mark); setInterval(() => { if (note.open) save(); }, 3e4); if (lean) setTimeout(() => { note.lean = lean - 1; save(); }, ms); },
   };
 }

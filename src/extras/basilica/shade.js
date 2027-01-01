@@ -204,6 +204,14 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
   };
   m.customProgramCacheKey = () => 'bas-solid'; return m;
 }
+// Should a phone refuse the shader above, the church stands in plain colours instead of not at all
+export function plain(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; varying vec3 vT; varying float vAo, vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = aC.rgb * aC.rgb; vAo = aC.a; vUp = normal.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT; varying float vAo, vUp;').replace('#include <opaque_fragment>', 'outgoingLight = vT * vec3(0.78, 0.68, 0.55) * (0.75 + 0.25 * vUp) * (0.35 + 0.65 * vAo);\n#include <opaque_fragment>');
+  }; m.customProgramCacheKey = () => 'bas-plain'; m.needsUpdate = true;
+}
+
 
 export function glassMat(U, atlas) { // the windows seen from inside: colour, uneven old glass, and the low sun behind the western ones
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...U, uMap: { value: atlas } }, vertexShader: `#include <common>
