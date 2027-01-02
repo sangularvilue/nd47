@@ -25,6 +25,16 @@ class TestEyeMotion(TestCase):
         with self.assertRaisesRegex(ValueError, "crop"):
             portrait_luma(crop, 1920, True)
 
+    def test_expression_sensor_bounds(self):
+        crop = Image.new("L", (272, 300), 64)
+        gray = portrait_luma(crop, 544, expression=True)
+        self.assertEqual(gray[136, 136], 64)
+        self.assertEqual(gray[435, 407], 64)
+        self.assertEqual(gray[436, 407], 255)
+        self.assertEqual(gray[135, 136], 255)
+        with self.assertRaises(ValueError):
+            portrait_luma(crop, 544, True, expression=True)
+
     def test_dark_patch_is_measured_from_image(self):
         gray = np.full((384, 384), 130, np.uint8)
         gray[188:192, 195:199] = 5

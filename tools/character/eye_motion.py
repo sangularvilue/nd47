@@ -83,15 +83,18 @@ def peak_luma(gray, centre):
     return float(np.partition(values[inside], -4)[-4:].mean())
 
 
-def portrait_luma(image, size, eye_crop=False):
+def portrait_luma(image, size, eye_crop=False, *, expression=False):
     """Restore Cycles sensor coordinates before comparing a crop with the 3D pose."""
     gray = np.asarray(image.convert("L"))
-    if eye_crop:
+    if eye_crop and expression:
+        raise ValueError("Choose one sensor crop")
+    if eye_crop or expression:
         # Cycles truncates each normalized border before extracting the rows.
-        x0, x1 = int(0.30 * size), int(0.70 * size)
-        y0, y1 = size - int(0.64 * size), size - int(0.44 * size)
+        left, right, bottom, top = (0.25, 0.75, 0.20, 0.75) if expression else (0.30, 0.70, 0.44, 0.64)
+        x0, x1 = int(left * size), int(right * size)
+        y0, y1 = size - int(top * size), size - int(bottom * size)
         if gray.shape != (y1 - y0, x1 - x0):
-            raise ValueError("Unexpected Cycles eyes crop")
+            raise ValueError("Unexpected Cycles sensor crop")
         canvas = np.full((size, size), 255, np.uint8)
         canvas[y0:y1, x0:x1] = gray
         return canvas
@@ -100,7 +103,7 @@ def portrait_luma(image, size, eye_crop=False):
     return gray
 
 
-def measure(cache, passes, first, stop, eye_sensor=None, highlight=False):
+def measure(cache, passes, first, stop, eye_sensor=None, highlight=False, *, expression_sensor=None):
     scene = json.loads((cache / "scene.json").read_text())
     # Older caches predate the calibration record and used 0.049 radians.
     kappa = scene.get("optics", {}).get("angleKappa", 0.049)
@@ -128,11 +131,11 @@ def measure(cache, passes, first, stop, eye_sensor=None, highlight=False):
         for i in eye_ids
     }
     observations = []
-    size = eye_sensor
+    size = eye_sensor or expression_sensor
     for frame in range(first, stop):
         with Image.open(passes / f"{frame:04d}.png") as image:
             size = size or image.width
-            gray = portrait_luma(image, size, eye_sensor is not None)
+            gray = portrait_luma(image, size, eye_sensor is not None, expression=expression_sensor is not None)
         h = frames[frame, head]
         world = faces[frame] @ h[:3, :3].T + h[:3, 3]
         skin_triangles = project(world, camera, basis, size)[ix]

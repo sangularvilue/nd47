@@ -776,11 +776,17 @@ if (!testing && !audition)
 controls();
 if (audition) {
   let take = await (await fetch(quiet ? './assets/character/quiet-track.json' : './assets/character/audition-track.json')).json();
+  const listener = flow && query.get('gaze') === 'listener';
   let mixer;
   if (story) {
     const performance = await (await fetch(flow ? './assets/character/flow-track.json' : './assets/character/story-track.json')).json();
     mixer = storyMixer(take, performance);
     take = { ...performance, tracks: mixer.tracks };
+    if (listener) {
+      const { listenerTake } = await import('./listener.mjs');
+      const cue = await (await fetch('./assets/character/listener.json')).json();
+      take = listenerTake(take, cue);
+    }
   }
   if (quiet && /^(100|[1-9]?[0-9])$/.test(query.get('mix')))
     take.delivery.articulationMix = Number(query.get('mix')) / 100;
@@ -793,6 +799,12 @@ if (audition) {
   }
   const frame = Number(query.get('frame') ?? 115);
   seek(Number.isInteger(frame) && frame >= 0 && frame < take.duration * 24 ? frame / 24 : 115 / 24);
+  if (listener) {
+    $('eyePanel').closest('.edit > details').open = true;
+    $('eyePanel').open = true;
+    showEyes();
+    $('eyePanel').scrollIntoView({ block: 'center' });
+  }
 } else if (['settled', 'measured'].includes(query.get('take'))) {
   const measured = query.get('take') === 'measured';
   const frame = Number(query.get('frame'));

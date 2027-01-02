@@ -2720,3 +2720,21 @@ python -m unittest discover -s tools/character -p test_dentition.py
 The right incisors are warmer and slightly darker in the second treatment. The crowns still have unusually regular borders. The optional thinrim flag makes little difference to the continuous line under the eyes. Both treatments remain opt-in. The next speech comparison uses the unchanged original surfaces.
 
 Portrait modes outside the tousled path used to ignore dentalShade. They now apply its relative attenuation to their own existing colour field without adding any crown trim. Old recipes at zero bypass this step. The four matched renders exercise the tousled path. Unit tests cover the alternate material through its Blender colour buffer interface, including monotonic shade, unchanged alpha and unused vertices, linear interpolation and unchanged geometry. Seven dental tests passed. The optional §51 Smile closure fixture was unavailable.
+
+## 156 · Listener glance on Flow
+
+The performance asset assets/character/listener.json holds eight frames of horizontal and vertical gaze offsets in radians and lid relaxation in [0,1]. Use listenerTake in src/character/listener.mjs before validating the clip. The studio reads it only with take=flow&gaze=listener. Eye controls remain editable in seconds. The layer leaves the original take intact and rejects a second layer on top of edited keys.
+
+```sh
+node --test tools/character/listener-test.mjs
+CHARACTER_CPU_CANVAS=1 node tools/character/listener-ui.cjs
+python -m unittest discover -s tools/character -p test_eye_motion.py
+python tools/character/strain-gaze.py "$work/moving"
+bash tools/character/listener.sh "$work/moving" "$work/listener"
+```
+
+Start with §154 moving cache, PNGs and source clip. Same CPU environment and server. The initial render converted the frame keys inline. The script now shares the studio converter. The cache guard ran separately. Keep the projected sensor at 544 square for this shot. It uses the Cycles expression crop origin with integer border truncation.
+
+Both Node tests passed, including a 48 Hz check that the underlying speech and head controls match. The ten age-study heads used Film vertices without textures or globes. Central lip gaps stayed within 0.05 mm between takes in local head space at frames 209, 211, 212, 214 and 217. The M at 211 and 212 stayed closed within that tolerance. This is a landmark test only. The editor test verified eight keys on Imani at frame 209 and checked removal and undo. Six eye measurement tests passed.
+
+In the paired exports the teeth, head transform, body, maps and speech tracks matched. Do not assume that a brow or blink shape acts only on the upper face. The first guard found a small change on the tongue. The maximum point displacement below −40 mm in head space was 0.040 mm versus 1.29 mm overall. The check now distinguishes the socket, which shares the cavity material, from the lower face. All face positions matched again by frame 217.
