@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Soren, three versions](evidence/late.jpg) · [Imani, skin only](evidence/weathering-transfer.jpg) · [Open the saved study](../../character.html?take=flow&variant=soren-late&actor=Soren&frame=135&edit=weathering&warmth=100&diction=100&attention=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§151–152
+
 [Interactive mouth-corner review](corners.html) · [Matched renders](evidence/corners.jpg) · §§149–150
 
 [Actor smile motion](evidence/restraint.mp4) · [Two faces](evidence/restraint.jpg) · [Face controls](../../character.html?take=flow&actor=Soren&frame=135&edit=restraint&restraint=100&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§147–148
@@ -2652,3 +2654,23 @@ CHARACTER_CPU_CANVAS=1 node tools/character/weathering-ui.cjs
 ```
 
 The browser test rebuilt Soren at frame 135, saved and undid the change, loaded a URL override and checked the younger actor bypass. The working volume filled during this pass. I removed only regenerable projection/*.npz intermediates in the old finish/tousled/passes cache. Existing EXRs, curve archives and all final media remain.
+
+## 152 · Two fixed-camera skin studies at 3038bed
+
+[Soren skin only](evidence/weathering.jpg) · [Three versions](evidence/late.jpg) · [Full experimental portrait](evidence/soren.jpg) · [Imani skin only](evidence/weathering-transfer.jpg)
+
+Use the §130 CPU environment, local server on 4173 and §148 delivery directory. Use fresh output directories. The first Soren pair was generated before the Game-only normal averaging change. Film uses identical relief math.
+
+```sh
+CHARACTER_CPU_CANVAS=1 node tools/character/late-ui.cjs
+bash tools/character/weathering-proof.sh "$work/delivery" "$work/weather"
+python tools/character/weathering-check.py "$work/delivery/Soren" "$work/weather/Soren"
+bash tools/character/late-proof.sh "$work/late"
+bash tools/character/late-sheet.sh "$work/delivery" "$work/weather" "$work/late"
+bash tools/character/weathering-transfer.sh "$work/transfer"
+python tools/character/weathering-check.py "$work/transfer/cache0" "$work/transfer/cache100"
+```
+
+Cycles CPU, room HDR, AgX, Warning frame 135 at 24 fps. Soren uses 768 square, 12 samples and 6× filament resolve. Imani uses the expression crop of an 896 sensor, 16 samples and no extra filament pass. Grain .04 throughout. Compare within each row. For each skin-only pair the export guard checked samples 0, 119, 135, 211 and 216, matching scene, facial and wardrobe buffers, other maps and protected eye and lip patches. The full Node suite passed 162/162. Both browser checks passed, including exact saved recipe recovery. The served studio files and ZIP contents matched the staged changes.
+
+Soren runs from the §148 control to weathering 100 to a combined study with reduced cheek volume, heavier lids, thinner lips, chin and nose changes, dental adjustments and lip corner support. Hair and performance stay fixed. One independent Sol read ignoring hair estimated 48, 52 and 55 respectively, preferred the middle face and flagged vertical chin streaks. Imani's second image has more visible lower lid folds but the forehead and glabella lines look traced. Neither comparison establishes convincing old age or natural acting. Only one frame per variant was rendered here. Check beard direction, lid contours and expression-driven fold depth before promoting a preset.

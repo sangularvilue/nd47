@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Adult skin study · 3038bed and §§151–152
+
+Take mottling.mjs and furrows.mjs with the recipe, skin, face, nd47, studio and asset changes in 3038bed. Keep weathering at zero by default. The separate soren-late recipe is for evaluation. Review docs/character/evidence/late.jpg and weathering-transfer.jpg before tuning other actors. Forehead lines still read as drawn on Imani. Soren still looks middle-aged. Campus entry points remain untouched.
+
 ## Film lip corners · d79a9e2 and §§149–150
 
 Adopt corners.mjs alongside face.mjs, recipe.mjs, studio.mjs, nd47.mjs and ages.json. See docs/character/corners.html for per-actor results and deep links. Keep cornerSupport optional at zero by default. Full strength strongly reduced rapid surface turns across this reading, yet introduced some on other frames. No campus or renderer changes.
