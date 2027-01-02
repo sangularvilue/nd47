@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lip corner support · ND47</title>
+<style>
+*{box-sizing:border-box} body{background:#10151a;color:#f7f3ef;font:16px/1.45 system-ui,sans-serif;margin:0 auto;padding:3vh 4vw;max-width:1040px}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.045em;margin:16px 0 0}p{max-width:72ch;color:#c5ced3}
+a{color:#a1ddca;text-underline-offset:4px}header,section{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{font-size:.85em;color:#b7bfc8}select{font:inherit;padding:8px;border:1px solid #58656d;border-radius:7px;background:#19232c;color:inherit;max-width:100%}
+table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;text-align:right;margin:1rem 0}
+td,th{padding:8px 4px;border-bottom:1px solid #323a41}th{color:#bfc7ce;font-weight:500}
+th:first-child,td:first-child{text-align:left}td:nth-child(3),strong{color:#a1ddca}
+img{display:block;width:100%;height:auto;border-radius:8px}figure{margin:1.4rem 0}figcaption{color:#bec9cf;margin-top:8px;font-size:.9em}
+@media(max-width:540px){td,th{font-size:13px}th{vertical-align:bottom}}
+</style>
+<header><span>ND47 &nbsp; / &nbsp; FILM RIG</span><a href="../../character.html?take=flow&actor=Soren&frame=130&edit=cornerSupport&cornerSupport=100&lipFullness=100&restraint=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100">Try the control ↗</a></header>
+<h1>Lip corner support</h1>
+<p>How often does a triangle at the corner of the mouth turn more than 90° in a single frame? Compare the same ten faces at 24 fps with support at zero and 100.</p>
+<section><select aria-label="Performance" id="take">
+<option value="plain">Full reading · original smile</option>
+<option value="reading">Full reading · restrained smile</option>
+<option value="short">Frames 120–143 · restrained smile</option>
+</select><strong id="total" aria-live="polite"></strong></section>
+<table><thead><tr><th>Actor</th><th>Before</th><th>After</th><th>New turns</th><th>Max shift (mm)</th></tr></thead><tbody></tbody></table>
+<p>New turns are included in the after count. Each flag identifies a triangle and a frame for inspection. A normal can turn rapidly without producing a visible defect. Choose an actor to inspect the first new turn, or frame 135 when there are none.</p>
+<figure><img src="evidence/corners.jpg" alt="Soren at frames 130 and 139, with support off above and at 100 below"><figcaption>Soren · restrained smile · frames 130 and 139. Original above, supported below. Cycles at ten samples. The changes are small at this distance.</figcaption></figure>
+<script type="module">
+const menu=document.querySelector('#take'), rows=document.querySelector('tbody'), total=document.querySelector('#total');
+async function show(){
+  const id=menu.value;
+  const response=await fetch('evidence/corners-'+id+'.json');
+  if(!response.ok)throw Error('Missing measurements');
+  const {actors,restraint}=await response.json();
+  if(menu.value!==id)return;
+  rows.replaceChildren();
+  let from=0,to=0;
+  for(const {name,turnsOver90:turns,maximum} of actors){
+    from+=turns.before;
+    to+=turns.after;
+    const tr=rows.insertRow(),a=document.createElement('a'),url=new URL(document.querySelector('header a').href);
+    url.searchParams.set('actor',name);
+    url.searchParams.set('restraint',restraint);
+    url.searchParams.set('frame',turns.introduced[0]?.frame??135);
+    a.href=url;
+    a.textContent=name;
+    tr.insertCell().append(a);
+    for(const n of [turns.before,turns.after,turns.introduced.length,maximum.distanceMm.toFixed(2)])tr.insertCell().textContent=n;
+  }
+  total.textContent=from+' → '+to+' turns';
+}
+function refresh(){show().catch(e=>{rows.replaceChildren();total.textContent=e.message})}
+menu.onchange=refresh;
+refresh();
+</script>
+</html>

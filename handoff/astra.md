@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Film lip corners · d79a9e2 and §§149–150
+
+Adopt corners.mjs alongside face.mjs, recipe.mjs, studio.mjs, nd47.mjs and ages.json. See docs/character/corners.html for per-actor results and deep links. Keep cornerSupport optional at zero by default. Full strength strongly reduced rapid surface turns across this reading, yet introduced some on other frames. No campus or renderer changes.
+
 ## Actor smile response · 8b6e9d1 and §§147–148
 
 Adopt restraint.mjs with face.mjs, recipe.mjs, nd47.mjs, studio.mjs and the normalized ages.json. Keep both defaults at zero. The clip mixer remains independent. See docs/character/evidence/restraint.jpg and restraint.mp4 before using extremes. The motion audit flags tiny triangles near the lip corners and eye. Treat full restraint as experimental. No campus changes.

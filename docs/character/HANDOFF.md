@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Interactive mouth-corner review](corners.html) · [Matched renders](evidence/corners.jpg) · §§149–150
+
 [Actor smile motion](evidence/restraint.mp4) · [Two faces](evidence/restraint.jpg) · [Face controls](../../character.html?take=flow&actor=Soren&frame=135&edit=restraint&restraint=100&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§147–148
 
 [Two portraits](evidence/portraits.jpg) · [Hair comparisons](evidence/bundle.jpg) · [Isolated correction](evidence/relaxed.jpg) · §§142–146
@@ -2617,3 +2619,23 @@ CHARACTER_CPU_CANVAS=1 node tools/character/tension-ui.cjs --support
 ```
 
 All 158 Node tests passed. New tests cover rigid translation, separation of sides, linearity, slider bounds, deterministic seeking and reset. The browser test verifies in-place changes, saving, undo and URL overrides. A first four-ring fit removed all 128 events in the short test but introduced eight others on Amara and Imani. I widened the patch to six rings and compared tapers on the same 24-frame window. Treat that window as tuning data.
+
+## 150 · Surface motion at d79a9e2
+
+Use the §148 motion directory and §130 environment. Reuse the before renders when repeating only the fit. I ran the exports, checks and assembly separately, retaining the first before renders. Soren’s frames 130 and 139 use a 1440-square sensor with the mouth crop and ten samples in Cycles.
+
+```sh
+bash tools/character/support-proof.sh "$work/motion" "$work/support"
+python tools/character/support-check.py "$work/motion" "$work/support"
+bash tools/character/support-render.sh "$work/motion" "$work/support"
+node tools/character/support-cast.mjs "$work/support/clip.json" >"$work/corners-short.json"
+node tools/character/support-cast.mjs "$work/support/clip.json" --reading >"$work/corners-reading.json"
+node tools/character/support-cast.mjs "$work/support/clip.json" --reading --plain >"$work/corners-plain.json"
+STUDIO_URL=http://localhost:3000/character.html node tools/character/support-page.cjs
+```
+
+The Soren cache comparison matched animation matrices, surface textures and wardrobe. Across 638 triangles touching 276 affected vertices, frame-to-frame normal changes over 90° fell from 11 to zero on the original delivery and 29 to zero under full restraint. Differences over 90° between the two settings went from 18 to zero. Maximum local displacement was 0.649 mm. The earlier eye issue lies outside this patch.
+
+The ten-actor audit samples the same Film facial geometry without the body renderer. It checks finite coordinates and exact retention of six central contact landmarks. Frames 120–143 with restraint had 128 turns before and zero after. Across all 186 samples per actor at frames 50–235, original smile went from 836 to 22 with 13 new turns and full restraint from 869 to 21 with 12 new turns. Max scaled displacement reached 1.313 mm. Full reading includes the tuning window. These are counts of triangle/frame events, not evidence of a visible inversion. The matched crops look nearly identical under sampling noise. No full-length retake was rendered. Review other clips and intermediate settings before adoption.
+
+The interactive report uses all three measurements. The narrow viewport test passed at 375 px and the served files matched local copies. The studio ZIP passed its integrity test.
