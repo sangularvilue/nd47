@@ -1,5 +1,5 @@
 import { withContour } from './contour.mjs';
-import { fields, labels, cast, styles, validate, stageOf, changeStage } from './recipe.mjs';
+import { fields, schema, labels, cast, styles, validate, stageOf, changeStage } from './recipe.mjs';
 import { voiceURL, character, narration, recital, filmTake, pack } from './nd47.mjs';
 import { importCapture } from './capture.mjs';
 import { checkPerformance, eyeOffset } from './performance.mjs';
@@ -30,9 +30,11 @@ if (audition && query.get('contour') === '1')
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
-for (const key of ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness']) {
+const queryOffsets = ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness', 'restraint', 'smileBias'];
+for (const key of queryOffsets) {
+  const [min, max] = schema[key];
   const value = Number(query.get(key));
-  if (audition && query.has(key) && Number.isInteger(value) && value >= (key === 'lidWeight' ? -100 : 0) && value <= 100)
+  if (audition && query.has(key) && Number.isInteger(value) && value >= min && value <= max)
     for (const actor of choices) actor[key] = value;
 }
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
@@ -95,7 +97,16 @@ function controls() {
     control.value = r[k];
     control.id = 'edit-' + k;
     control.setAttribute('aria-label', name(k));
-    if (!list) value.textContent = control.value;
+    const showValue = () => {
+      if (list) return;
+      if (k === 'smileBias') {
+        const bias = Number(control.value);
+        const side = bias > 0 ? 'Actor left' : bias < 0 ? 'Actor right' : 'Neutral';
+        value.textContent = side + ' · ' + control.value;
+        control.setAttribute('aria-valuetext', side + ', ' + control.value);
+      } else value.textContent = control.value;
+    };
+    showValue();
     let changing = false;
     control.oninput = () => {
       if (!changing) snapshot();
@@ -109,7 +120,7 @@ function controls() {
                 ? styles[control.value]
                 : { [k]: control.type === 'range' ? +control.value : control.value }),
             };
-      if (!list) value.textContent = control.value;
+      showValue();
       queue();
     };
     control.onchange = () => {
@@ -587,7 +598,7 @@ if (audition) {
       if (accentValues) next.set('accents', accentValues.join(','));
       for (const [key, value] of Object.entries(expressionValues)) if (value) next.set(key, value);
       if (flow && query.get('eyeSmile') === '0') next.set('eyeSmile', '0');
-      for (const key of ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness'])
+      for (const key of queryOffsets)
         if (query.has(key)) next.set(key, query.get(key));
       if (query.get('contour') === '1') next.set('contour', '1');
       if (!ages) next.set('cast', 'ages');

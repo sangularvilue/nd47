@@ -2565,3 +2565,21 @@ Frame 135 of the Warning track at 24 fps. Fixed 768-square Cycles camera, 12 sam
 The earlier styling trials show original, uniform grouping at d2df85c and varied grouping at 96c5985 before the post-motion correction. Render Reed with each revision using the same proof settings and crop 438x233+207+20 with montage -tile 3x1 -geometry +1+1 -quality 98. A second blind Sol review ranked the original first, varied second and uniform last. The repeated ridges on the lit side still look sculpted. Grey highlights on Soren read as wires. The two portraits also show similar squints, smiles and tooth shapes. The existing sustained reading predates these changes. This is a still comparison with five geometry samples per actor.
 
 At portrait size the relaxed correction looks nearly identical to the original. It is a geometric cleanup with no clear visual win. All 65 tests passed with the §51 cache. The final --assemble run passed, the six new files matched the preview server byte for byte, and the rebuilt studio ZIP passed its integrity test.
+
+## 147 · Actor smile response
+
+Two optional actor controls under Face. Actor smile restraint ranges from 0 to 100. Smile bias ranges from −100 to 100. Positive favours the actor's anatomical left by releasing the right, negative favours the right. Both default to zero in saved v1 recipes. The separate recording control edits delivery.restraint on the shared clip. The actor controls operate after sampling that clip, before face contact and cheek deformation. They affect playback of imported performances too. Keep them at zero for literal replay.
+
+Releasing smile-linked upper lip, dimple, cheek and lid actions preserves the independent component of a vowel or squint. The mapping is an artistic approximation. Full autoSeal bypasses it and no new smile is generated at rest. The mouth, cheek and eye actions are adjusted together at Film, Studio and Game. The distant face pack has only 51 vertices and identity shapes, so it skips this evaluation. Its head and stride timing are unchanged.
+
+```sh
+node tools/character/warning-track.mjs "$work/clip.json" 100 100 100 100
+node tools/character/restraint-audit.mjs "$work/clip.json" >"$work/restraint-cast.json"
+node --test --test-concurrency=1 tools/character/*test.mjs
+CHARACTER_CPU_CANVAS=1 node tools/character/tension-ui.cjs --restraint
+CHARACTER_CPU_CANVAS=1 node tools/character/tension-ui.cjs --bias
+```
+
+The first suite exposed two round-trip regressions in the age roster. ages.json now includes both defaults. A separate new test incorrectly assumed the mobile pack retained expressive shapes. It now verifies exact identity-only geometry at that tier. At frame 135 of Warning, full restraint lowered the sampled mouth corners by 3.992–6.455 mm across ten actors. The six lip contact landmarks matched at frames 211 and 212. The audit covers eleven speech samples per actor per setting. No changes to the campus or its film entry point.
+
+[Cast and blink measurements](evidence/restraint-cast.json). The first pass left the blink channel alone but opened a gap up to 0.294 mm on previously closed left lids in Ellis and Imani at frame 123. The corrected response fades out cheek release as the lids descend. No measured central gap crossed from closed to open on the two blink samples. Maximum absolute change was 0.051 mm rounded up. Some original poses already have positive gaps, especially on the trailing right lid at 228. This is a regression check at the centre of each eye. It does not guarantee an airtight seal along the entire rim. Both editor tests passed, including live actor reuse and signed bias readout.

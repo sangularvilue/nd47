@@ -1,3 +1,4 @@
+import { smileResponse } from './restraint.mjs';
 import { tongueReachRig } from './tongue.mjs';
 import { lipProfile } from './lip-detail.mjs';
 import { throatProfile } from './throat.mjs';
@@ -685,7 +686,9 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const moveCorners = speechRig(a, r.speechTension);
   const shapeLips = lipProfile(a, r.lipFullness);
   const compressOrbit = tier.face < 2 ? orbitalRig(a, 100) : null;
-  function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0, rounding = r.crownRound ?? 0, lidWeight = r.lidWeight ?? 0) {
+  function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0, rounding = r.crownRound ?? 0, lidWeight = r.lidWeight ?? 0,
+    restraint = r.restraint, smileBias = r.smileBias) {
+    if (keys.length) values = smileResponse(values, restraint, smileBias);
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
