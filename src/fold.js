@@ -34,10 +34,11 @@ export function foldScene(scene, lite = true) { // lite false: a computer keeps 
 
 // Shader texts that are the same but for the numbers written into them: the numbers that differ become uniforms, and the text is one.
 const NUM = /(?<![\w.])(?:\d+\.\d*|\.\d+)(?:e-?\d+)?(?![\w.])/g;
+let id = 0; // never the same name twice: what comes later (src/late.js) is folded on its own, and three.js takes two materials with one name for one shader
 function numbers(mats) {
   const groups = new Map(); let folded = 0;
   for (const m of mats) { let t; try { t = SOURCE.get(m).text(); } catch (e) { continue; } const all = t.join('\u0000'), n = all.match(NUM) || [], k = all.replace(NUM, '#'), g = groups.get(k); if (g) g.push([m, all, n]); else groups.set(k, [[m, all, n]]); }
-  let id = 0; for (const g of groups.values()) {
+  for (const g of groups.values()) {
     const texts = new Set(g.map((q) => q[1])); if (texts.size < 2) continue;
     const at = g[0][2].map((v, i) => i).filter((i) => g.some((q) => q[2][i] !== g[0][2][i])); if (at.length > 40) continue;
     const where = new Set(at), name = 'num' + id++; let ok = true; { let i = 0; for (const line of g[0][1].split('\n')) { const n = (line.match(NUM) || []).length; let hit = false; for (let k = 0; k < n; k++) if (where.has(i++)) hit = true; if (hit && /\bconst\b(?!\s+in\b)/.test(line) && !simple(line)) ok = false; } } if (!ok) continue;
