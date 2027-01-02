@@ -8,8 +8,9 @@ import { obb } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { SURF } from '../surface.js';
 import { claim } from './walks.js';
+import { place } from '../places.js';
 import { Mesh3, measure, buildStands, runs, steps, FIELD, TOP, HOOD, TUN } from './stadium/bowl.js';
-import { fieldMaterial, YD } from './stadium/field.js';
+import { fieldMaterial, turf, YD } from './stadium/field.js';
 import { buildHall, paintedBlock, shadeFeet, shadeWalkers, HALL, EYE } from './stadium/hall.js';
 import { outline, buildWall, NORTH, Skin, tube as wallTube } from './stadium/wall.js';
 import { gateTents } from './stadium/gatetents.js';
@@ -91,11 +92,11 @@ export async function build(ctx) {
   const turfA = data.areas.find((a) => a.sp === 'american_football' && a.n && /Notre Dame/.test(a.n)) || { o: [[462.7, -454.1], [413.9, -454.6], [414.9, -563.9], [463.7, -563.4]] };
   const fo = obb(turfA.o), long = fo.hu > fo.hv ? fo.u : fo.v, un = long[1] > 0 ? long : [-long[0], -long[1]], fc = fo.c, uw = [-un[1], un[0]]; // un: north goal, uw: west sideline
   const FP = (n, w, h) => [fc[0] + (un[0] * n + uw[0] * w) * YD, FIELD + h, -(fc[1] + (un[1] * n + uw[1] * w) * YD)];
-  {
+  place('Notre Dame Stadium', [cx, cy, 140], function* (into) { // nobody sees the turf but from the air or from inside
     const g = new THREE.BufferGeometry(), p = [fc[0], FIELD, -fc[1]], uv = [fc[0] / 1.2, fc[1] / 1.2], ix = [], N = 120; for (let i = 0; i < N; i++) { const t = i / N * TAU, q = P(t, B.wall(t) + 0.05, FIELD); p.push(...q); uv.push(q[0] / 1.2, -q[2] / 1.2); ix.push(0, i + 1, (i + 1) % N + 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, M(fieldMaterial({ c: fc, u: un }, lite ? 512 : 1024))); m.receiveShadow = true; grp.add(m);
-  }
+    const m = new THREE.Mesh(g, M(fieldMaterial({ c: fc, u: un }, yield* turf(lite ? 512 : 1024)))); m.receiveShadow = true; m.name = 'turf'; into.add(m);
+  }, grp);
   // what stands beside the field (stadium/fittings.js): posts (18 ft 6 in wide, bar at 10 ft; the lidar has the uprights 12.2 m above the turf), pylons, benches, tables with drinks, racks of balls; the people come with the crowd
   const things = [...st.tarps, ...st.crews], people = [], side = (s) => Math.atan2(-(-uw[0] * s), -(uw[1] * s)), put = (t, n, w, yaw = 0, h = 0) => things.push({ t, p: FP(n, w, h), yaw }); // side: yaw that looks at the field from side s
   for (const s of [1, -1]) {

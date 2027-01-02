@@ -201,11 +201,11 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const spot = (i, t) => { const a = i * 4; let s = (iP[a + 2] + iP[a + 3] * t) % iP[a + 1]; if (s < 0) s += iP[a + 1]; const q = (iP[a] + (s | 0)) * 4; xy[0] = routes.data[q]; xy[1] = routes.data[q + 1]; };
   function look(cx, cy, from, to) { const R = level.reach + 11 + widest, t = kit.uT.value; for (let j = from; j < to; j++) { const i = walkers[j]; spot(i, t); if (Math.abs(xy[0] - cx) < R && Math.abs(xy[1] - cy) < R) around.add(i); else around.delete(i); } }
   function near(cx, cy, up = 0) { // everybody within reach; when that is more than `most`, the reach shrinks and the cards begin nearer
-    clock++; out.length = 0; hist.fill(0); const top = Math.sqrt(Math.max(0, level.reach ** 2 - up * up)), R = top + 2, R2 = R * R, t = kit.uT.value, want = Math.min(R, reach + 5), w2 = want * want;
-    const see = (i, x, y) => { const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > R2) return; hist[Math.min(255, d2 / R2 * 255) | 0]++; if (d2 < w2) { const P = record(i); P.seen = clock; if (P.w) put(P); if (!P.gone) out.push(P); } };
+    clock++; out.length = 0; hist.fill(0); const top = Math.sqrt(Math.max(0, level.reach ** 2 - up * up)), R = top + 2, R2 = R * R, t = kit.uT.value, jump = Math.hypot(cx - lx, cy - ly) > 12, want = jump ? R : Math.min(R, reach + 5), w2 = want * want; // after a jump the old reach says nothing: from high up it was 0, and for a quarter of a second there were neither bodies nor cards
+    const see = (i, x, y) => { if (held?.has(i)) return; const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > R2) return; hist[Math.min(255, d2 / R2 * 255) | 0]++; if (d2 < w2) { const P = record(i); P.seen = clock; if (P.w) put(P); if (!P.gone) out.push(P); } };
     for (let x = cx - R; x < cx + R + CELLN; x += CELLN) for (let y = cy - R; y < cy + R + CELLN; y += CELLN) { const l = grid.get(gk(x, y)); if (l) for (const i of l) see(i, iP[i * 4], -iP[i * 4 + 2]); }
     if (Math.hypot(cx - lx, cy - ly) > 12) look(cx, cy, 0, walkers.length); for (const i of around) { const a = i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * t, iQ[a], o4); see(i, o4[0], o4[1]); }
-    let c = 0, k = 0; while (k < 256 && c + hist[k] <= level.most) c += hist[k++]; const aim = Math.min(top, Math.sqrt(k / 255) * R); /* from high up nobody is near */ reach = aim < reach ? Math.max(aim, reach * 0.8) : Math.min(aim, reach + 1.5); if (Math.hypot(cx - lx, cy - ly) > 12) reach = aim; lx = cx; ly = cy;
+    let c = 0, k = 0; while (k < 256 && c + hist[k] <= level.most) c += hist[k++]; const aim = Math.min(top, Math.sqrt(k / 255) * R); /* from high up nobody is near */ reach = aim < reach ? Math.max(aim, reach * 0.8) : Math.min(aim, reach + 1.5); if (jump) { reach = aim; const m2 = (reach + 5) ** 2; let k = 0; for (const P of out) if ((P.x - cx) ** 2 + (P.y - cy) ** 2 < m2) out[k++] = P; out.length = k; } lx = cx; ly = cy;
     cut.z = reach; cut.w = Math.max(3, reach * 0.12); if (top < 1) cut.z = -9; drop(); return out;
   }
   // what a body has done differently goes back into its card: pauses, the lane, the foot it is on. Done as soon as it is out of the way of others, well before the card shows
@@ -228,7 +228,13 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
     const r = iQ[a + 1] * k; P.phase += t * (P.rate - r); P.phase -= Math.floor(P.phase / P.frames) * P.frames; Object.assign(P, { w: { speed }, speed, act: 'walk', rate: r, rate0: r, lane, home: lane, slow: 1, wait: 0, off: 0, step: 0, drift: 0, turn: 0, round: 0, met: -9 }); put(P); tell(P); card(i);
   }
   const run = (W) => { const a = W.i * 4, L = iP[a + 1]; return [iP[a], L, (((iP[a + 2] + iP[a + 3] * kit.uT.value) % L) + L) % L]; }, life = makeLife({ blocked, stays, sight, foot, moved, settle, stroll, time: () => kit.uT.value, single: ({ i }) => (i + 1 >= n || lead[i + 1] !== lead[i]) && (lead[i] === i || i - lead[i] > 1), where: (W, on, lane, raw) => { const [b, L, s] = run(W); return raw ? [b, L, s + on] : where(routes, b, L, s + on, lane, []); }, free: () => spare < last });
+  // Everybody has come in while somebody was already standing there: whoever would appear out of nothing in front of them waits. view(): a fresh (x, y) => would be seen.
+  // Once out of sight or far enough away they are let in, a few times a second; when nobody waits any more, nothing is asked
+  let held = null, view = null, rest = 0; const placeOf = (i) => { const a = i * 4; if (!(iK[a + 2] & 1)) return [iP[a], -iP[a + 2]]; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, iQ[a], o4); return o4; };
+  function hold(v) { const seen = v(); held = new Set(); view = v; for (let i = 0; i < n; i++) { const [x, y] = placeOf(i); if (seen(x, y)) { held.add(i); card(i, -1); } } const c = held.size; if (!c) held = null; return c; }
+  function letIn() { const seen = view(); for (const i of held) { const [x, y] = placeOf(i); if (!seen(x, y)) { held.delete(i); card(i); } } if (!held.size) held = null; }
   function step(dt, cx, cy, me, eyes = null) {
+    if (held && (rest += dt) > 0.3) { rest = 0; letIn(); }
     cut.x = cx; cut.y = -cy; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; }
     steer(out, dt, cx, cy, eyes, me); life.update(out, dt, cx, cy, reach, [...(eyes ? [eyes] : []), ...(me && me.level == null ? [[me.x, me.y]] : [])]);
   }
@@ -243,7 +249,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const dye = (name, c) => { const i = all.findIndex((a) => a.name === name), v = U.uPhoto.value[i * 5 + 3]; if (c) v.set(c[0] / HAIR, c[1] / HAIR, c[2] / HAIR); else v.copy(hairOf(all[i])).multiplyScalar(1 / HAIR); U.uAge.value[i].x = c ? -1 : was[i]; }; // another hair colour for one of the kit (tools/shadowfit.js)
   // do at least `few` people stand within r metres of a place (for src/traffic.js)
   function standing(x, y, r, few) { let c = 0; for (let u = Math.floor((x - r) / CELLN); u <= Math.floor((x + r) / CELLN); u++) for (let v = Math.floor((y - r) / CELLN); v <= Math.floor((y + r) / CELLN); v++) for (const i of grid.get(u * 65536 + v) || []) if (Math.hypot(iP[i * 4] - x, iP[i * 4 + 2] + y) < r && ++c >= few) return true; return false; }
-  const api = { life, stir: life.stir, dye, join, picture, soles, raw: { iP, iQ, iK, act, lead }, hatOf: (i) => iR[i * 4 + 2] % 32, /* for tests */ out, find, anyone, standing, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes, shade: shade?.bytes || 0 }) };
+  const api = { hold, get waiting() { return held ? held.size : 0; }, life, stir: life.stir, dye, join, picture, soles, raw: { iP, iQ, iK, act, lead }, hatOf: (i) => iR[i * 4 + 2] % 32, /* for tests */ out, find, anyone, standing, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes, shade: shade?.bytes || 0 }) };
   if (level.small) kit.letGo?.(renderer, 'campus');
   return api;
 }
