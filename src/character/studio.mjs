@@ -37,7 +37,7 @@ if (audition && query.get('contour') === '1')
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
-const queryOffsets = ['frontLayers', 'lidWeight', 'lashFan', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness', 'restraint', 'smileBias', 'cornerSupport', 'weathering'];
+const queryOffsets = ['crownBreak', 'frontLayers', 'lidWeight', 'lashFan', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness', 'restraint', 'smileBias', 'cornerSupport', 'weathering'];
 for (const key of queryOffsets) {
   const [min, max] = schema[key];
   const value = Number(query.get(key));
@@ -95,6 +95,7 @@ function controls() {
     row.className = 'row';
     row.textContent = name(k);
     if (k === 'frontLayers') row.textContent += ' (>20 cm)';
+    if (k === 'crownBreak') row.textContent += ' (long waves)';
     row.append(value);
     const list = Array.isArray(spec) && typeof spec[0] === 'string',
       control = document.createElement(list ? 'select' : 'input');

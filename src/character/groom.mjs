@@ -50,6 +50,7 @@ export function groom(r, tier, shape, neutral, indices) {
     long = smooth(6, 20, r.length),
     curl = r.curl / 100,
     flow = r.flow / 100;
+  const crown = (r.crownBreak || 0) / 100;
   const ringlets = smooth(21, 31, r.length) * smooth(28, 42, r.curl);
   // At the longest settings there are about two full turns below the ears.
   // Keep at least four samples per turn on the draped portion of a film lock.
@@ -142,6 +143,17 @@ export function groom(r, tier, shape, neutral, indices) {
   function baseTone(c) {
     return [color.r, color.g, color.b][c] * 1.4;
   }
+  function shapeCrown(p, radius, amount) {
+    // Move neighbours in space together, even if their follicles are far
+    // apart. Keep the part assignment and the fall below the ears intact.
+    const height = smooth(0.045, 0.103, p.y);
+    const relief = smooth(0.001, 0.020, p.length() - radius);
+    const strength = amount * height * relief;
+    const wave = sin(61 * p.x + 19 * p.z + 0.8 * sin(71 * p.z));
+    const bend = sin(105 * p.x - 27 * p.z + 1.2 * wave);
+    p.y += strength * (0.006 * wave + 0.0025 * bend - 0.002);
+    p.x += strength * (0.0025 * bend - 0.0035);
+  }
   // Carry the roots across the skull to a curtain beside or behind the ears.
   // The spiral then advances along the fall in metres. Neighbours share its
   // phase and break apart slightly nearer the end of each lock.
@@ -191,6 +203,7 @@ export function groom(r, tier, shape, neutral, indices) {
     const crest = (volume * (0.30 + 0.11 * ridge) + 0.0025 * roll + ridgeLift) * arch;
     const radius = sampleRadius(Math.atan2(p.x, p.z), Math.acos(clamp(p.y, -1, 1)));
     p.multiplyScalar(radius + lift + crest + 0.00045);
+    if (crown && t) shapeCrown(p, radius, crown);
     const fall = Math.max(0, (t - exit) / (1 - exit));
     const fade = 1 - r.fade * 0.01 * smooth(0.76, 1.69, angle);
     const drop = fall * Math.max(0, r.length * 0.01 - 0.052 - 0.066 * sweep + 0.06 * lower) *
@@ -326,7 +339,12 @@ export function groom(r, tier, shape, neutral, indices) {
     }
     // Allow for the chord between successive rings cutting into the curved skull.
     const bias = tier.hairs ? -0.0012 - 0.004 * smooth(0.82, 0.96, h) : 0.0028;
-    const rim = axis.multiplyScalar(radius + bias).add(centre);
+    const rim = axis.multiplyScalar(radius + bias);
+    // The mobile shell has no ribbons. Soften the same displacement at
+    // its sparse vertices before the existing scalp clearance pass.
+    if (!tier.hairs && crown && ringlets)
+      shapeCrown(rim, sampleRadius(a, theta), 0.65 * crown * ringlets);
+    rim.add(centre);
     const drape = long * smooth(0.57, 0.96, h) * smooth(0.91, 0.46, cos(a));
     if (drape) rim.lerp(vec(...guide(a, h, 0.82, 0.04 * cos(a * 14))), drape);
     return rim.toArray();

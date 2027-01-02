@@ -2842,3 +2842,17 @@ bash tools/character/relief-proof.sh /dev/shm/layers /dev/shm/sheen
 ```
 
 The 21 unit tests passed. The CLI reproduced both exploratory zero-relief renders byte for byte. The cropped comparisons use the same softer hair highlights on both sides. Celia's chin is less grainy at zero. Imani loses some texture around the cheeks, and the hard edges of Celia's freckles stand out even more. Preserve the original default pending a moving test and further work on skin pigmentation.
+
+## 164 · Crown variation for long waves
+
+The v1 `crownBreak` control defaults to zero. Length above 21 cm and curl above 28 phase in the effect. It reaches full strength at 31 cm and curl 42. Studio replaces the groom geometry in place. Film receives the same edited curves, and Mobile applies a reduced displacement to the coarse shell before scalp clearance. No added triangles. The editor changes the number of front locks and the shape of the crown independently.
+
+```sh
+node --test --test-concurrency=1 tools/character/{layers-test,curls-test,test}.mjs
+CHARACTER_CPU_CANVAS=1 node tools/character/layers-ui.cjs --crown
+CHARACTER_HDR=/workspace/hero/room.hdr bash tools/character/loft-proof.sh /dev/shm/layers /dev/shm/sheen
+```
+
+58 Node tests passed and Chromium verified load, edit, saved value, exact sampled undo and preservation of actor identity and frame. Use the §160 and §162 outputs for the last command. I ran the export, Blender and filament commands individually followed by --assemble. The tests also caught a first draft in which the mobile shell did not change. After correction, all four tiers change shape without changing topology. Physical mobile performance was not retested.
+
+An early experiment moved crest heights by follicle and changed the part assignment. It opened a gap through Imani's hair. I discarded that approach. The accepted deformation depends on where each point is in space. Nearby fibres stay together even if their roots are far apart. It preserves guide roots and tips and fades toward the scalp. The largest connected region of low strand coverage enclosed by hair in the top 240 rows measured 697 px in the original, 1,487 in the rejected test and 296 after the revision. This diagnostic uses a 25% coverage threshold and includes natural gaps. It cannot certify collision clearance.

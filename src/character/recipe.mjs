@@ -46,7 +46,7 @@ const cuts = [
 export const styles = Object.fromEntries(
   cuts.map(([cut, length, density, part, fade, curl, volume, flow, wisps = 0, separation = 0, frontLayers = 0]) => [
     cut,
-    { cut, length, density, part, fade, curl, volume, flow, wisps, separation, frontLayers },
+    { cut, length, density, part, fade, curl, volume, flow, wisps, separation, frontLayers, crownBreak: 0 },
   ]),
 );
 const scale = [-100, 100, 0],
@@ -157,6 +157,7 @@ export const fields = {
     flow: scale,
     wisps: amount,
     frontLayers: amount,
+    crownBreak: amount,
     separation: amount,
     brows: [0, 100, 65],
     beard: amount,
@@ -193,6 +194,7 @@ export const labels = {
   flow: 'Sweep',
   wisps: 'Loose wisps',
   frontLayers: 'Face-framing locks',
+  crownBreak: 'Crown variation',
   separation: 'Lock separation',
   gray: 'Graying',
   brows: 'Brow density',
@@ -236,7 +238,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { recession: 0, lidWeight: 0, lashFan: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, frontLayers: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, cornerSupport: 0, dentalShade: 0, crownRound: 0, maturity: 0, weathering: 0, lipDetail: 60, ...r };
+  r = { recession: 0, lidWeight: 0, lashFan: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, frontLayers: 0, crownBreak: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, cornerSupport: 0, dentalShade: 0, crownRound: 0, maturity: 0, weathering: 0, lipDetail: 60, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

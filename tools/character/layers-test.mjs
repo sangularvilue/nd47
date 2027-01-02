@@ -66,3 +66,28 @@ test('a centre part changes sides gradually and preserves reserved wisps', async
   }
   for (const part of [-100,100]) sweep(part);
 });
+
+for (const [name, tier] of Object.entries(tiers)) {
+  test('crown variation preserves follicles and topology at ' + name, () => {
+    const a = readPack(Uint8Array.from(gunzipSync(load('face' + tier.face + '.bin.gz'))).buffer);
+    const cut = (recipe, crownBreak) => groom(
+      { ...recipe, frontLayers: 100, crownBreak }, { ...tier, hairs: Math.min(500, tier.hairs) },
+      null, a.pos, a.src);
+    const positions = g => g.mesh.geometry.attributes.position.array;
+    for (const recipe of [actor('Imani'), actor('Celia')]) {
+      const plain = cut(recipe, 0), varied = cut(recipe, 100);
+      assert.deepEqual(plain.roots, varied.roots);
+      assert.deepEqual(plain.mesh.geometry.index.array, varied.mesh.geometry.index.array);
+      const original = positions(plain), next = positions(varied);
+      assert.ok(next.every(Number.isFinite));
+      assert.ok(next.some((v,i) => Math.abs(v - original[i]) > .0001));
+      varied.guides.forEach((line, i) => {
+        assert.deepEqual(line.slice(0, 3), plain.guides[i].slice(0, 3));
+        assert.deepEqual(line.slice(-3), plain.guides[i].slice(-3));
+        assert.ok(line.every((v,j) => Math.abs(v - plain.guides[i][j]) < .012));
+      });
+    }
+    for (const recipe of [actor('Reed'), { ...actor('Celia'), curl: 20 }])
+      assert.deepEqual(positions(cut(recipe, 0)), positions(cut(recipe, 100)));
+  });
+}

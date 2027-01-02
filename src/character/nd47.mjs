@@ -286,7 +286,7 @@ export async function character(recipe, level = 'studio', performance = null, { 
     updateLashes(r.lashFan);
   }
   const contours = ['cheekVolume', 'chinDepth', 'noseWidth'];
-  const inPlace = new Set([...contours, 'name', 'frontLayers', 'lidWeight', 'lashFan', 'eyeSmile', 'restraint', 'smileBias', 'cornerSupport', 'dentalShade', 'crownRound']);
+  const inPlace = new Set([...contours, 'name', 'frontLayers', 'crownBreak', 'lidWeight', 'lashFan', 'eyeSmile', 'restraint', 'smileBias', 'cornerSupport', 'dentalShade', 'crownRound']);
   function refit(next) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
@@ -295,7 +295,7 @@ export async function character(recipe, level = 'studio', performance = null, { 
     if (bodyChanges.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit')))
       return false;
     if (changes.length) {
-      if (changes.includes('frontLayers')) actor.reframe(candidate);
+      if (changes.includes('frontLayers') || changes.includes('crownBreak')) actor.reframe(candidate);
       if (contours.some(key => changes.includes(key))) actor.reshape(candidate);
       if (changes.includes('dentalShade')) actor.shadeMouth(candidate.dentalShade);
       if (bodyChanges.length) rig = makeRig(body, candidate);

@@ -682,10 +682,10 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     else neutral.set(unedited);
     sculptFace(a, neutral, next, youth);
   }
-  // Front locks share the shell, shader and root shading of the original
+  // Front locks and crown edits share the shader and root shading of the original
   // groom. Keep the attached mesh and its place in the export traversal.
   function reframe(next) {
-    if (!tier.hairs || next.length <= 20) return;
+    if (next.length <= 20) return;
     const fresh = groom(next, tier, shape, unedited || neutral, a.src);
     const old = hair.mesh.geometry;
     hair.mesh.geometry = fresh.mesh.geometry;
