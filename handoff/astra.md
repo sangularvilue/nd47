@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Short hair experiments · 1b2208d and §§142–146
+
+Keep the current look by default. For a controlled Cycles test, use tousled passes relaxed with cycles.py, locks.py, comb.py, tufts.py and filaments.py together. This repairs sharp bends after motion. The alternative bundled flag changes the cut using recipe separation and should remain experimental. See docs/character/evidence/relaxed.jpg and portraits.jpg. No campus, browser or schema changes.
+
 ## TH reach · e528821 and §§140–141
 
 Adopt tongue.mjs with face.mjs, performance.mjs, story.mjs and studio.mjs. Flow can bake the optional tongueReach curve for Film and Studio. Older readers need the new channel registered. Existing speech remains at zero. Review docs/character/evidence/tongue.mp4. No campus changes.

@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 work=${1:?fresh folder}
-mkdir "$work"
 export CHARACTER_CPU_CANVAS=1 OPENBLAS_NUM_THREADS=1
 unset CHARACTER_FRAMES CHARACTER_FACE_MODULE
 tools=tools/character
+assemble() {
+  python "$tools/bundle-check.py" "$work" >"$work/bundle.json"
+  montage "$work"/{Reed,Soren}-{original,bundled}/0002.png -crop 528x322+145+4 -tile 2x2 -geometry +1+1 -quality 98 "$work/bundle.jpg"
+  montage "$work"/{Reed,Soren}-bundled/0002.png -tile 2x1 -geometry +1+1 -quality 97 "$work/portraits.jpg"
+  python "$tools/bundle-check.py" "$work" Reed --variant relaxed >"$work/relaxed.json"
+  montage "$work"/Reed-{original,relaxed,bundled}/0002.png -crop 528x322+145+4 -tile 3x1 -geometry +1+1 -quality 98 "$work/relaxed.jpg"
+}
+if [[ ${2:-} == --assemble ]]; then
+  assemble
+  exit 0
+fi
+mkdir "$work"
 g++ -O3 -shared -fPIC -std=c++17 "$tools/filaments.cpp" -o "$work/light.so"
 node "$tools/warning-track.mjs" "$work/clip.json" 100 100 100 100
 for actor in Reed Soren; do
@@ -25,8 +36,4 @@ for actor in Reed Soren; do
     python "$tools/filaments.py" "$work/$actor" "$out" "$work/light.so" --ss 6 --grain .04
   done
 done
-python "$tools/bundle-check.py" "$work" >"$work/bundle.json"
-montage "$work"/{Reed,Soren}-{original,bundled}/0002.png -crop 528x322+145+4 -tile 2x2 -geometry +1+1 -quality 98 "$work/bundle.jpg"
-montage "$work"/{Reed,Soren}-bundled/0002.png -tile 2x1 -geometry +1+1 -quality 97 "$work/portraits.jpg"
-python "$tools/bundle-check.py" "$work" Reed --variant relaxed >"$work/relaxed.json"
-montage "$work"/Reed-{original,relaxed,bundled}/0002.png -crop 528x322+145+4 -tile 3x1 -geometry +1+1 -quality 98 "$work/relaxed.jpg"
+assemble

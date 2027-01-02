@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Two portraits](evidence/portraits.jpg) · [Hair comparisons](evidence/bundle.jpg) · [Isolated correction](evidence/relaxed.jpg) · §§142–146
+
 [TH comparison](evidence/tongue.mp4) · [Open the Flow control](../../character.html?take=flow&actor=Reed&frame=106&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100&tongue=100) · §§140–141
 
 [Mouth motion study](evidence/oral.mp4) · [Three dental treatments](evidence/oral-grade.jpg) · §§138–139
@@ -2546,3 +2548,20 @@ python tools/character/bundle-check.py "$work/locks" Reed --variant relaxed
 ```
 
 The second command requires identical rest positions and checks that the posed endpoints do not change. The relaxed Reed run at frame 135 repaired 3,128 bends across 2,264 of 52,640 strands. The static archive deliberately retains the original folds for this variant. Only the evaluated curves include the repair. No default change to the browser or film renderer.
+
+## 146 · Side part under the same performance at 1b2208d
+
+[Full portraits](evidence/portraits.jpg) · [Original and bundled](evidence/bundle.jpg) · [Reed styling trials](evidence/sweep.jpg) · [Reed original, relaxed, bundled](evidence/relaxed.jpg) · [Cast measurements](evidence/bundle.json) · [Isolated measurements](evidence/relaxed.json)
+
+Use the §130 CPU environment, the local editor on port 4173, CHARACTER_HDR pointing at the same room HDR, and a fresh work directory. The proof was run in stages. Editing the shell script during the first run broke assembly after the last render, so the final version also supports a separate assembly step. The second command only requires completed caches and the rendered folders.
+
+```sh
+bash tools/character/bundle-proof.sh "$work/locks"
+bash tools/character/bundle-proof.sh "$work/locks" --assemble
+```
+
+Frame 135 of the Warning track at 24 fps. Fixed 768-square Cycles camera, 12 samples, 6× filament resolve, grain .04. Both actors deliberately use maximum facial ageing and lip fullness to match §137. Soren keeps his own colour, density, hairline, grey percentage and face while borrowing the cut, length, part, fade, curl, volume, flow, wisps and separation from Reed. The images compare hair treatments, not chronological ages.
+
+The earlier styling trials show original, uniform grouping at d2df85c and varied grouping at 96c5985 before the post-motion correction. Render Reed with each revision using the same proof settings and crop 438x233+207+20 with montage -tile 3x1 -geometry +1+1 -quality 98. A second blind Sol review ranked the original first, varied second and uniform last. The repeated ridges on the lit side still look sculpted. Grey highlights on Soren read as wires. The two portraits also show similar squints, smiles and tooth shapes. The existing sustained reading predates these changes. This is a still comparison with five geometry samples per actor.
+
+At portrait size the relaxed correction looks nearly identical to the original. It is a geometric cleanup with no clear visual win. All 65 tests passed with the §51 cache. The final --assemble run passed, the six new files matched the preview server byte for byte, and the rebuilt studio ZIP passed its integrity test.
