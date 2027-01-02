@@ -48,7 +48,7 @@ function hut(k, gb, tint) {
 }
 // is a place within 300 m of a walk on campus? Counted in squares of 50 m
 function strolled(data) { const C = 50, on = new Set(), R = 300; for (const r of data.roads) if (r.f) for (const [x, y] of r.p) if (x > -900 && x < 1060 && y > -1140 && y < 700) on.add(Math.floor(x / C) + ',' + Math.floor(y / C)); const cells = [...on].map((k) => k.split(',').map((v) => (+v + 0.5) * C)), known = new Map();
-  return (x, y) => { const k = Math.floor(x / C) + ',' + Math.floor(y / C); let v = known.get(k); if (v === undefined) known.set(k, v = cells.some(([a, b]) => Math.hypot(a - x, b - y) < R + C)); return v; }; }
+  return (x, y) => { const k = Math.floor(x / C) + ',' + Math.floor(y / C); let v = known.get(k); if (v === undefined) known.set(k, v = cells.some(([a, b]) => closer(a, b, x, y, R + C))); return v; }; }
 // walls and roof of a larger block; uv as above
 function block(o, holes, g, h, wall, roof, floorH, bay, tint, rc, far) {
   const up = h + (far ? 0 : 0.9); for (const r of [o, ...holes]) { const cw = r !== o; let u = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], [a, b] = cw ? [q, p] : [p, q], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / bay)), z = -1.5; wall.quad(W(a, g + z), W(b, g + z), W(b, g + up), W(a, g + up), [u, z / floorH], [u + n, z / floorH], [u + n, up / floorH], [u, up / floorH], tint); u += n; }); }

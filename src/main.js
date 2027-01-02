@@ -48,6 +48,7 @@ import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider 
 import { inPoly, placeKey } from './geo.js';
 import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
+import { fetchPlans } from './plans.js';
 import { compileWorld, holdBakes } from './compile.js';
 import { foldContext } from './fold.js';
 import { squeezeContext, tryOut } from './astc.js';
@@ -185,6 +186,7 @@ gref.onStatus = () => {
 };
 
 async function init() {
+  const plans = fetchPlans(LITE ? ['roads', 'walks'] : ['roads']); // worked out beforehand (src/plans.js)
   await tryOut(renderer);
   const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : LITE ? (quality === 'high' ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 10, r1: 36, max0: 4, max1: 30, res: 80, frames: 6, share: 0.45, lite: true }) /* lighter than that, never the computers' own set: it weighs more */ : quality === 'high' ? ({ r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   startTrees({ share: treeQ.share, lite: !!treeQ.lite, sunDir });
@@ -207,7 +209,7 @@ async function init() {
   { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
   { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
   GI.wanted = !new URLSearchParams(location.search).has('nogi'); await loadGI({ lite: LITE || quality === 'low' }).catch((e) => console.warn('no baked light, using the plain sky', e));
-  status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick();
+  status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick(); await plans;
   T.skipTrees = true;
   { const g = worldSteps(data, T, scene, { sunDir }), breath = breather(); for (let r; ;) { r = g.next(); if (r.done) { world = r.value; break; } await breath(); } }
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too

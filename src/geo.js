@@ -36,7 +36,7 @@ export class GeoBuilder {
   // facade cell frame for every vertex added since the last call: [x, y, z, bay, dx, dz, 0, floor, y0, y1]
   frame(f) { const c = this.cell || (this.cell = new Floats()); while (c.length < this.pos.length / 3 * 10) c.push(...f); }
   get count() { return this.pos.length / 3; } // still true after build()
-  build() {
+  build(sphere = true) { // false: for who cuts it into tiles at once, which have spheres of their own
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos.take(), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(this.nor.take(), 3));
@@ -44,7 +44,7 @@ export class GeoBuilder {
     g.setAttribute('color', new THREE.BufferAttribute(this.col.take(), 3));
     if (this.cell) { this.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); const pick = (o, n) => { const a = new Float32Array(this.count * n); for (let i = 0; i < this.count; i++) for (let k = 0; k < n; k++) a[i * n + k] = this.cell.a[i * 10 + o + k]; return new THREE.BufferAttribute(a, n); }; g.setAttribute('aOrg', pick(0, 4)); g.setAttribute('aDir', pick(4, 4)); g.setAttribute('aSpan', pick(8, 2)); this.cell = null; }
     if (this.edges) { this.ed.pad(this.count * 4); g.setAttribute('aEd', new THREE.BufferAttribute(this.ed.take(), 4)); g.deleteAttribute('uv'); } // stone from world position: no uv
-    g.computeBoundingSphere();
+    if (sphere) g.computeBoundingSphere();
     return g;
   }
 }
