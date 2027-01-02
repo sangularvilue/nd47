@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Face-framing locks · 8690708 and §§160–161
+
+[Compare Imani and Celia](../docs/character/layers.html). Adopt the optional frontLayers field with the groom, Studio and in-place refit changes together. The Layered waves preset enables it. Existing recipes, short hair and the mobile mesh retain their prior shape. Film uses the same redirected guides as the editor. The proof and limitations are in HANDOFF. Leave campus and film entries unchanged.
+
 ## Film lash fan · 7ab0965 and §§158–159
 
 Take the guide asset with lashes.mjs, nd47.mjs, studio.mjs, recipe.mjs and the updated presets. The optional Film control defaults to zero. For Cycles use eyelids.py, cycles.py and resolve.py. Review docs/character/lashes.html before using CHARACTER_LASH_DETAIL=1. The blink uses the same lifted groom in both rows. No campus changes.

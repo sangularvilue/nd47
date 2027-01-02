@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Imani and Celia · Face-framing locks](layers.html) · §§160–161
+
 [Imani · Lash movement](lashes.html) · [Blink comparison](evidence/fan.mp4) · §§158–159
 
 [Imani · A change of gaze](listener.html) · [Side-by-side video](evidence/listener.mp4) · §§155–157
@@ -2809,3 +2811,11 @@ bash tools/character/layers-proof.sh /dev/shm/layers --assemble
 The check compares all hair roots, pose matrices, offsets, face and outfit vertices and exported texture bytes at source frames 0, 119, 135, 211 and 216. It samples each changed guide after the first segment against a half-millimetre front projection of the skin. Smallest positive depth gaps were 5.15 mm for Imani (438 of 7,280 guides changed) and 9.31 mm for Celia (409 of 6,960). These distances are along the local depth axis. The check excludes empty pixels and embedded roots, and cannot certify a collision-free groom after Cycles adds child hairs or between samples.
 
 The 53 tests in the combined run passed. The subsequent centre-part regression passed separately. Chromium loaded the slider at 100, changed it to 38, downloaded that recipe and undid the change. It checked the actor reference, frame 135 and the Z coordinate of every guide tip. The software-rendered browser is slow. This verifies state retention without asserting a real-time editing budget.
+
+## 161 · Matching portraits for 8690708
+
+[Compare both characters and open Studio](layers.html) · [Imani](evidence/layers-imani.jpg) · [Celia](evidence/layers-celia.jpg)
+
+Frame 135 of the warning reading, 768 square, 12 samples, tousled Cycles passes, AgX, 6× filament sampling, .04 grain and visible-lash detail. Left is 0 and right is 100. Both use full lash fan. Imani has weathering at 100 and Celia at 0. The renderer used the same lighting and optics for each pair. §160 collects the commands into one script. I ran export, render and resolve in stages, then ran the assembly mode on those results. Imani's left image used the §159 frame 135 cache at slot 12 with the equivalent fan flag. I re-exported her control at the same five poses as the variant for geometry comparison. Copy the two layers-*.jpg files from the proof directory into docs/character/evidence.
+
+The new locks interrupt the smooth arch at the temples. Imani's front curls echo each other, the crown is still too even and the part looks serrated. Celia's gold streaks are especially strong. Keep this as an optional edit. Revisit crown lift, pigment contrast and curl timing independently. The portraits also show similar smiles, conspicuous enamel and waxy skin. No new speech or photorealism claim follows from the hair comparison.
