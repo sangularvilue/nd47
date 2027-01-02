@@ -6,7 +6,7 @@ import { foldScene } from './fold.js';
 import { earlyZScene } from './earlyz.js';
 import { compileWorld } from './compile.js';
 import { settle } from './memory.js';
-import { PACE, turn, breather } from './breath.js';
+import { PACE, respite, turn, breather } from './breath.js';
 import { PLACES } from './places.js';
 import { fault } from './health.js';
 
@@ -20,8 +20,8 @@ export function makeYard(scene) { const g = new THREE.Group(); g.name = 'yard'; 
 
 // the same care for the yard as src/boot.js takes of the scene before the first picture
 export async function prepare(renderer, scene, camera, yard, { csm, lite, stacks = '' }) {
-  yard.updateMatrixWorld(true); finalize(yard, csm); await turn(); if (!/[?&]noearlyz/.test(location.search)) earlyZScene(yard); await turn();
-  if (FOLD.on) foldScene(yard, lite); await turn();
+  yard.updateMatrixWorld(true); finalize(yard, csm); await respite(); if (!/[?&]noearlyz/.test(location.search)) earlyZScene(yard); await respite();
+  if (FOLD.on) foldScene(yard, lite); await respite();
   await compileWorld(renderer, scene, camera, { root: yard, batch: 12 }); await compileWorld(renderer, scene, camera, { root: casters(yard), batch: 12 });
   await settle(renderer, yard, camera, { batch: lite ? 2e6 : 4e6, lite, small: true, stacks }); await compileWorld(renderer, scene, camera, { root: yard, batch: 12 });
 }

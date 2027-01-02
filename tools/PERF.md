@@ -65,6 +65,16 @@ The visitor walks as soon as the campus stands. The cast, cars, tailgates, peopl
 - On foot, whoever would appear within 60 m before one's eyes waits until they are out of sight or farther away (`people.hold`).
 - `await __nd.settled()` is over when everything is there. Until then `__nd.people` is empty.
 
+## Plans worked out beforehand
+
+What comes out the same for every visitor and takes long is read from `data/plans/*.bin` (src/plans.js): the smoothed courses of the streets (`roads`, exact to the last digit) and, for phones, the corners and joints of the walks (`walks`, to a thousandth of a metre, and worked out to the same rounding). 516 kB on a phone, 140 kB elsewhere.
+
+- `THREE=<three.module.js 0.170> node tools/plans.mjs` writes them from the modules of the page, in about ten seconds. `node tools/test_plans.mjs` fails when one is out of date: run it after any change to the survey, to what src/signature does to roads, areas and outlines, or to the code of the walks.
+- Each file carries a sum over the survey it was made from and the mark of its code. The page works the plan out itself if the file is missing or either differs (`console.warn`), which costs time but nothing else. `?noplans` does so on purpose.
+- What a module claims as it loads (`claim()` in src/extras/walks.js) belongs to the survey; the tool loads those modules in the page's order. The node test cannot see a difference between node and the page: after a change there, load the page once and look for `plan … is worked out here` in the console.
+- Phone path, software rendering with drawing off, three loads each in turn, before and after: to the title 61.5 -> 57.6 s, script without the wait for the driver 38.1 -> 33.9 s; raising the buildings 6.2 -> 4.0 s, walks 2.0 -> 0.6 s, survey 0.9 -> 0.3 s.
+- Worth it only for small results of long work. The ground maps (1.3 s on the phone path) pack to 2.3 MB; half of their time went into asking the same heights again and again, which needed no file. Look for that first: `closer` (src/geo.js) instead of Math.hypot over every tree, numbers instead of strings as keys of a grid, a box before a polygon.
+
 ## Tools
 
     CDN=<cache dir> node tools/perf.cjs ultra                                    counts, memory, load phases, biggest owners
