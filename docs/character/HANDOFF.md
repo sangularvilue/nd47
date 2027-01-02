@@ -2705,3 +2705,18 @@ Motion uses a 544 square sensor with expression crop, five samples, the room HDR
 The 24 source frames play at 24 fps followed by a silent half-speed replay. ffprobe counted 72 frames and three seconds of H.264 and AAC. Silence detection starts at 0.992 s. Focused weathering, lid, lip and restraint tests passed 18/18.
 
 The three-way comparison shows a softer forehead. The difference between the fixed and pose-driven versions is barely visible here. The 375 and 1280 px page checks passed on both the checkout and the served studio, including video playback into the replay. The updated ZIP passed integrity and file checks.
+
+## 155 · Two isolated surface tests
+
+[Enamel 0 and 70](evidence/imani-enamel.jpg) · [Tear strip opacity .28 and .16](evidence/imani-rim.jpg)
+
+Repeat with the §153 pressure/cache1 folder, §130 environment and a fresh destination. The 1280 square sensor retains the 95 mm camera. Each Cycles pair uses frame 135 at 16 samples, the same room, AgX and .04 grain. Within each pair only the named setting changes. Use the script's teeth.jpg and lid.jpg for the two links respectively.
+
+```sh
+bash tools/character/rim-proof.sh "$work/pressure/cache1" "$work/rim"
+python -m unittest discover -s tools/character -p test_dentition.py
+```
+
+The right incisors are warmer and slightly darker in the second treatment. The crowns still have unusually regular borders. The optional thinrim flag makes little difference to the continuous line under the eyes. Both treatments remain opt-in. The next speech comparison uses the unchanged original surfaces.
+
+Portrait modes outside the tousled path used to ignore dentalShade. They now apply its relative attenuation to their own existing colour field without adding any crown trim. Old recipes at zero bypass this step. The four matched renders exercise the tousled path. Unit tests cover the alternate material through its Blender colour buffer interface, including monotonic shade, unchanged alpha and unused vertices, linear interpolation and unchanged geometry. Seven dental tests passed. The optional §51 Smile closure fixture was unavailable.

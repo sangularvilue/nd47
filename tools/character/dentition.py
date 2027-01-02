@@ -30,11 +30,14 @@ def _arches(points, triangles):
             yield sorted(half, key=lambda ids: points[ids, 2].mean(), reverse=True)
 
 
-def finish(points, triangles, dental_shade=0, *, oral=False):
+def finish(points, triangles, dental_shade=0, *, oral=False, base_tint=None):
     """Return Enamel vertex colours and upper crown wear offsets in metres."""
     if not 0 <= dental_shade <= 100:
         raise ValueError("Dental shade out of range")
-    tint = np.ones((len(points), 4), dtype="f")
+    # An existing portrait finish keeps its own colour and untrimmed bite.
+    tint = np.ones((len(points), 4), dtype="f") if base_tint is None else base_tint.copy()
+    if tint.shape != (len(points), 4):
+        raise ValueError("Expected one RGBA per welded head point")
     wear = np.zeros(len(points), dtype="f")
     for quadrant, row in enumerate(_arches(points, triangles)):
         upper = quadrant < 2
@@ -52,7 +55,7 @@ def finish(points, triangles, dental_shade=0, *, oral=False):
             # Shallow wear facets on the six fixed front teeth. Round the
             # distal corners of the lateral incisors more than the mesial
             # ones. Keep all changes inside the existing bite envelope.
-            if upper and rank < 3:
+            if base_tint is None and upper and rank < 3:
                 base = (0.22, 0.60, 0.14)[rank] + side * (0.14, -0.16, 0.07)[rank]
                 corner = (0.33, 0.60, 0.42)[rank] * u**2 * (1 + 0.24 * u)
                 trim = np.minimum(1.05, base + corner) * np.clip(1 - edge / 5, 0, 1) ** 2
@@ -74,7 +77,8 @@ def finish(points, triangles, dental_shade=0, *, oral=False):
                 # painted falloff, especially toward the cutting surface.
                 shade += 0.16 * u**2
                 body *= [1.035, 1.012, 0.975]
-            tint[ids, :3] = body * shade[:, None]
+            if base_tint is None:
+                tint[ids, :3] = body * shade[:, None]
             if dental_shade:
                 # Same relative linear RGB change as enamel.mjs. Dentin is
                 # most apparent at the neck, less so near the incisal edge.

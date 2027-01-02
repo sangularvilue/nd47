@@ -18,7 +18,7 @@ def cornea(mesh, points):
     mesh.normals_split_custom_set_from_vertices(np.c_[xy, z].tolist())
 
 
-def enamel(mesh, points, faces, groups):
+def enamel(mesh, points, faces, groups, dental_shade=0):
     # Label each crown from its connected component at bind time. Follow
     # the same vertices when the jaw moves. No dependence on camera angle.
     section = groups[3]
@@ -49,6 +49,10 @@ def enamel(mesh, points, faces, groups):
         enamel = [0.58, 0.47, 0.34] + tip * [-0.12, -0.06, 0.02] - root * [0.12, 0.13, 0.11]
         shade = 1.0 - 0.16 * (offset / max(offset.max(), 0.0001)) ** 2
         tint[ids, :3] = enamel * shade[:, None] * rng.uniform(0.90, 1.05)
+    if dental_shade:
+        from dentition import finish
+
+        tint, _ = finish(points, triangles, dental_shade, base_tint=tint)
     mesh.color_attributes.new(name="Enamel", type="FLOAT_COLOR", domain="POINT").data.foreach_set(
         "color", tint.ravel()
     )

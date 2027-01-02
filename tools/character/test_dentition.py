@@ -44,6 +44,42 @@ class TestDentition(TestCase):
         self.assertLess(edge[0] / edge[2], mid[0] / mid[2])
         self.assertGreater(root[0] / root[2], mid[0] / mid[2])
 
+    def test_portrait_shader_receives_shade(self):
+        from unittest.mock import Mock
+        from optics import enamel
+
+        mesh = Mock()
+        groups = [None] * 3 + [{"start": 0, "count": self.faces.size}]
+
+        def colors(amount):
+            enamel(mesh, self.points, self.faces, groups, amount)
+            key, rgba = mesh.color_attributes.new.return_value.data.foreach_set.call_args.args
+            self.assertEqual(key, "color")
+            return rgba.reshape(-1, 4)
+
+        bare = colors(0)
+        shaded = colors(70)
+        self.assertTrue(np.all(shaded[:-1, :3] < bare[:-1, :3]))
+        np.testing.assert_array_equal(shaded[-1], bare[-1])
+        np.testing.assert_array_equal(shaded[:, 3], bare[:, 3])
+
+    def test_existing_portrait_shade_only(self):
+        original = np.random.default_rng(213).uniform(.3, .9, (len(self.points), 4)).astype("f")
+        gold = original.copy()
+        values = []
+        for amount in (0, 50, 100):
+            tint, trim = finish(self.points, self.faces, amount, base_tint=original)
+            np.testing.assert_array_equal(trim, 0)
+            np.testing.assert_array_equal(tint[:, 3], gold[:, 3])
+            np.testing.assert_array_equal(tint[-1], gold[-1])
+            values.append(tint)
+        np.testing.assert_array_equal(original, gold)
+        np.testing.assert_array_equal(values[0], gold)
+        np.testing.assert_allclose(values[1], (gold + values[2]) / 2, atol=1e-7)
+        assert np.all(values[2][:-1, :3] < gold[:-1, :3])
+        with self.assertRaises(ValueError):
+            finish(self.points, self.faces, 10, base_tint=gold[:, :3])
+
     def test_dentin_shade_preserves_bite(self):
         original, wear = finish(self.points, self.faces)
         for amount in (-1, 101, np.nan):

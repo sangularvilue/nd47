@@ -40,6 +40,7 @@ if options - {
     "coverage",
     "mouth",
     "oral",
+    "thinrim",
     "eyes",
     "expression",
     "nape",
@@ -48,7 +49,7 @@ if options - {
     "transmit",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, relaxed, mouth, oral, eyes, expression, nape, chamber, reflect, transmit and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, relaxed, mouth, oral, thinrim, eyes, expression, nape, chamber, reflect, transmit and coverage"
     )
 if "relaxed" in options and (not tousled or "bundled" in options):
     raise ValueError("Relaxed requires tousled and is an alternative to bundled")
@@ -183,7 +184,7 @@ def material(name, m, index, use_pigment=False):
         bs.inputs["Base Color"].default_value = (0.47, 0.14, 0.10, 1)
         bs.inputs["IOR"].default_value = 1.336
         bs.inputs["Roughness"].default_value = 0.075
-        bs.inputs["Alpha"].default_value = 0.28
+        bs.inputs["Alpha"].default_value = 0.16 if "thinrim" in options else 0.28
         bs.inputs["Coat Weight"].default_value = 1.0
     if name == "iris":
         bs.inputs["Roughness"].default_value = 0.36
@@ -512,7 +513,7 @@ for k, part in enumerate(take["meshes"]):
                 mesh, v, f, part["groups"], take["recipe"].get("dentalShade", 0), oral=oral
             )
         else:
-            enamel(mesh, v, f, part["groups"])
+            enamel(mesh, v, f, part["groups"], take["recipe"].get("dentalShade", 0))
     if name == "outfit" and take.get("outfitCache"):
         cache = src / ("cloth.bin" if "cloth" in options else "outfit.bin")
         outfit = np.memmap(cache, np.float32, mode="r", shape=(len(take["frames"]), len(v) * 3))
