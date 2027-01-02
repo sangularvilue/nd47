@@ -30,7 +30,8 @@ import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './lib
 import { makeTextures } from './textures.js';
 import { worldSteps, outskirts } from './world.js';
 import { breather, PACE, turn } from './breath.js';
-import { LATER, HERO, makeYard, prepare, open as openYard } from './late.js';
+import { LATER, HERO, makeYard, makeArrivals, prepare, open as openYard } from './late.js';
+import { PLACES } from './places.js';
 import { watch, health, fault } from './health.js';
 import { lakeEdge } from './signature/outdoors2.js';
 import { farTrees } from './signature/beyond.js';
@@ -102,7 +103,7 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 });
 
 // Everything before the first picture, as films and measurements need it. Tools that steer a browser get that too, unless they ask for ?live, which is what visitors have.
-const WHOLE = FILM || /[?&](bench|whole)\b/.test(location.search) || (navigator.webdriver && !/[?&]live\b/.test(location.search)); let allIn; const settled = new Promise((r) => { allIn = r; }); // settled: nothing more is on its way
+const WHOLE = FILM || /[?&](bench|whole)\b/.test(location.search) || (navigator.webdriver && !/[?&]live\b/.test(location.search)); PLACES.live = !WHOLE; let arrivals = null; let allIn; const settled = new Promise((r) => { allIn = r; }); // settled: nothing more is on its way
 let post;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 30000); // near: at 0.3 m the camera cut the hood and collar of whoever stood right before it open; the depth is logarithmic, a smaller one costs no precision
@@ -157,7 +158,7 @@ function spawnAt(i) {
   const fx = face[0] - player.x, fy = face[1] - player.y, l = Math.hypot(fx, fy) || 1;
   yaw = Math.atan2(-fx / l, fy / l); pitch = 0.05;
   player.h = Math.atan2(fx, -fy); player.speed = 0;
-  flash(...SPAWNS()[i][0].split(' · ')); follow.ready = false;
+  flash(...SPAWNS()[i][0].split(' · ')); follow.ready = false; arrivals?.go(player.x, player.y);
 }
 // Google Photorealistic 3D Tiles reference (G cycles off → Google only → both; key entered in the Reference panel)
 const gref = new GoogleReference(scene, camera, renderer);
@@ -261,12 +262,12 @@ async function init() {
   $('mapClose').addEventListener('click', () => setMode(prevMode || 'play'));
   hud.mapInput((x, y) => {
     look.clear(); cut(0.8);
-    if (prevMode === 'drone') { setMode('drone'); fly.stop(); drone.set(x, TER.h(x, y) + 60, -y + 90); droneRot.yaw = 0; droneRot.pitch = -0.5; }
+    if (prevMode === 'drone') { setMode('drone'); fly.stop(); drone.set(x, TER.h(x, y) + 60, -y + 90); droneRot.yaw = 0; droneRot.pitch = -0.5; arrivals?.go(x, y - 90, x, y); }
     else {
       // inside a building or on the water? Take the nearest walk instead
       let to = [x, y];
       if (!onCampus(data, x, y) || data.buildings.some((b) => inPoly(to, b.o, b.hl)) || world.waterPolys.some((w) => inPoly(to, w.o, w.hl))) { let bd = 1e9; for (const p of footPts) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; to = p; } } }
-      player.level = null; player.z = undefined; [player.x, player.y] = collider.resolve(to[0], to[1], 0.5); player.speed = 0; follow.ready = false; setMode('play'); }
+      player.level = null; player.z = undefined; [player.x, player.y] = collider.resolve(to[0], to[1], 0.5); player.speed = 0; follow.ready = false; setMode('play'); arrivals?.go(player.x, player.y); }
     flash(hud.nameAt(x, y) || 'On foot');
   });
   // ---- the crowd, its cars and tailgates and who sits in the stands: after the first picture, unless everything has to be there (films, measurements, tools)
@@ -308,13 +309,19 @@ async function init() {
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
   window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, touch, get camDist() { return camDist; }, get quality() { return quality; }, get refMode() { return gref.mode; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, get people() { return people; }, settled: () => settled, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
+  // far places and the crowd are still to come: what somebody jumps to comes first, behind the veil if it is not there yet (src/places.js, src/late.js)
+  const kind = { csm, lite: LITE, stacks: LITE ? '' : quality === 'ultra' ? 'colour' : 'all' }; let perf = null, told = () => {}; const still = async () => { while (mode === 'photo' || (dissolve.timer && dissolve.c.width > 1)) await turn(); }; // not into somebody's photograph, nor into another dissolve
+  const adopt = (list) => { for (const o of list) { perf?.adopt(o); if (!worldObjs.includes(o)) worldObjs.push(o); } };
+  if (!WHOLE) arrivals = makeArrivals({ renderer, scene, camera, kind,
+    where: () => (mode === 'play' ? [player.x, player.y, player.level == null] : [camera.position.x, -camera.position.z, false]),
+    veil: (name) => { if (name) $('loadmsg').textContent = name + '…'; $('loading').classList.toggle('hidden', !name); },
+    show: async (yard, some, veiled) => { await still(); if (!veiled && (mode !== 'play' || some.some((p) => p.far(player.x, player.y) < 150))) cut(1.6); adopt(openYard(scene, yard)); told('there now: ' + some.map((p) => p.name).join(', ')); } });
   { const v = parseLink(location.search); if (v) goView(v); }
   requestAnimationFrame(frame);
-  return WHOLE ? null : async (perf) => {
-    PACE.live = true; prefetch(LITE ? 'phone' : quality, (f) => LATER.test(f) && !HERO.test(f)); await turn();
-    const show = await crowdIn(); say('Compiling the crowd…'); await prepare(renderer, scene, camera, yard, { csm, lite: LITE, stacks: LITE ? '' : quality === 'ultra' ? 'colour' : 'all' }); freeBakes();
-    while (mode === 'photo' || (dissolve.timer && dissolve.c.width > 1)) await turn(); // not into somebody's photograph, nor into another dissolve
-    cut(2.4); const list = show(); for (const o of list) perf?.adopt(o); PACE.live = false; guard.stage('playing'); console.log('everybody is here');
+  return WHOLE ? null : async (p) => {
+    perf = p; PACE.live = true; const t0 = performance.now(), f0 = dissolve.frames; told = (what) => console.log(`${what}, ${((performance.now() - t0) / 1000).toFixed(1)} s and ${dissolve.frames - f0} pictures after the title`); prefetch(LITE ? 'phone' : quality, (f) => LATER.test(f) && !HERO.test(f)); await turn();
+    await arrivals.run(); const show = await crowdIn(); say('Compiling the crowd…'); await prepare(renderer, scene, camera, yard, kind); freeBakes(); await still();
+    cut(2.4); adopt(show()); if (mode === 'play' && player.level == null) console.log('wait until nobody looks', people.hold(ahead)); PACE.live = false; guard.stage('playing'); told('everybody is here');
   };
 }
 
@@ -359,6 +366,8 @@ const touch = setupTouch({
     if (a === 'mute') $('mute').click(); if (a === 'volume') { $('vol').value = v; $('vol').dispatchEvent(new Event('input')); } if (a === 'title') toTitle();
   },
 });
+// what lies within 60 m before the eyes right now: nobody may appear there out of nothing (people.hold)
+function ahead() { const { x, z } = camera.getWorldDirection(new THREE.Vector3()), l = Math.hypot(x, z) || 1, X = camera.position.x, Y = -camera.position.z, c = Math.cos(Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + 0.06); return (x1, y1) => { const dx = x1 - X, dy = y1 - Y, d = Math.hypot(dx, dy); return d < 60 && dx * x - dy * z > c * d * l; }; }
 // a long lens turns slower, as it should
 function lens() { return mode === 'play' ? 1 : Math.min(1, camera.fov / 50); }
 addEventListener('wheel', (e) => { if (mode === 'photo') { photo.zoom(e.deltaY); return; } if (mode === 'play') camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.004, 2.2, 14); });
@@ -428,7 +437,7 @@ const VIEWS = () => [
   ['Library Quad — DOE facility', [L.doe.x + 30, 50, L.doe.y - 90], [L.doe.x, 5, L.doe.y]],
   ['South Quad', [-360, 42, -300], [-60, 4, -330]],
 ];
-function setView(p, t) { fly.stop(); look.clear(); p = [p[0], p[1] + TER.h(p[0], p[2]), p[2]]; t = [t[0], t[1] + TER.h(t[0], t[2]), t[2]]; drone.set(p[0], p[1], -p[2]); const d = new THREE.Vector3(t[0] - p[0], t[1] - p[1], -(t[2] - p[2])); droneRot.yaw = Math.atan2(-d.x, -d.z); droneRot.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
+function setView(p, t) { fly.stop(); look.clear(); p = [p[0], p[1] + TER.h(p[0], p[2]), p[2]]; t = [t[0], t[1] + TER.h(t[0], t[2]), t[2]]; drone.set(p[0], p[1], -p[2]); const d = new THREE.Vector3(t[0] - p[0], t[1] - p[1], -(t[2] - p[2])); droneRot.yaw = Math.atan2(-d.x, -d.z); droneRot.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); arrivals?.go(p[0], p[2], t[0], t[2]); }
 // a saved view, from a report or from ?view= in the address (src/viewlink.js)
 function goView({ p, t, fov, level = null, roll = 0 }) {
   cut(0.8); if (level != null && lib?.floors.includes(level)) setLevel(level, p[0], p[2]);
@@ -461,7 +470,7 @@ function frame(now) { requestAnimationFrame(frame); if (held) { clock.getDelta()
 function loop(now) {
   if (governor.frame(now)) { clock.getDelta(); return; } // an empty frame: how often does the display ask?
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
-  dissolve.frame(raw * 1000); PACE.ms = Math.max(mode === 'title' || mode === 'map' ? 12 : 5, Math.min(120, raw * 200)); // a fifth of the time where pictures come slowly: otherwise the crowd would take minutes there
+  dissolve.frame(raw * 1000); PACE.ms = PACE.rush ? Math.max(30, Math.min(500, raw * 500)) : Math.max(mode === 'title' || mode === 'map' ? 12 : 5, Math.min(120, raw * 200)); // a fifth of the time where pictures come slowly, half of it behind the veil: otherwise the crowd would take minutes there
   const [lx, ly] = look.take(dt);
   if (mode === 'title') {
     director.update(dt);

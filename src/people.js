@@ -130,9 +130,12 @@ export async function buildPeople(data, world, L, scene, kit, opts = {}) {
       close.length = 0; for (const P of walkers) if (!P.w.lead && !P.eng && P.lod >= 0 && P.lod < 2) close.push(P);
       for (const P of close) for (const O of close) { if (O === P) continue; const dx = O.x - P.x, dy = O.y - P.y, d2 = dx * dx + dy * dy; if (d2 > 4.4) continue; const c = Math.cos(P.h), s = Math.sin(P.h), side = dx * c + dy * s, k = (side > 0 || (side === 0 && O.id > P.id) ? -1 : 1) * (1 - d2 / 4.4) * 0.7 * dt; P.x += c * k; P.y += s * k; }
     }
-    if (!cam) return;
+    if (late && (rest += dt) > 0.3) { rest = 0; letIn(); } if (!cam) return;
     parked.update(cam); if (Math.hypot(cam.x - last[0], cam.z - last[1]) > 3) { last[0] = cam.x; last[1] = cam.z; gear.update(cam.x, -cam.z); } crowd?.update(dt, cam, me); api.filled?.play.update(kit.uT.value, cam); api.traffic?.update(dt, cam);
   }
+  // those who would appear out of nothing before somebody's eyes wait until they are not looked at: see hold() in crowd/masses.js
+  let late = null, view = null, rest = 0; const letIn = () => { const seen = view(), stay = late.filter((P) => seen(P.x, P.y)); for (const P of late) if (!stay.includes(P)) people.push(P); late = stay.length ? stay : null; };
+  function hold(v) { const seen = v(), all = people.splice(0); view = v; late = []; for (const P of all) (seen(P.x, P.y) ? late : people).push(P); const c = late.length + (api.masses?.hold(v) || 0); if (!late.length) late = null; return c; }
   // once everything solid is known: { renderer, sunDir, TER, colliders, gates }
   async function finish(o) {
     data = o.data || data; // the campus with everything the extras have added
@@ -140,5 +143,5 @@ export async function buildPeople(data, world, L, scene, kit, opts = {}) {
     if (PACE.live) await turn(); api.traffic = opts.traffic === false ? null : buildTraffic({ data, scene, models: opts.cars, carOpts: opts.carOpts, TER: o.TER, routes: { circuits: [...f.routes.circuits, ...f.flow.circuits] }, masses: f.masses, centre: S, share: opts.lite ? 0.35 : 1 });
     api.masses = f.masses; api.filled = f; api.count = people.length + f.masses.count; api.around = { *[Symbol.iterator]() { yield* people; yield* f.masses.out; } }; api.took = Math.round(performance.now() - t);
   }
-  const api = { mix, update, finish, around: people, count: people.length, cars: cars.length, tents: set.items.reduce((s, i) => s + (i.t === 'tent'), 0), tailgates: gear, crowd, set, people, edges, aim, carList: cars }; return api;
+  const api = { mix, update, finish, hold, get waiting() { return (late?.length || 0) + (api.masses?.waiting || 0); }, around: people, count: people.length, cars: cars.length, tents: set.items.reduce((s, i) => s + (i.t === 'tent'), 0), tailgates: gear, crowd, set, people, edges, aim, carList: cars }; return api;
 }

@@ -61,7 +61,9 @@ The visitor walks as soon as the campus stands. The cast, cars, tailgates, peopl
 
 - Work in there gives way with `breather()` or `turn()` (src/breath.js): 5 ms a frame on foot, 12 ms behind the title. No loop over the whole campus without it.
 - Automated browsers (`navigator.webdriver`), `?bench`, `?whole` and the film get everything before the title, as before. `?live` shows them what visitors get.
-- `await __nd.settled()` is over when everybody is there. Until then `__nd.people` is empty.
+- A far place may come later, too: `place(name, where, make, into)` in src/places.js, `make` a generator that yields between steps. So far the Grotto's stones, the thickets round the lakes and the stadium's turf. Colliders, floors and lamps stay outside of it: a lamp more or less compiles every shader anew. Nearest first; the map, the spawns, keys 1-8 and `?view=` put theirs first, behind the loading veil if it is not there yet (`arrivals.go` in src/main.js). A title shot that shows such a place names it (`needs`, src/cinema.js) and is left out until then.
+- On foot, whoever would appear within 60 m before one's eyes waits until they are out of sight or farther away (`people.hold`).
+- `await __nd.settled()` is over when everything is there. Until then `__nd.people` is empty.
 
 ## Tools
 
