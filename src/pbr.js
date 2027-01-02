@@ -36,12 +36,10 @@ export function heightToNormal(src, strength) {
   const d = src.getContext('2d').getImageData(0, 0, S, H).data;
   const [c, g] = [document.createElement('canvas'), null]; c.width = S; c.height = H;
   const ctx = c.getContext('2d'); const img = ctx.createImageData(S, H); const o = img.data;
-  const hgt = (x, y) => d[(((y + H) % H) * S + ((x + S) % S)) * 4] / 255;
-  for (let y = 0; y < H; y++) for (let x = 0; x < S; x++) {
-    const dx = (hgt(x + 1, y) - hgt(x - 1, y)) * strength, dy = (hgt(x, y + 1) - hgt(x, y - 1)) * strength;
-    let nx = -dx, ny = dy, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-    const k = (y * S + x) * 4; o[k] = (nx * 0.5 + 0.5) * 255; o[k + 1] = (ny * 0.5 + 0.5) * 255; o[k + 2] = (nz * 0.5 + 0.5) * 255; o[k + 3] = 255;
-  }
+  for (let y = 0; y < H; y++) { const row = y * S * 4, up = (y ? y - 1 : H - 1) * S * 4, down = (y + 1 < H ? y + 1 : 0) * S * 4; for (let x = 0; x < S; x++) {
+    const c = x * 4, nx = (d[row + (x ? c - 4 : S * 4 - 4)] - d[row + (x + 1 < S ? c + 4 : 0)]) / 255 * strength, ny = (d[down + c] - d[up + c]) / 255 * strength, l = 127.5 / Math.sqrt(nx * nx + ny * ny + 1), k = row + c;
+    o[k] = nx * l + 127.5; o[k + 1] = ny * l + 127.5; o[k + 2] = l + 127.5; o[k + 3] = 255;
+  } }
   ctx.putImageData(img, 0, 0);
   return c;
 }

@@ -1,7 +1,7 @@
 // What one sees beyond the campus: the shops and flats of Eddy Street, the houses south of Angela Boulevard and east of campus, the city's streets and trees.
 // Places, outlines: OpenStreetMap. Heights: lidar of 2017; roof colours: NAIP 2022 (beyond.data.js). Eddy Street's fronts: eddy.js. The walls' colours of the houses, doors, roof shapes and every height the lidar does not have are assumed. No names, no signs.
 import * as THREE from 'three';
-import { GeoBuilder, W, capPoly, inset, inPoly, mulberry, hash1 } from '../geo.js';
+import { GeoBuilder, W, capPoly, inset, inPoly, mulberry, hash1, closer } from '../geo.js';
 import { TER } from '../terrain.js';
 import { patch } from '../materials.js';
 import { CELL } from '../windows.js';
@@ -48,7 +48,7 @@ function hut(k, gb, tint) {
 }
 // is a place within 300 m of a walk on campus? Counted in squares of 50 m
 function strolled(data) { const C = 50, on = new Set(), R = 300; for (const r of data.roads) if (r.f) for (const [x, y] of r.p) if (x > -900 && x < 1060 && y > -1140 && y < 700) on.add(Math.floor(x / C) + ',' + Math.floor(y / C)); const cells = [...on].map((k) => k.split(',').map((v) => (+v + 0.5) * C)), known = new Map();
-  return (x, y) => { const k = Math.floor(x / C) + ',' + Math.floor(y / C); let v = known.get(k); if (v === undefined) known.set(k, v = cells.some(([a, b]) => Math.hypot(a - x, b - y) < R + C)); return v; }; }
+  return (x, y) => { const k = Math.floor(x / C) + ',' + Math.floor(y / C); let v = known.get(k); if (v === undefined) known.set(k, v = cells.some(([a, b]) => closer(a, b, x, y, R + C))); return v; }; }
 // walls and roof of a larger block; uv as above
 function block(o, holes, g, h, wall, roof, floorH, bay, tint, rc, far) {
   const up = h + (far ? 0 : 0.9); for (const r of [o, ...holes]) { const cw = r !== o; let u = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], [a, b] = cw ? [q, p] : [p, q], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / bay)), z = -1.5; wall.quad(W(a, g + z), W(b, g + z), W(b, g + up), W(a, g + up), [u, z / floorH], [u + n, z / floorH], [u + n, up / floorH], [u, up / floorH], tint); u += n; }); }
@@ -97,11 +97,11 @@ export function prepareBeyond(data, lay) {
   if (!data.bounds) return; for (const [t, n, w, ...l] of STREETS) if (n === 'North Eddy Street' && l[1] < -1170) data.roads.push({ t, f: 0, w: 9, p: [[304.6, -1179.5], [304.6, -1150], [305.5, -1135.7]], n, br: 0 }); else data.roads.push({ t, f: 0, w, p: pairs(l), n, br: 0 });
   eddyGround(data, lay);
   // no tree on these streets, in these houses or round a mast
-  BOX = data.bounds; const S = STREETS.flatMap(([, , w, ...l]) => { const p = pairs(l); return p.slice(1).map((b, i) => [p[i], b, w / 2 - 0.2]); }), inside = houses().filter((k) => within([k.x, k.y])), blocks = BIG.map((b) => pairs(b[3])).filter((o) => o.some(within));
-  data.trees = data.trees.filter(([x, y]) => (x > -880 && x < 1060 && y > -1100 && y < 640 && !MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 1.2)) || !(MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 1.2) || blocks.some((o) => inPoly([x, y], o)) || inside.some((k) => { const c = Math.cos(k.a), s = Math.sin(k.a), u = x - k.x, v = y - k.y; return Math.abs(u * c + v * s) < k.u + 0.7 && Math.abs(v * c - u * s) < k.v + 0.7; })
-    || S.some(([a, b, w]) => { const u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - a[0] - u * t, y - a[1] - v * t) < w; })));
+  BOX = data.bounds; const S = STREETS.flatMap(([, , w, ...l]) => { const p = pairs(l); return p.slice(1).map((b, i) => { const a = p[i], r = w / 2 - 0.2; return [a, b, r, Math.min(a[0], b[0]) - r - 0.01, Math.max(a[0], b[0]) + r + 0.01, Math.min(a[1], b[1]) - r - 0.01, Math.max(a[1], b[1]) + r + 0.01]; }); }), inside = houses().filter((k) => within([k.x, k.y])), blocks = BIG.map((b) => pairs(b[3])).filter((o) => o.some(within));
+  data.trees = data.trees.filter(([x, y]) => (x > -880 && x < 1060 && y > -1100 && y < 640 && !MASTS.some((m) => closer(m[0], m[1], x, y, 1.2))) || !(MASTS.some((m) => closer(m[0], m[1], x, y, 1.2)) || blocks.some((o) => inPoly([x, y], o)) || inside.some((k) => { const c = Math.cos(k.a), s = Math.sin(k.a), u = x - k.x, v = y - k.y; return Math.abs(u * c + v * s) < k.u + 0.7 && Math.abs(v * c - u * s) < k.v + 0.7; })
+    || S.some(([a, b, w, x0, x1, y0, y1]) => { if (x < x0 || x > x1 || y < y0 || y > y1) return false; const u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - a[0] - u * t, y - a[1] - v * t) < w; })));
   // islands of the lots by the stadium: low planting between the trees, as the aerial shows it; the kinds are assumed
-  for (const a of data.areas) if (a.t === 'parking') for (const h of a.hl || []) { const X = h.map((p) => p[0]), Y = h.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), L = x1 - x0; if (h.bare || x0 < 300 || y1 > -650 || L < 7 || L > 16 || y1 - y0 > 6) continue; for (let i = 1; i < 7; i++) { const x = x0 + L * i / 7, y = (y0 + y1) / 2 + (hash1(x * 3 + y0) - 0.5) * 0.9; if (data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 0.9) || MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 0.8)) continue; const r = hash1(x + y0 * 2); data.plants.push([r < 0.5 ? 'grass' : r < 0.8 ? 'sedum' : 'low', x, y, r * 6.28, 0.7 + r * 0.3, 1, -1, r]); } }
+  for (const a of data.areas) if (a.t === 'parking') for (const h of a.hl || []) { const X = h.map((p) => p[0]), Y = h.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), L = x1 - x0; if (h.bare || x0 < 300 || y1 > -650 || L < 7 || L > 16 || y1 - y0 > 6) continue; for (let i = 1; i < 7; i++) { const x = x0 + L * i / 7, y = (y0 + y1) / 2 + (hash1(x * 3 + y0) - 0.5) * 0.9; if (data.trees.some((t) => closer(t[0], t[1], x, y, 0.9)) || MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 0.8)) continue; const r = hash1(x + y0 * 2); data.plants.push([r < 0.5 ? 'grass' : r < 0.8 ? 'sedum' : 'low', x, y, r * 6.28, 0.7 + r * 0.3, 1, -1, r]); } }
 }
 
 export function beyondParts(gbs, data, out) { // what stands inside the surveyed square: textured as the other houses are
