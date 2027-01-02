@@ -2535,3 +2535,14 @@ python tools/character/bundle-check.py "$work/locks"
 ```
 
 The Python suite passed all 65 tests. The two production archives had no reversals in the five poses, including frame 135 where the original had 3,128 on Reed and 1,817 on Soren. Re-run the pose audit after changing motion or trimming because the bounded solver has only been verified on these inputs.
+
+## 145 · Isolate the correction from styling
+
+Use tousled passes relaxed in Cycles to leave the artist’s original waves alone while repairing folded polygon segments after tip animation. It is mutually exclusive with bundled. The detail pass uses the same cache flag as §144. The two styling trials made the bright, repeated ridges on Reed’s outer sweep more obvious. For a production adoption test, try relaxed first.
+
+```sh
+bash tools/character/bundle-proof.sh "$work/locks"
+python tools/character/bundle-check.py "$work/locks" Reed --variant relaxed
+```
+
+The second command requires identical rest positions and checks that the posed endpoints do not change. The relaxed Reed run at frame 135 repaired 3,128 bends across 2,264 of 52,640 strands. The static archive deliberately retains the original folds for this variant. Only the evaluated curves include the repair. No default change to the browser or film renderer.

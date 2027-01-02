@@ -15,10 +15,12 @@ for actor in Reed Soren; do
     console.log(JSON.stringify(actor))
   ' "$actor" >"$work/$actor.json"
   node "$tools/export.cjs" "$work/$actor" 24 "$work/$actor.json" "$work/clip.json" Talk 119,135,211,216
-  for mode in original bundled; do
+  modes=(original bundled)
+  if [[ $actor == Reed ]]; then modes+=(relaxed); fi
+  for mode in "${modes[@]}"; do
     out="$work/$actor-$mode"
     flags=(tousled passes)
-    if [[ $mode == bundled ]]; then flags+=(bundled); fi
+    if [[ $mode != original ]]; then flags+=("$mode"); fi
     blender -b -t 2 --python-exit-code 1 -P "$tools/cycles.py" -- "$work/$actor" "$out" 768 12 2 3 1 "${flags[@]}"
     python "$tools/filaments.py" "$work/$actor" "$out" "$work/light.so" --ss 6 --grain .04
   done
@@ -26,3 +28,5 @@ done
 python "$tools/bundle-check.py" "$work" >"$work/bundle.json"
 montage "$work"/{Reed,Soren}-{original,bundled}/0002.png -crop 528x322+145+4 -tile 2x2 -geometry +1+1 -quality 98 "$work/bundle.jpg"
 montage "$work"/{Reed,Soren}-bundled/0002.png -tile 2x1 -geometry +1+1 -quality 97 "$work/portraits.jpg"
+python "$tools/bundle-check.py" "$work" Reed --variant relaxed >"$work/relaxed.json"
+montage "$work"/Reed-{original,relaxed,bundled}/0002.png -crop 528x322+145+4 -tile 3x1 -geometry +1+1 -quality 98 "$work/relaxed.jpg"

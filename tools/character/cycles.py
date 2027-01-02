@@ -36,6 +36,7 @@ if options - {
     "combed",
     "tousled",
     "bundled",
+    "relaxed",
     "coverage",
     "mouth",
     "oral",
@@ -46,8 +47,10 @@ if options - {
     "transmit",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, mouth, oral, eyes, nape, chamber, reflect, transmit and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, relaxed, mouth, oral, eyes, nape, chamber, reflect, transmit and coverage"
     )
+if "relaxed" in options and (not tousled or "bundled" in options):
+    raise ValueError("Relaxed requires tousled and is an alternative to bundled")
 if "bundled" in options and not tousled:
     raise ValueError("Bundled guides require the tousled portrait rig")
 oral = "oral" in options
@@ -508,6 +511,7 @@ update_hair = bind_groom(
     archive=out / "curves.npz" if combed else None,
     tousled=tousled,
     bundled="bundled" in options,
+    relaxed="relaxed" in options,
 )
 facial_colors = []
 for scale in (0.65, 1, 1.55):

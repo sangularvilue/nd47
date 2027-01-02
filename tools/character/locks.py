@@ -133,7 +133,7 @@ def hair_material(recipe, interview=False, combed=False):
     return mat
 
 
-def bind_groom(head, take, interview=False, archive=None, tousled=False, bundled=False):
+def bind_groom(head, take, interview=False, archive=None, tousled=False, bundled=False, relaxed=False):
     curves = bpy.data.hair_curves.new("Groom")
     obj = bpy.data.objects.new(curves.name, curves)
     bpy.context.scene.collection.objects.link(obj)
@@ -155,7 +155,7 @@ def bind_groom(head, take, interview=False, archive=None, tousled=False, bundled
         strands, radii, tint = comb(take["guides"], bend, tousled=tousled, separation=separation)
         tint = silver_tint(tint, recipe["gray"])
         # Retain the actual posed inputs to Cycles for the detail pass.
-        repair = bool(separation)
+        repair = relaxed or bool(separation)
         flags = {"repair_bends": True} if repair else {}
         np.savez(archive, strands=strands, radii=radii, tint=tint,
                  pigment_gain=pigment_gain(recipe["gray"]), **flags)

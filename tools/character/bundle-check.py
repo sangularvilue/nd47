@@ -13,13 +13,13 @@ ACTORS = ("Reed", "Soren")
 COPIES = 7
 
 
-def read_archives(work, actor, count, steps):
+def read_archives(work, actor, count, steps, variant):
     expected = {
         "strands": (COPIES * count, steps, 3),
         "radii": (COPIES * count, steps, 1),
         "tint": (COPIES * count,),
     }
-    for mode in ("original", "bundled"):
+    for mode in ("original", variant):
         path = work / f"{actor}-{mode}" / "curves.npz"
         with np.load(path) as archive:
             arrays = {key: archive[key] for key in expected}
@@ -30,7 +30,7 @@ def read_archives(work, actor, count, steps):
         yield arrays
 
 
-def audit(work, actor):
+def audit(work, actor, variant):
     scene = json.loads((work / actor / "scene.json").read_text())
     guides = np.asarray(scene["guides"], dtype=float)
     if not guides.size or not np.isfinite(guides).all():
@@ -40,7 +40,7 @@ def audit(work, actor):
     if steps < 3:
         raise ValueError(f"{actor}: expected at least three points per guide")
 
-    original, bundled = read_archives(work, actor, count, steps)
+    original, bundled = read_archives(work, actor, count, steps, variant)
     report = {
         "guides": count,
         "finite": all(
@@ -50,6 +50,8 @@ def audit(work, actor):
         "radii_exact": np.array_equal(original["radii"], bundled["radii"]),
         "tint_exact": np.array_equal(original["tint"], bundled["tint"]),
     }
+    if variant == "relaxed" and not np.array_equal(original["strands"], bundled["strands"]):
+        raise ValueError("Relaxed must preserve the complete rest groom")
     if not report["finite"]:
         return report
 
@@ -64,7 +66,7 @@ def audit(work, actor):
         raise ValueError("Invalid hair offsets")
     tip_weight = np.linspace(0, 1, steps, dtype="f")[None, :, None] ** 2
     lengths, reversals = {}, {}
-    for mode, archive in (("original", original), ("bundled", bundled)):
+    for mode, archive in (("original", original), (variant, bundled)):
         strands = archive["strands"].astype(float).reshape(COPIES, count, steps, 3)
         segments = np.diff(strands, axis=2)
         lengths[mode] = np.linalg.norm(segments, axis=-1).sum(axis=2)
@@ -76,20 +78,26 @@ def audit(work, actor):
         # Repeat the exact local displacement used by locks.bind_groom.
         # The rigid head transform preserves angles.
         posed_turns = []
+        corrected = []
         for offset in offsets:
             posed = pose_strands(archive["strands"], tip_weight, offset, archive["repair"])
+            raw = archive["strands"] + tip_weight * offset
+            if not np.array_equal(raw[:, [0, -1]], posed[:, [0, -1]]) or not np.isfinite(posed).all():
+                raise ValueError("Invalid posed points or moved endpoints")
+            corrected.append(int(np.any(raw != posed, axis=(1, 2)).sum()))
             edge = np.diff(posed.astype(float), axis=1)
             turn = np.sum(edge[:, :-1] * edge[:, 1:], axis=-1)
             posed_turns.append(int(np.count_nonzero(turn < 0)))
         report[mode] = {
             "repair_bends": archive["repair"],
+            "corrected_strands": corrected,
             "posed_angle_reversals": posed_turns,
             "angle_reversals": int(reversals[mode].sum()),
             "mean_length_mm": round(float(lengths[mode].mean()) * 1000, 4),
             "mean_tip_to_leader_mm": round(float(spacing.mean()) * 1000, 4) if spacing.size else None,
         }
-    change = (lengths["bundled"] - lengths["original"]) * 1000
-    report["new_angle_reversals"] = int((reversals["bundled"] & ~reversals["original"]).sum())
+    change = (lengths[variant] - lengths["original"]) * 1000
+    report["new_angle_reversals"] = int((reversals[variant] & ~reversals["original"]).sum())
     report["length_change_mm"] = {
         "mean": round(float(change.mean()), 4),
         "p95_abs": round(float(np.percentile(np.abs(change), 95)), 4),
@@ -102,17 +110,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work_dir", type=Path)
     parser.add_argument("actor", nargs="?", choices=ACTORS, help="compare only this actor")
+    parser.add_argument("--variant", choices=("bundled", "relaxed"), default="bundled")
     args = parser.parse_args()
     actors = (args.actor,) if args.actor else ACTORS
     try:
-        reports = {actor: audit(args.work_dir, actor) for actor in actors}
+        reports = {actor: audit(args.work_dir, actor, args.variant) for actor in actors}
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(reports, separators=(",", ":"), allow_nan=False))
     return int(
         any(
             report.get("new_angle_reversals", 0) > 0
-            or any(report.get("bundled", {}).get("posed_angle_reversals", []))
+            or any(report.get(args.variant, {}).get("posed_angle_reversals", []))
             or not all(report[key] for key in ("finite", "roots_exact", "radii_exact", "tint_exact"))
             for report in reports.values()
         )
