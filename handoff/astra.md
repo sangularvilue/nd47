@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Film skin response · 8aff452 and §§153–154
+
+Review docs/character/strain.html. Take the softened furrows with nd47.mjs, export.cjs, cycles.py and skin_strain.py. CHARACTER_STRAIN=1 at export adds a second tangent map only for weathered Film actors. Other tiers keep static folds. The Imani reading shows small shading differences. Leave this optional until reviewed over a longer shot. No campus changes.
+
 ## Adult skin study · 3038bed and §§151–152
 
 Take mottling.mjs and furrows.mjs with the recipe, skin, face, nd47, studio and asset changes in 3038bed. Keep weathering at zero by default. The separate soren-late recipe is for evaluation. Review docs/character/evidence/late.jpg and weathering-transfer.jpg before tuning other actors. Forehead lines still read as drawn on Imani. Soren still looks middle-aged. Campus entry points remain untouched.

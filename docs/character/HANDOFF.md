@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Imani · Skin in motion](strain.html) · [Clip](evidence/strain.mp4) · §§153–154
+
 [Soren, three versions](evidence/late.jpg) · [Imani, skin only](evidence/weathering-transfer.jpg) · [Open the saved study](../../character.html?take=flow&variant=soren-late&actor=Soren&frame=135&edit=weathering&warmth=100&diction=100&attention=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§151–152
 
 [Interactive mouth-corner review](corners.html) · [Matched renders](evidence/corners.jpg) · §§149–150
@@ -2691,3 +2693,15 @@ bash tools/character/strain-motion.sh "$work/moving"
 ```
 
 Use §130 environment and the §152 Imani transfer directory from 87708a4. Run Blender jobs sequentially. Concurrent renders exceeded this machine's memory budget. The five-pose comparison matched all scene data, binary geometry and other maps after normalizing file numbering. The extra map matched the no-weathering head normals byte for byte. The test covers rigid motion, compression, stretch, degenerate triangles and deterministic random seeks. At samples 0, 119, 135, 211 and 216 median per-vertex blend ranges were 0.176 on the forehead, 0.331 on the lower lids and 0.381 at the mouth corners. These are shader weights. Visual impact requires separate inspection.
+
+## 154 · Imani on “gave them warning” at 8aff452
+
+[Switch between treatments and play the clip](strain.html) · [Motion](evidence/strain.mp4) · [Matched frame](evidence/strain.jpg)
+
+The images show §152 weathering, revised fixed folds, then the revised Film shader with local compression. All use the same head, frame 135 and §152 render settings. The optional export flag was restricted to Film after the first still export. The motion export exercised that final path. The stills and motion used the commands in §153, with stages run individually. Copy the resolved 0002.png files from transfer/100, pressure/0 and pressure/1 to evidence/strain-{original,soft,posed}.png respectively. Copy pressure/strain.jpg and moving/strain.mp4 to evidence. Serve the checkout and run `node tools/character/strain-ui.cjs`.
+
+Motion uses a 544 square sensor with expression crop, five samples, the room HDR and .04 grain. Output is 272 × 300. The excerpt begins during “gave” at 8.5 seconds. The lips meet around frame 211 during the estimated M in “them” and open into the next word. The eyes narrow late in the shot. The gaze looks fixed through the opening. Bright even enamel, the continuous pink lower lid edge and denoising on the brows remain distracting. This sample cannot establish sustained acting quality or isolate temporal improvements from the static treatment. Test dentalShade and meniscus opacity separately. No change to those settings in this comparison.
+
+The 24 source frames play at 24 fps followed by a silent half-speed replay. ffprobe counted 72 frames and three seconds of H.264 and AAC. Silence detection starts at 0.992 s. Focused weathering, lid, lip and restraint tests passed 18/18.
+
+The three-way comparison shows a softer forehead. The difference between the fixed and pose-driven versions is barely visible here. The 375 and 1280 px page checks passed on both the checkout and the served studio, including video playback into the replay. The updated ZIP passed integrity and file checks.

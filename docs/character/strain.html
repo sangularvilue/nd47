@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imani · Skin in motion</title>
+<style>
+*{box-sizing:border-box}html{background:#171919;color:#f6f1e9;font:16px/1.45 system-ui,sans-serif}
+body{width:min(1040px,92vw);margin:4vh auto 6vh}header,footer,.line{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem}
+header,footer{font-size:.85rem;color:#b9c0bd}header{border-bottom:1px solid #424747;padding-bottom:1rem}
+a{color:#ace2d1;text-underline-offset:4px}h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.045em;line-height:1.1;margin:1.6rem 0 .7rem}
+p{max-width:72ch;margin:0 0 1.4rem;color:#c8cdca}h2{font-size:1.13rem;margin:0 0 .85rem;font-weight:550}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:3vw}section{min-width:0}
+figure{margin:0;position:relative;aspect-ratio:448/492;overflow:hidden;background:#252525;border-radius:6px}
+img{display:block;width:100%;height:auto;position:absolute;inset:0;opacity:0}
+img.active{opacity:1}video{display:block;width:100%;background:#101111;border-radius:6px;aspect-ratio:272/300}
+nav{display:flex;gap:4px;margin:.7rem 0;flex-wrap:wrap}button{font:inherit;font-size:.9rem;flex:auto;padding:.65rem .4rem;background:#303435;color:inherit;border:0;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{color:#152520;background:#ace2d1}button:focus-visible{outline:3px solid white;outline-offset:1px}
+small,output{display:block;color:#b9c0bd;font-size:.9rem}output{min-height:3em}.line{margin:.75rem 0}
+footer{border-top:1px solid #424747;margin-top:1.4rem;padding-top:1rem}strong{color:#f6f1e9}
+@media(max-width:710px){main{grid-template-columns:1fr;gap:1.25rem}body{max-width:520px}}
+</style>
+<header><span>ND47 &nbsp; / &nbsp; CHARACTER STUDIES</span>
+<a href="../../character.html?take=flow&cast=ages&actor=Imani&frame=135&edit=weathering&weathering=100&warmth=100&diction=100&attention=100&inflection=100&warning=100&response=100&settle=100&recovery=100">Edit Imani in Studio ↗</a></header>
+<h1>Imani · Skin in motion</h1>
+<p>Watch the lower lids and mouth corners as Imani speaks. Switch between the three stills to see how the same folds catch the light. The animated shading runs in Cycles only.</p>
+<main>
+<section>
+<h2>Frame 135 &nbsp; · &nbsp; Matched lighting</h2>
+<figure>
+<img src="evidence/strain-original.png" alt="Original forehead and lower lid creases" aria-hidden="true">
+<img src="evidence/strain-soft.png" alt="Wider and softer skin folds" aria-hidden="true">
+<img class="active" src="evidence/strain-posed.png" alt="Imani speaking, with shading driven by local skin compression">
+</figure>
+<nav aria-label="Skin treatment">
+<button aria-pressed="false">Original</button><button aria-pressed="false">Softer folds</button><button aria-pressed="true">Pose response</button>
+</nav>
+<output aria-live="polite">Local compression deepens the folds. Stretching softens them.</output>
+</section>
+<section>
+<h2>Frames 204–227 &nbsp; · &nbsp; Speech</h2>
+<video controls playsinline preload="auto" src="evidence/strain.mp4"></video>
+<div class="line"><strong>24 fps · 1 second</strong><a href="evidence/strain.mp4" download>Download MP4</a></div>
+<small>The excerpt begins mid-word in “gave them warning” and plays once, followed by a silent half-speed replay. This five-sample preview uses estimated facial timing. The stills use 16 samples and a larger sensor crop.</small>
+</section>
+</main>
+<footer><span>Cycles CPU &nbsp; / &nbsp; 8aff452</span><a href="evidence/strain.jpg">Open all three stills</a></footer>
+<script>
+const buttons=[...document.querySelectorAll('button')], images=[...document.images];
+const notes=['The first version uses a narrow groove along each crease.',
+  'Broader folds soften the forehead. Their depth stays fixed through the performance.',
+  document.querySelector('output').textContent];
+buttons.forEach((button,i)=>button.onclick=()=>{
+  buttons.forEach((b,j)=>{
+    b.setAttribute('aria-pressed',String(i===j));
+    images[j].classList.toggle('active',i===j);
+    images[j].setAttribute('aria-hidden',String(i!==j));
+  });
+  document.querySelector('output').textContent=notes[i];
+});
+</script>
+</html>
