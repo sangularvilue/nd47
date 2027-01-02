@@ -145,7 +145,7 @@ export class GroundMaps {
       }
     }
   }
-  spans(rings, y) { const xs = []; for (const r of rings) for (let i = 0, k = r.length - 1; i < r.length; k = i++) { const [xa, ya] = r[i], [xb, yb] = r[k]; if ((ya > y) !== (yb > y)) xs.push(xa + (y - ya) * (xb - xa) / (yb - ya)); } return xs.sort((p, q) => p - q); }
+  spans(rings, y) { const xs = []; for (const r of rings) { const n = r.length; let p = r[n - 1], up = n && p[1] > y; for (let i = 0; i < n; i++) { const q = r[i], is = q[1] > y; if (is !== up) { xs.push(q[0] + (y - q[1]) * (p[0] - q[0]) / (p[1] - q[1])); up = is; } p = q; } } return xs.length > 1 ? xs.sort((p, q) => p - q) : xs; }
   poly(ch, o, hl, shrink = 0, range = R) {
     const { S, X0, Y0, A } = this, rings = [o, ...(hl || [])]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     const i0 = Math.max(0, Math.floor((x0 - range - X0) * S)), i1 = Math.min(this.W - 1, Math.ceil((x1 + range - X0) * S)), j0 = Math.max(0, Math.floor((y0 - range - Y0) * S)), j1 = Math.min(this.H - 1, Math.ceil((y1 + range - Y0) * S)), w = i1 - i0 + 1, h = j1 - j0 + 1; if (w < 1 || h < 1) return;
@@ -177,7 +177,7 @@ export class GroundMaps {
   wear(trees) { // a ring of thinner, shaded turf round a trunk, no two alike; soil only shows right at its foot
     for (const [x, y, s, needles, kind] of trees) { const fir = needles && !kind && s > 0.25; // under a fir hardly any grass: old needles and cones as far as the skirt reaches
       const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)) + (fir ? 0.5 + Math.min(1.1, s * 0.9) : 0), str = fir ? 0.86 + 0.1 * own(2) : 0.70 + 0.30 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
-      if (!fir) { const R = Math.min(8, 1.2 + 4.2 * s) * (0.9 + 0.3 * own(5)), m = Math.ceil(R * 1.3); for (let j = Math.max(0, j0 - m); j <= Math.min(this.H1 - 1, j0 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(this.W1 - 1, i0 + m); i++) { const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y) / R, v = 41 * Math.exp(-1.1 * d * d), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; } } // under the crown (up to 0.16): dry shade, a thinner sward
+      if (!fir) { const R = Math.min(8, 1.2 + 4.2 * s) * (0.9 + 0.3 * own(5)), m = Math.ceil(R * 1.3); for (let j = Math.max(0, j0 - m); j <= Math.min(this.H1 - 1, j0 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(this.W1 - 1, i0 + m); i++) { const u = this.X0 + i + 0.5 - x, w = this.Y0 + j + 0.5 - y, v = 41 * Math.exp(-1.1 * (u * u + w * w) / (R * R)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; } } // under the crown (up to 0.16): dry shade, a thinner sward
       for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y); if (d > r * 3.8) continue; /* nothing of it arrives there */ const q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** 2)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
     }
   }
