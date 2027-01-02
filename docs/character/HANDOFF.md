@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Celia and Imani · Highlights, crown and skin](sheen.html) · [Crown study](sheen.html#loft) · §§162–165
+
 [Imani and Celia · Face-framing locks](layers.html) · §§160–161
 
 [Imani · Lash movement](lashes.html) · [Blink comparison](evidence/fan.mp4) · §§158–159
@@ -2856,3 +2858,13 @@ CHARACTER_HDR=/workspace/hero/room.hdr bash tools/character/loft-proof.sh /dev/s
 58 Node tests passed and Chromium verified load, edit, saved value, exact sampled undo and preservation of actor identity and frame. Use the §160 and §162 outputs for the last command. I ran the export, Blender and filament commands individually followed by --assemble. The tests also caught a first draft in which the mobile shell did not change. After correction, all four tiers change shape without changing topology. Physical mobile performance was not retested.
 
 An early experiment moved crest heights by follicle and changed the part assignment. It opened a gap through Imani's hair. I discarded that approach. The accepted deformation depends on where each point is in space. Nearby fibres stay together even if their roots are far apart. It preserves guide roots and tips and fades toward the scalp. The largest connected region of low strand coverage enclosed by hair in the top 240 rows measured 697 px in the original, 1,487 in the rejected test and 296 after the revision. This diagnostic uses a 25% coverage threshold and includes natural gaps. It cannot certify collision clearance.
+
+## 165 · Paired review at 7620488
+
+[Highlights](sheen.html) · [Crown](sheen.html#loft) · [Skin](sheen.html#relief) · [Rejected gap experiment](evidence/loft-gap.webp) · [Counts](evidence/sheen.json)
+
+Use §§160 and 162–164, then copy the six paired WebPs and sheen.json to docs/character/evidence. Frame 135, 768 px square per source, 12 Cycles samples, the room HDR, 6× pigment sampling, .04 grain, AgX. The rejected experiment is an archived crop from the same lighting setup and is excluded from the regeneration scripts. The shoulder pairs use f866c2f and the skin comparisons use 2feecd1. The crown pairs use the guide paths in 7620488. The two crown settings retained byte-identical face and outfit buffers, textures, pose transforms, offsets, all follicles and tips. Imani moved 2,669 guides over 0.1 mm with peak displacement 11.89 mm. Celia moved 2,470 with peak displacement 12.09 mm. Celia's largest enclosed low-coverage area went from 174 to 56 pixels.
+
+I ran `node tools/character/sheen-page.cjs` against the checkout and again with STUDIO_URL=http://127.0.0.1:3000/ against the packaged preview. Chromium decoded both actors in every mode at 390 and 1366 px, with matching frame and actor links. These are viewport checks only. No mobile hardware measurements or new animated tests here.
+
+The softer highlights help Celia most. The new crown breaks up the smooth outline, but at 100 the right-hand crest on Celia has a pronounced ridge. Imani retains a dark serrated part. The hair still moves in large sections, and the faces still show similar tension around the mouth and eyes. Before another extended render, compare pigment edges and lid posture in motion and use individual reactions on the shared speech track.

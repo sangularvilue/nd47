@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hair and skin in close-up · Celia and Imani</title>
+<style>
+*{box-sizing:border-box}
+body{width:min(95%,1260px);margin:0 auto 5rem;background:#141717;color:#f1ede5;font:16px/1.55 system-ui,sans-serif}
+a{color:#b2e0d4;text-underline-offset:4px}
+header,nav,.controls,footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.65rem;align-items:center}
+header,footer{padding:1rem 0;color:#b6c0be;font-size:.9rem;border-bottom:1px solid #394341}
+h1{font-weight:540;letter-spacing:-.045em;font-size:clamp(2.1rem,5vw,4.1rem);line-height:1.08;margin:2rem 0 .8rem}
+p{max-width:70ch;color:#c6cdca;margin:.6rem 0 1.2rem}
+.controls{justify-content:flex-start;border-top:1px solid #394341;padding-top:1rem}
+button{font:inherit;font-size:.95rem;cursor:pointer;border:1px solid #556663;border-radius:2rem;background:transparent;color:inherit;padding:.52rem 1rem}
+button[aria-pressed=true]{background:#beeada;color:#11201c;border-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #ffcb86;outline-offset:3px}
+h2{margin:0;font-size:1.35rem;font-weight:520}
+article{margin:1.7rem 0 2.5rem}
+.crops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:1rem}
+.crops article{width:100%;max-width:640px;margin:1rem auto}
+figure{margin:.55rem 0}
+img{display:block;width:100%;height:auto}
+figcaption{display:grid;grid-template-columns:1fr 1fr;font-size:.9rem;color:#c6cdca;padding:.6rem 0}
+figcaption span:last-child{padding-left:.5rem}
+footer{border:0;border-top:1px solid #394341}
+</style>
+<header><span>ND47 &nbsp; / &nbsp; Character studies</span><a href="layers.html">Face-framing locks ↗</a></header>
+<main>
+<h1>Hair and skin in close-up</h1>
+<p>Compare three edits at the same moment in the reading. Select a study to change both pairs. Open a pair to inspect it at full resolution.</p>
+<div class="controls" aria-label="Close-up comparison" role="group">
+<button data-mode="sheen" aria-pressed="true">01 &nbsp; Highlights</button>
+<button data-mode="loft" aria-pressed="false">02 &nbsp; Crown shape</button>
+<button data-mode="relief" aria-pressed="false">03 &nbsp; Skin texture</button>
+</div>
+<p id="note" aria-live="polite"></p>
+<div id="portraits"></div>
+<details hidden id="gap">
+<summary>Why the first crown shape was rejected</summary>
+<p>The first attempt opened a gap above Imani’s temple. The revision keeps neighbouring strands together and preserves the part. From left to right, the crops show the original, the discarded test and the revision.</p>
+<a href="evidence/loft-gap.webp"><img src="evidence/loft-gap.webp" width="852" height="215" style="max-width:852px;margin-bottom:1rem" alt="The middle crop shows a dark gap at the outer temple. The right crop closes it."></a>
+</details>
+<footer><span>Frame 135 · Cycles CPU · AgX · 768 px per portrait</span><a href="evidence/sheen.json">Pixel measurements</a></footer>
+<p>Studio edits the shape with ribbons. Highlight and skin contrast adjustments run in the film renderer. These stills use the same room light, camera and exposure within each pair.</p>
+</main>
+<script type="module">
+const modes = {
+  relief: ['Added pore contrast', 'Shader relief only', 'Look at the nose and chin at full size. Both sides retain the same skin pigment and bump map. The right crop leaves out the extra contrast applied to surface relief after denoising.'],
+  sheen: ['Original contrast', 'Softer highlights', 'Look at the pale streaks above Celia’s temples and the silver waves on the right of Imani’s portrait. Both sides come from the same render. Only the contrast added to the strands changes.'],
+  loft: ['Original crown', 'Crown variation · 100', 'Compare the shape along the part and the height of the waves on each side. Both renders use the softer highlights.']
+};
+function show(mode) {
+  const [before, after, note] = modes[mode];
+  document.querySelector('#note').textContent = note;
+  for (const button of document.querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.mode === mode);
+  document.querySelector('#gap').hidden = mode !== 'loft';
+  const portraits = document.querySelector('#portraits');
+  portraits.replaceChildren();
+  portraits.classList.toggle('crops', mode === 'relief');
+  for (const name of ['Celia', 'Imani']) {
+    const picture = 'evidence/' + mode + '-' + name.toLowerCase() + '.webp';
+    const url = new URL('../../character.html', location.href);
+    url.search = new URLSearchParams({
+      take:'flow',cast:'ages',actor:name,frame:135,edit:'crownBreak',frontLayers:100,
+      crownBreak:mode === 'loft' ? 100 : 0,lashFan:100,weathering:name==='Imani'?100:0,
+      warmth:100,diction:100,attention:100,inflection:100,warning:100,response:100,settle:100,recovery:100
+    });
+    const section = document.createElement('article');
+    section.innerHTML = `<nav><h2>${name}</h2><a href="${url.href}">Edit ${name} ↗</a></nav>
+      <figure><a href="${picture}"><img width="${mode === 'relief' ? 640 : 1536}" height="${mode === 'relief' ? 348 : 768}"  src="${picture}" alt="${name}. Left, ${before}. Right, ${after}."></a>
+      <figcaption><span>${before}</span><span>${after}</span></figcaption></figure>`;
+    portraits.append(section);
+  }
+}
+for (const button of document.querySelectorAll('button')) button.onclick = () => {
+  history.replaceState(null, '', '#' + button.dataset.mode);
+  show(button.dataset.mode);
+};
+show(Object.hasOwn(modes, location.hash.slice(1)) ? location.hash.slice(1) : 'sheen');
+</script>
+</html>

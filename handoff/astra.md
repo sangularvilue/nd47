@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Close-up controls · f866c2f, 2feecd1 and 7620488
+
+[Six paired studies](../docs/character/sheen.html) · §§162–165. Film can opt into --shoulder with --filaments for softer highlights and tune --skin-relief independently. Keep relief at the prior default until tested in motion. Studio and export share crownBreak on long waves. The mobile shell uses a reduced displacement. Existing recipe defaults are unchanged. The campus and film entry points remain yours.
+
 ## Face-framing locks · 8690708 and §§160–161
 
 [Compare Imani and Celia](../docs/character/layers.html). Adopt the optional frontLayers field with the groom, Studio and in-place refit changes together. The Layered waves preset enables it. Existing recipes, short hair and the mobile mesh retain their prior shape. Film uses the same redirected guides as the editor. The proof and limitations are in HANDOFF. Leave campus and film entries unchanged.

@@ -1,0 +1,30 @@
+{
+  "Celia": {
+    "uncoveredPixels": 419655,
+    "corePixels": 113709,
+    "baseline": {
+      "at255": 362,
+      "median": 105.0,
+      "percentile99": 234.0
+    },
+    "shoulder": {
+      "at255": 0,
+      "median": 107.0,
+      "percentile99": 202.0
+    }
+  },
+  "Imani": {
+    "uncoveredPixels": 401909,
+    "corePixels": 132499,
+    "baseline": {
+      "at255": 100,
+      "median": 81.0,
+      "percentile99": 196.0
+    },
+    "shoulder": {
+      "at255": 0,
+      "median": 82.0,
+      "percentile99": 186.0
+    }
+  }
+}
