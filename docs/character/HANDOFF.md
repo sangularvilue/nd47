@@ -2516,3 +2516,9 @@ bash tools/character/bundle-proof.sh "$work/locks"
 ```
 
 The provisional uniform pull makes dark grooves by the temple. An independent Sol review of the first pre-correction Reed comparison preferred the original. Keep this experimental.
+
+## 143 · Varied separation and motion audit
+
+Each lock gets its own deterministic cohesion. Eighteen percent of guides receive a much weaker pull to break up the continuous ridges. On Reed this reduced average tip spacing from 8.885 to 8.090 mm, compared with 7.492 for the uniform pull. Measure the same seven child indices against their neighbours’ leaders on non-self guides longer than 30 mm. The most extreme arc-length correction is 11.42 mm, including the repair of folded segments. This method does not conserve individual fibre length.
+
+The §142 proof script also checks all five exported hair offsets in frame order 0, 119, 135, 211 and 216. With the static correction alone, Reed has zero reversals at rest but 690 angles over 90° on frame 135, down from 3,128. A rest-only check cannot detect this. The §51 Smile cache was rebuilt and all 64 Python tests passed.

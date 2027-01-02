@@ -58,6 +58,10 @@ def audit(work, actor):
     selected = (guide_lengths > 0.030) & (leaders != np.arange(count))
     report["leader_spacing_guides"] = int(selected.sum())
 
+    offsets = np.asarray(scene["hairOffsets"], dtype="f")
+    if offsets.shape != (len(scene["frames"]), 3) or not np.isfinite(offsets).all():
+        raise ValueError("Invalid hair offsets")
+    tip_weight = np.linspace(0, 1, steps, dtype="f")[None, :, None] ** 2
     lengths, reversals = {}, {}
     for mode, archive in (("original", original), ("bundled", bundled)):
         strands = archive["strands"].astype(float).reshape(COPIES, count, steps, 3)
@@ -68,7 +72,16 @@ def audit(work, actor):
         reversals[mode] = turns < 0
         tips = strands[:, :, -1]
         spacing = np.linalg.norm(tips[:, selected] - tips[:, leaders[selected]], axis=-1)
+        # Repeat the exact local displacement used by locks.bind_groom.
+        # The rigid head transform preserves angles.
+        posed_turns = []
+        for offset in offsets:
+            posed = archive["strands"] + tip_weight * offset
+            edge = np.diff(posed.astype(float), axis=1)
+            turn = np.sum(edge[:, :-1] * edge[:, 1:], axis=-1)
+            posed_turns.append(int(np.count_nonzero(turn < 0)))
         report[mode] = {
+            "posed_angle_reversals": posed_turns,
             "angle_reversals": int(reversals[mode].sum()),
             "mean_length_mm": round(float(lengths[mode].mean()) * 1000, 4),
             "mean_tip_to_leader_mm": round(float(spacing.mean()) * 1000, 4) if spacing.size else None,

@@ -72,6 +72,11 @@ def comb(guides, bend, tousled=False, separation=0):
         # wave and tip spring should not change who grows together.
         leaders = groups(np.asarray(guides, float).reshape(count, steps, 3))
         strength = separation * np.clip((length - 0.008) / 0.022, 0, 1)
+        # Vary cohesion by lock, then release some individual guides. A
+        # separate stream keeps child positions and pigment choices stable.
+        cohesion = np.random.default_rng(8821)
+        strength *= cohesion.uniform(0.26, 1, shape)[leaders]
+        strength *= np.where(cohesion.random(shape) < 0.18, 0.12, 1)
         paths = bundle(paths, leaders, strength)
         direction = _unit(np.gradient(paths, axis=1))
         out = np.cross(direction, side)
