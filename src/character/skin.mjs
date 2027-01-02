@@ -176,7 +176,7 @@ export function skinFolds(r) {
   return el;
 }
 
-export function foldNormals(source, folds) {
+export function foldNormals(source, folds, wear = null, amount = 0) {
   const el = document.createElement('canvas');
   el.width = source.width;
   el.height = source.height;
@@ -186,8 +186,9 @@ export function foldNormals(source, folds) {
   const p = image.data;
   const f = folds.getContext('2d').getImageData(0, 0, 1024, 1024).data;
   for (let i = 4096; i < p.length - 4096; i += 4) {
-    const dx = f[i + 7] - f[i - 1];
-    const dy = f[i + 4099] - f[i - 4093];
+    const j = i / 4;
+    const dx = f[i + 7] - f[i - 1] + (wear ? 5.1 * amount * (wear[j + 1] - wear[j - 1]) : 0);
+    const dy = f[i + 4099] - f[i - 4093] + (wear ? 5.1 * amount * (wear[j + 1024] - wear[j - 1024]) : 0);
     if (!dx && !dy) continue;
     const x = p[i] - 127.5 + 0.21 * dx;
     const y = p[i + 1] - 127.5 - 0.21 * dy;

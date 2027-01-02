@@ -2639,3 +2639,16 @@ The Soren cache comparison matched animation matrices, surface textures and ward
 The ten-actor audit samples the same Film facial geometry without the body renderer. It checks finite coordinates and exact retention of six central contact landmarks. Frames 120–143 with restraint had 128 turns before and zero after. Across all 186 samples per actor at frames 50–235, original smile went from 836 to 22 with 13 new turns and full restraint from 869 to 21 with 12 new turns. Max scaled displacement reached 1.313 mm. Full reading includes the tuning window. These are counts of triangle/frame events, not evidence of a visible inversion. The matched crops look nearly identical under sampling noise. No full-length retake was rendered. Review other clips and intermediate settings before adoption.
 
 The interactive report uses all three measurements. The narrow viewport test passed at 375 px and the served files matched local copies. The studio ZIP passed its integrity test.
+
+## 151 · Weathering in the shared skin chart
+
+Skin weathering is a saved 0–100 control for adult recipes. Zero bypasses both new fields. The Game map averages the fine relief over each 3 × 3 footprint. Studio and Film share the full 1536 atlas and tangent slopes. The distance mesh has no skin atlas. Changing to a younger growth stage clears the control. No campus changes.
+
+The furrows follow the ICT scan chart. Each has a narrow depression and broader asymmetric banks. Pigmentation combines seeded patches at different scales with local redness. These patterns are anchored by identity and UV, independent of the actor name, pose or amount. Depth does not respond to changing muscle tension yet. The first test had overly even forehead grooves and deep under-eye lines. A blind Sol review preferred the softer revision for naturalism but read it as middle-aged without the hair. This is a visual effect, not a chronological age estimate.
+
+```sh
+node --test --test-concurrency=1 tools/character/*test.mjs
+CHARACTER_CPU_CANVAS=1 node tools/character/weathering-ui.cjs
+```
+
+The browser test rebuilt Soren at frame 135, saved and undid the change, loaded a URL override and checked the younger actor bypass. The working volume filled during this pass. I removed only regenerable projection/*.npz intermediates in the old finish/tousled/passes cache. Existing EXRs, curve archives and all final media remain.

@@ -25,17 +25,27 @@ const audition = ages || mature || query.get('take') === 'audition';
 const choices = audition
   ? (await (await fetch(ages ? './assets/character/ages.json' : './assets/character/audition.json')).json()).map(validate)
   : cast;
+// Keep the matched portrait study separate from the published cast recipes.
+if (flow && !ages && query.get('variant') === 'soren-late') {
+  const late = validate(await (await fetch('./assets/character/soren-late.json')).json());
+  const slot = choices.findIndex(actor => actor.identity === late.identity);
+  if (slot < 0) throw Error('Missing Soren in the audition cast');
+  choices[slot] = late;
+}
 if (audition && query.get('contour') === '1')
   for (const actor of choices) Object.assign(actor, withContour(actor));
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
-const queryOffsets = ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness', 'restraint', 'smileBias', 'cornerSupport'];
+const queryOffsets = ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness', 'restraint', 'smileBias', 'cornerSupport', 'weathering'];
 for (const key of queryOffsets) {
   const [min, max] = schema[key];
   const value = Number(query.get(key));
   if (audition && query.has(key) && Number.isInteger(value) && value >= min && value <= max)
-    for (const actor of choices) actor[key] = value;
+    for (const actor of choices) {
+      if (key === 'weathering' && stageOf(actor).youth) continue;
+      actor[key] = value;
+    }
 }
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
 let reference = null,
@@ -77,7 +87,7 @@ function controls() {
   $('controls').replaceChildren();
   for (const [k, field] of Object.entries(fields[tab])) {
     const stage = stageOf(r);
-    if (stage.youth && ['beard', 'bust', 'bustShape', 'gray', 'age', 'maturity'].includes(k)) continue;
+    if (stage.youth && ['beard', 'bust', 'bustShape', 'gray', 'age', 'maturity', 'weathering'].includes(k)) continue;
     const spec = k === 'height' || k === 'weight' ? stage[k] : field;
     const label = document.createElement('label'),
       row = document.createElement('div'),

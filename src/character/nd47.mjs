@@ -1,3 +1,4 @@
+import { furrows } from './furrows.mjs';
 import { skinFolds, foldNormals } from './skin.mjs';
 import * as T from 'three';
 import { validate, tiers, readPack, fields } from './recipe.mjs';
@@ -235,12 +236,14 @@ export async function character(recipe, level = 'studio', performance = null) {
     surface = copy;
   }
   const folds = skin && skinFolds(r);
-  const tangent = normalMap ? new T.CanvasTexture(foldNormals(normalMap.normal, folds)) : null;
+  const wear = skin && r.weathering && r.growth === 'Adult' ? furrows(r.identity) : null;
+  const tangent = normalMap
+    ? new T.CanvasTexture(foldNormals(normalMap.normal, folds, wear, r.weathering)) : null;
   const actor = faceRig(
     r,
     tier,
     face,
-    skin ? skinMap(r, skin, tier.atlas, pigment, folds) : null,
+    skin ? skinMap(r, skin, tier.atlas, pigment, folds, wear) : null,
     tangent,
     normalMap ? new T.CanvasTexture(surface) : null,
     specular,

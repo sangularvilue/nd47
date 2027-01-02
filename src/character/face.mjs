@@ -1,3 +1,5 @@
+import { shadeFurrows } from './furrows.mjs';
+import { mottle } from './mottling.mjs';
 import { cornerRig } from './corners.mjs';
 import { smileResponse } from './restraint.mjs';
 import { tongueReachRig } from './tongue.mjs';
@@ -50,7 +52,7 @@ function texture(ctx) {
   return t;
 }
 // All marks live on the original ICT chart so the morphs cannot slide beneath them.
-export function skinMap(r, image, size, pigment, folds) {
+export function skinMap(r, image, size, pigment, folds, wear = null) {
   const youth = stageOf(r).youth;
   const ctx = canvas(size, (size * 2) / 3),
     neckNoise = rng(506);
@@ -137,7 +139,9 @@ export function skinMap(r, image, size, pigment, folds) {
           [0.032, 0.046, 0.058][c] * throat);
     }
   }
+  if (wear && !youth) shadeFurrows(px, size, wear, r.weathering);
   ctx.putImageData(data, 0, 0);
+  if (wear && !youth) mottle(ctx, r.identity, r.weathering);
   if (!youth && r.maturity) agePigment(ctx, r.maturity);
   const dot = (x, y, rx, ry, c, angle = 0) => {
     ctx.fillStyle = c;

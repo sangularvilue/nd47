@@ -78,7 +78,7 @@ export function changeStage(r, growth) {
     const fraction = (r[k] - from[k][2]) / (from[k][side] - from[k][2]);
     next[k] = Math.round(to[k][2] + fraction * (to[k][side] - to[k][2]));
   }
-  if (to.youth) Object.assign(next, { beard: 0, gray: 0, age: 0, maturity: 0, bust: 0, bustShape: 0 });
+  if (to.youth) Object.assign(next, { beard: 0, gray: 0, age: 0, maturity: 0, weathering: 0, bust: 0, bustShape: 0 });
   return validate(next);
 }
 export const fields = {
@@ -132,6 +132,7 @@ export const fields = {
     tone: '#c9957b',
     undertone: scale,
     age: amount,
+    weathering: amount,
     maturity: [0, 1, 0],
     lipDetail: [0, 100, 60],
     freckles: amount,
@@ -182,6 +183,7 @@ export const labels = {
   neckWidth: 'Neck width',
   strength: 'Identity blend',
   age: 'Age detail',
+  weathering: 'Skin weathering',
   lipDetail: 'Lip texture',
   maturity: 'Facial ageing · strength',
   tone: 'Skin tone',
@@ -229,7 +231,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { recession: 0, lidWeight: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, cornerSupport: 0, dentalShade: 0, crownRound: 0, maturity: 0, lipDetail: 60, ...r };
+  r = { recession: 0, lidWeight: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, cornerSupport: 0, dentalShade: 0, crownRound: 0, maturity: 0, weathering: 0, lipDetail: 60, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;
