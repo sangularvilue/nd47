@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from tufts import groups
+from tufts import groups, pose_strands
 
 
 ACTORS = ("Reed", "Soren")
@@ -23,6 +23,7 @@ def read_archives(work, actor, count, steps):
         path = work / f"{actor}-{mode}" / "curves.npz"
         with np.load(path) as archive:
             arrays = {key: archive[key] for key in expected}
+            arrays["repair"] = bool(archive.get("repair_bends", False))
         for key, shape in expected.items():
             if arrays[key].shape != shape:
                 raise ValueError(f"{path}: expected {key} shape {shape}, got {arrays[key].shape}")
@@ -76,11 +77,12 @@ def audit(work, actor):
         # The rigid head transform preserves angles.
         posed_turns = []
         for offset in offsets:
-            posed = archive["strands"] + tip_weight * offset
+            posed = pose_strands(archive["strands"], tip_weight, offset, archive["repair"])
             edge = np.diff(posed.astype(float), axis=1)
             turn = np.sum(edge[:, :-1] * edge[:, 1:], axis=-1)
             posed_turns.append(int(np.count_nonzero(turn < 0)))
         report[mode] = {
+            "repair_bends": archive["repair"],
             "posed_angle_reversals": posed_turns,
             "angle_reversals": int(reversals[mode].sum()),
             "mean_length_mm": round(float(lengths[mode].mean()) * 1000, 4),
@@ -110,6 +112,7 @@ def main():
     return int(
         any(
             report.get("new_angle_reversals", 0) > 0
+            or any(report.get("bundled", {}).get("posed_angle_reversals", []))
             or not all(report[key] for key in ("finite", "roots_exact", "radii_exact", "tint_exact"))
             for report in reports.values()
         )

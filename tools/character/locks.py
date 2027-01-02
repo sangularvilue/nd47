@@ -143,6 +143,7 @@ def bind_groom(head, take, interview=False, archive=None, tousled=False, bundled
     recipe = take["recipe"]
     # Limit extra crown volume for a buzz cut and for already curled hair.
     bend = min(1.0, recipe["length"] / 4) * min(1.0, (110 - recipe["curl"]) / 100)
+    repair = False
     if archive is None:
         strands, radii, tint = fibers(take["guides"], bend=bend, interview=interview)
     else:
@@ -154,7 +155,10 @@ def bind_groom(head, take, interview=False, archive=None, tousled=False, bundled
         strands, radii, tint = comb(take["guides"], bend, tousled=tousled, separation=separation)
         tint = silver_tint(tint, recipe["gray"])
         # Retain the actual posed inputs to Cycles for the detail pass.
-        np.savez(archive, strands=strands, radii=radii, tint=tint, pigment_gain=pigment_gain(recipe["gray"]))
+        repair = bool(separation)
+        flags = {"repair_bends": True} if repair else {}
+        np.savez(archive, strands=strands, radii=radii, tint=tint,
+                 pigment_gain=pigment_gain(recipe["gray"]), **flags)
     count, steps = strands.shape[:2]
     curves.add_curves([steps] * count)
     curves.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", radii.ravel())
@@ -169,8 +173,10 @@ def bind_groom(head, take, interview=False, archive=None, tousled=False, bundled
         if offsets.shape != (len(take["frames"]), 3) or not np.isfinite(offsets).all():
             raise ValueError("Invalid hair offsets")
 
+    from tufts import pose_strands
+
     def update(i):
-        curves.position_data.foreach_set("vector", (strands + tips * offsets[i]).ravel())
+        curves.position_data.foreach_set("vector", pose_strands(strands, tips, offsets[i], repair).ravel())
         curves.update_tag()
 
     return update

@@ -96,3 +96,11 @@ def relax_bends(strands):
             return
         strands[active[row], k + 1] = (points[row, k] + points[row, k + 2]) * 0.5
         active = active[np.unique(row)]
+
+
+def pose_strands(strands, tips, offset, repair=False):
+    """Shared posed positions for Cycles, pigment projection and the audit."""
+    posed = strands + tips * offset
+    if repair:
+        relax_bends(posed)
+    return posed

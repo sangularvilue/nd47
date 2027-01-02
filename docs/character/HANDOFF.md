@@ -2522,3 +2522,16 @@ The provisional uniform pull makes dark grooves by the temple. An independent So
 Each lock gets its own deterministic cohesion. Eighteen percent of guides receive a much weaker pull to break up the continuous ridges. On Reed this reduced average tip spacing from 8.885 to 8.090 mm, compared with 7.492 for the uniform pull. Measure the same seven child indices against their neighbours’ leaders on non-self guides longer than 30 mm. The most extreme arc-length correction is 11.42 mm, including the repair of folded segments. This method does not conserve individual fibre length.
 
 The §142 proof script also checks all five exported hair offsets in frame order 0, 119, 135, 211 and 216. With the static correction alone, Reed has zero reversals at rest but 690 angles over 90° on frame 135, down from 3,128. A rest-only check cannot detect this. The §51 Smile cache was rebuilt and all 64 Python tests passed.
+
+## 144 · Groom correction through motion
+
+A new repair_bends flag in the optional Cycles archive selects the same post-motion correction in locks.py and filaments.py. Existing archives omit the flag and retain exact prior displacement. Keep these modules together with tufts.py. The correction uses local midpoint updates at folds, with a bounded iteration count. It preserves the strand endpoints and does not mutate the rest pose. The proof now fails on any remaining posed angle above 90° in either bundled actor. This test checks the control polygon. It cannot detect intersections between hairs or with skin.
+
+```sh
+python tools/character/talking_study.py "$work/pair" --prepare-only
+SMILE_CACHE="$work/pair/smile" python -m unittest discover tools/character -p 'test_*.py'
+bash tools/character/bundle-proof.sh "$work/locks"
+python tools/character/bundle-check.py "$work/locks"
+```
+
+The Python suite passed all 65 tests. The two production archives had no reversals in the five poses, including frame 135 where the original had 3,128 on Reed and 1,817 on Soren. Re-run the pose audit after changing motion or trimming because the bounded solver has only been verified on these inputs.

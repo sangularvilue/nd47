@@ -88,3 +88,20 @@ class Tufts(TestCase):
         np.testing.assert_array_equal(hair[:, [0, -1]], saved[:, [0, -1]])
         delta = np.diff(hair, axis=1)
         self.assertTrue(((delta[:, 1:] * delta[:, :-1]).sum(-1) >= 0).all())
+
+    def test_pose_does_not_mutate_rest_or_shift_endpoints(self):
+        from tufts import pose_strands
+
+        # Terminal segment shorter than the animated displacement.
+        rest = np.zeros((1, 3, 3), dtype="f")
+        rest[0, :, 0] = [0, .002, .0021]
+        saved = rest.copy()
+        tips = np.array([0, .25, 1], dtype="f")[None, :, None]
+        offset = np.array([-.0004, 0, 0], dtype="f")
+        legacy = pose_strands(rest, tips, offset)
+        np.testing.assert_array_equal(legacy, saved + tips * offset)
+        self.assertGreater(legacy[0, 1, 0], legacy[0, 2, 0])
+        fixed = pose_strands(rest, tips, offset, True)
+        np.testing.assert_array_equal(rest, saved)
+        np.testing.assert_array_equal(fixed[:, [0, -1]], legacy[:, [0, -1]])
+        self.assertTrue((np.diff(fixed[0, :, 0]) > 0).all())

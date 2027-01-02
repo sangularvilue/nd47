@@ -110,6 +110,7 @@ class Filaments:
         with np.load(passes / "curves.npz") as hair:
             # Older caches store uncompressed tuft tint.
             self.strength *= float(hair.get("pigment_gain", 1))
+            self.repair = bool(hair.get("repair_bends", False))
             self.paths = hair["strands"]
             self.radii = hair["radii"]
             self.tint = np.log(np.clip(hair["tint"], 0.1, 5))
@@ -119,7 +120,9 @@ class Filaments:
         transform = self.transforms[frame]
         basis = self.camera.basis.copy()
         basis[2] *= -1
-        pose = self.paths + self.tips * self.offsets[frame]
+        from tufts import pose_strands
+
+        pose = pose_strands(self.paths, self.tips, self.offsets[frame], self.repair)
         view = pose @ (basis @ transform[:3, :3]).T + basis @ (transform[:3, 3] - self.camera.eye)
         points = np.ascontiguousarray(np.concatenate([view, self.radii], axis=2), dtype="f")
         paths = [self.camera.passes / "projection" / f"{frame:04d}.npz"]
