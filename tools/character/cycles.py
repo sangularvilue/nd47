@@ -41,13 +41,14 @@ if options - {
     "mouth",
     "oral",
     "eyes",
+    "expression",
     "nape",
     "chamber",
     "reflect",
     "transmit",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, relaxed, mouth, oral, eyes, nape, chamber, reflect, transmit and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, relaxed, mouth, oral, eyes, expression, nape, chamber, reflect, transmit and coverage"
     )
 if "relaxed" in options and (not tousled or "bundled" in options):
     raise ValueError("Relaxed requires tousled and is an alternative to bundled")
@@ -78,9 +79,13 @@ scene.render.use_persistent_data = True
 scene.render.resolution_x = size
 scene.render.resolution_y = size
 scene.render.resolution_percentage = 100
+if len(options & {"expression", "eyes", "mouth"}) > 1:
+    raise ValueError("Choose a single sensor crop")
+if "expression" in options:
+    scene.render.use_border = scene.render.use_crop_to_border = True
+    scene.render.border_min_x, scene.render.border_max_x = 0.25, 0.75
+    scene.render.border_min_y, scene.render.border_max_y = 0.20, 0.75
 if "eyes" in options:
-    if "mouth" in options:
-        raise ValueError("Choose a single sensor crop")
     scene.render.use_border = scene.render.use_crop_to_border = True
     scene.render.border_min_x, scene.render.border_max_x = 0.30, 0.70
     scene.render.border_min_y, scene.render.border_max_y = 0.44, 0.64

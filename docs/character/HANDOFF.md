@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Actor smile motion](evidence/restraint.mp4) · [Two faces](evidence/restraint.jpg) · [Face controls](../../character.html?take=flow&actor=Soren&frame=135&edit=restraint&restraint=100&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§147–148
+
 [Two portraits](evidence/portraits.jpg) · [Hair comparisons](evidence/bundle.jpg) · [Isolated correction](evidence/relaxed.jpg) · §§142–146
 
 [TH comparison](evidence/tongue.mp4) · [Open the Flow control](../../character.html?take=flow&actor=Reed&frame=106&lipFullness=100&warmth=100&attention=100&diction=100&inflection=100&warning=100&response=100&settle=100&recovery=100&tongue=100) · §§140–141
@@ -2583,3 +2585,24 @@ CHARACTER_CPU_CANVAS=1 node tools/character/tension-ui.cjs --bias
 The first suite exposed two round-trip regressions in the age roster. ages.json now includes both defaults. A separate new test incorrectly assumed the mobile pack retained expressive shapes. It now verifies exact identity-only geometry at that tier. At frame 135 of Warning, full restraint lowered the sampled mouth corners by 3.992–6.455 mm across ten actors. The six lip contact landmarks matched at frames 211 and 212. The audit covers eleven speech samples per actor per setting. No changes to the campus or its film entry point.
 
 [Cast and blink measurements](evidence/restraint-cast.json). The first pass left the blink channel alone but opened a gap up to 0.294 mm on previously closed left lids in Ellis and Imani at frame 123. The corrected response fades out cheek release as the lids descend. No measured central gap crossed from closed to open on the two blink samples. Maximum absolute change was 0.051 mm rounded up. Some original poses already have positive gaps, especially on the trailing right lid at 228. This is a regression check at the centre of each eye. It does not guarantee an airtight seal along the entire rim. Both editor tests passed, including live actor reuse and signed bias readout.
+
+## 148 · Smile comparison at 8b6e9d1
+
+[Clip](evidence/restraint.mp4) · [Matched crops](evidence/restraint.jpg) · [Full portraits](evidence/delivery-pair.jpg) · [Triangle diagnostics](evidence/restraint-turns.json)
+
+Use the §146 locks directory and §130 CPU environment. I reused the original portrait caches and ran the steps separately. The two changed stills were rendered before the blink fix. The five static samples have blink weights below 0.3 on both sides, so that fix is inactive there. The movie uses the correction. A new expression sensor crop in cycles.py keeps both brows, eyes and the mouth together.
+
+```sh
+bash tools/character/restraint-proof.sh "$work/locks" "$work/delivery"
+for a in Reed Soren; do
+  python tools/character/restraint-check.py "$work/locks/$a" "$work/delivery/$a"
+done
+bash tools/character/restraint-motion.sh "$work/locks" "$work/motion"
+python tools/character/restraint-check.py "$work/motion/cache0" "$work/motion/cache100" --report
+```
+
+Stills use §146 settings, frame 135, original on left and edited on right. Soren at 100 restraint above Reed at 10 with bias −95. Both pairs passed the still check, including identical poses on frame 211, unchanged animation matrices, outfit, groom inputs and textures. The nearer mouth corner releases on one side for Reed. Soren looks less like he is grinning through the line. An independent review still read Soren as middle-aged, with much of his age carried by hair. Both retain glassy eyes and regular teeth.
+
+Motion compares Soren at zero on left and 100 on right. Source frames 120–143, 24 fps, 480-square Cycles sensor, four samples with denoising, 240 × 264 per view. First second with licensed speech then a silent half-speed repeat. Both views blink, then the restrained face opens its eyes wider and shows less enamel. Timing remains estimated. This brief, grainy crop cannot establish live-action quality.
+
+The strict geometry check failed at 122. Use --report to enumerate the entire interval. Nineteen triangle normal differences over 90° across 11 frames between settings, one near the eye and 18 near the lip corners. Across successive frames the original had 100 such turns and restraint had 119. These include very small triangles and moving lids. A large normal change alone cannot establish inversion. Inspect source vertices around 6207 and 5674 before production adoption. Keep extreme settings experimental. The Node suite passed 156 tests after correcting blink support. Preview files matched the checkout, and the updated studio ZIP passed its integrity test.

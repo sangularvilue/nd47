@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Actor smile response · 8b6e9d1 and §§147–148
+
+Adopt restraint.mjs with face.mjs, recipe.mjs, nd47.mjs, studio.mjs and the normalized ages.json. Keep both defaults at zero. The clip mixer remains independent. See docs/character/evidence/restraint.jpg and restraint.mp4 before using extremes. The motion audit flags tiny triangles near the lip corners and eye. Treat full restraint as experimental. No campus changes.
+
 ## Short hair experiments · 1b2208d and §§142–146
 
 Keep the current look by default. For a controlled Cycles test, use tousled passes relaxed with cycles.py, locks.py, comb.py, tufts.py and filaments.py together. This repairs sharp bends after motion. The alternative bundled flag changes the cut using recipe separation and should remain experimental. See docs/character/evidence/relaxed.jpg and portraits.jpg. No campus, browser or schema changes.
