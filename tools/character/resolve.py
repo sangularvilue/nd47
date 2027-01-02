@@ -127,7 +127,21 @@ def enable_hdr(handle):
     setter(handle, b"hdr", True)
 
 
-def resolve(path, device, processor, grain, gain=None, reflection=None, *, linear=False, lashes=False):
+def pigment_shoulder(rgb, gain):
+    """Apply strand contrast in display log odds while retaining channel ratios.
+
+    Map peak m to m*g/(1-m+m*g). For a positive multiplier g the
+    mapped peak stays in [0,1]. Uncovered pixels have g=1. Use the same
+    scale on every channel to keep warm glints from clipping red first.
+    """
+    if gain.shape != rgb.shape[:2] or not np.isfinite(gain).all() or np.any(gain <= 0):
+        raise ValueError("Expected a finite, positive strand gain per pixel")
+    peak = np.clip(np.max(rgb, axis=-1), 0, 1)
+    return gain / (1 + peak * (gain - 1))
+
+
+def resolve(path, device, processor, grain, gain=None, reflection=None, *, linear=False,
+            lashes=False, shoulder=False):
     with OpenEXR.File(str(path), separate_channels=True) as exr:
         channels = exr.channels()
 
@@ -146,6 +160,12 @@ def resolve(path, device, processor, grain, gain=None, reflection=None, *, linea
         albedo = get("Denoising Albedo")
         if gain is None and "ViewLayer.Strand.B" in channels:
             gain = strand_gain(get("Strand"))
+        # Keep skin and lash detail independent of the strand response.
+        pigment = gain if shoulder else None
+        if shoulder:
+            if pigment is None:
+                raise ValueError("Pigment shoulder requires strand data")
+            gain = None
         if lashes:
             if "ViewLayer.Lash.R" not in channels:
                 raise ValueError("Render the Lash pass before applying lash contrast")
@@ -181,6 +201,8 @@ def resolve(path, device, processor, grain, gain=None, reflection=None, *, linea
     if linear:
         processor.applyRGB(rgb)
         np.clip(rgb, 0, 1, out=rgb)
+    if pigment is not None:
+        rgb *= pigment_shoulder(rgb, pigment)[:, :, None]
     if gain is not None:
         if gain.shape != (h, w) or not np.isfinite(gain).all():
             raise ValueError(f"Invalid projected strand gain for {path}")

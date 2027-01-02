@@ -2819,3 +2819,15 @@ The 53 tests in the combined run passed. The subsequent centre-part regression p
 Frame 135 of the warning reading, 768 square, 12 samples, tousled Cycles passes, AgX, 6× filament sampling, .04 grain and visible-lash detail. Left is 0 and right is 100. Both use full lash fan. Imani has weathering at 100 and Celia at 0. The renderer used the same lighting and optics for each pair. §160 collects the commands into one script. I ran export, render and resolve in stages, then ran the assembly mode on those results. Imani's left image used the §159 frame 135 cache at slot 12 with the equivalent fan flag. I re-exported her control at the same five poses as the variant for geometry comparison. Copy the two layers-*.jpg files from the proof directory into docs/character/evidence.
 
 The new locks interrupt the smooth arch at the temples. Imani's front curls echo each other, the crown is still too even and the part looks serrated. Celia's gold streaks are especially strong. Keep this as an optional edit. Revisit crown lift, pigment contrast and curl timing independently. The portraits also show similar smiles, conspicuous enamel and waxy skin. No new speech or photorealism claim follows from the hair comparison.
+
+## 162 · Film pigment highlight control
+
+The projected log-pigment field previously multiplied the entire display RGB value even in strong highlights. Optional `--shoulder` in filaments.py maps the peak channel m to m·g/(1−m+m·g), preserving channel ratios. Skin and lash gains stay independent. This is a display contrast adjustment, with no change to the physical curve shader. Filaments now accepts `--out` to keep the original frames. The same switch is available in speech.py with `--filaments` and recorded in its report. Defaults preserve existing resolves.
+
+```sh
+(cd tools/character && python -m unittest test_filaments test_hair_light test_motion test_silver)
+python tools/character/speech.py --help
+bash tools/character/sheen-proof.sh /dev/shm/layers /dev/shm/sheen
+```
+
+Use the §160 passes. I ran filaments per actor, followed by the last command with --assemble. Seventeen tests passed. I checked the speech CLI and did not render a new speech sequence. On the original lossless 768 px resolves, no pixel outside the Cycles Strand pass changed. At coverage over 95%, Celia went from 362 pixels with a channel at 255 to zero among 113,709. Imani went from 100 to zero among 132,499. The brightest waves also lose some fine contrast, especially on Imani. Check temporal stability before adopting it as the standard film treatment.

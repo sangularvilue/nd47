@@ -193,6 +193,7 @@ def render():
         type=Path,
         help="Optional compiled curve rasterizer for the combed or tousled look",
     )
+    parser.add_argument("--shoulder", action="store_true", help="Limit bright projected filament contrast")
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--grain", type=float, default=0.06)
@@ -205,6 +206,8 @@ def render():
         help="Reuse verified unchanged EXRs after a face-only edit",
     )
     args = parser.parse_args()
+    if args.shoulder and not args.filaments:
+        parser.error("--shoulder requires --filaments")
     if args.filaments and (args.look not in ("combed", "tousled") or not args.filaments.is_file()):
         parser.error("--filaments requires --look combed or tousled and a shared library")
     if args.stable_hair and args.look != "interview":
@@ -301,7 +304,7 @@ def render():
             gain = motion.filtered(i) if motion else None
             if args.filaments:
                 gain = hair.gain(i)
-            resolve(frames / f"{i:04}.exr", device, processor, args.grain, gain).save(
+            resolve(frames / f"{i:04}.exr", device, processor, args.grain, gain, shoulder=args.shoulder).save(
                 frames / f"{i:04}.png"
             )
     finally:
@@ -351,6 +354,7 @@ def render():
     if args.filaments:
         report["filaments"] = {
             "ss": hair.ss,
+            "shoulder": args.shoulder,
             "projectionHits": hair.hits,
             "strength": hair.strength,
             "librarySha256": hashlib.sha256(args.filaments.read_bytes()).hexdigest(),

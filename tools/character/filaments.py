@@ -155,7 +155,11 @@ if __name__ == "__main__":
     parser.add_argument("--grain", type=float, default=0.055)
     parser.add_argument("--strength", type=float, default=1.15)
     parser.add_argument("--lash-detail", action="store_true", help="Use visible Lash coverage from the matching Cycles passes")
+    parser.add_argument("--shoulder", action="store_true", help="Compress projected pigment contrast near white")
+    parser.add_argument("--out", type=Path, help="Separate directory for resolved PNGs")
     args = parser.parse_args()
+    out = args.out or args.passes
+    out.mkdir(parents=True, exist_ok=True)
     filaments = Filaments(args.cache, args.passes, args.library, args.ss, args.strength)
     processor = agx()
     device = oidn.NewDevice()
@@ -163,6 +167,7 @@ if __name__ == "__main__":
     try:
         for path in sorted(args.passes.glob("*.exr")):
             gain = filaments.gain(int(path.stem))
-            resolve(path, device, processor, args.grain, gain, lashes=args.lash_detail).save(path.with_suffix(".png"))
+            resolve(path, device, processor, args.grain, gain, lashes=args.lash_detail,
+                    shoulder=args.shoulder).save(out / (path.stem + ".png"))
     finally:
         oidn.ReleaseDevice(device)

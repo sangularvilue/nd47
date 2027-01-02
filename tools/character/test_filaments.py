@@ -139,3 +139,28 @@ class ProjectedCache(TestCase):
             self.assertFalse(hit)
             _, hit = cached_field([p], key, 4, lambda: src)
             self.assertFalse(hit)
+
+
+class PigmentShoulder(TestCase):
+    def test_white_and_black_endpoints_and_monotonicity(self):
+        from resolve import pigment_shoulder
+
+        m = np.linspace(0, 1, 501, dtype='f')[None, :, None]
+        rgb = m * np.array([1, .67, .25], dtype='f')
+        for g in (.53, 1, 1.53):
+            gain = np.full(m.shape[:2], g, 'f')
+            result = rgb * pigment_shoulder(rgb, gain)[..., None]
+            np.testing.assert_array_equal(result[:, [0,-1]], rgb[:, [0,-1]])
+            self.assertTrue(np.all(np.diff(result, axis=1) > 0))
+            np.testing.assert_allclose(result[..., 1], .67 * result[..., 0], atol=1e-7)
+            np.testing.assert_allclose(result * pigment_shoulder(result, 1 / gain)[..., None], rgb, atol=3e-7)
+            if g == 1:
+                np.testing.assert_array_equal(result, rgb)
+
+    def test_invalid_pigment(self):
+        from resolve import pigment_shoulder
+
+        image = np.ones((2, 2, 3), 'f')
+        for gain in (np.ones((1, 2)), np.zeros((2, 2)), np.full((2, 2), np.nan)):
+            with self.assertRaises(ValueError):
+                pigment_shoulder(image, gain)
