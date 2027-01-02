@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import os
+import ctypes
 import sys
 
 import numpy as np
@@ -89,7 +90,44 @@ def add_reflection(color, reflected, coverage):
     return color + reflected
 
 
-def resolve(path, device, processor, grain, gain=None, reflection=None):
+def lash_gain(mask):
+    """Restore contrast only on visible, locally isolated lash samples."""
+    if mask.ndim != 2 or not np.isfinite(mask).all():
+        raise ValueError("Invalid lash coverage")
+    visible = np.clip(mask, 0, 1)
+    # A broad solid line is already retained by the denoiser. Keep the
+    # root line neutral and avoid a light fringe outside the shafts.
+    broad = visible
+    for axis in (0, 1):
+        padding = [(0, 0), (0, 0)]
+        padding[axis] = (2, 2)
+        padded = np.pad(broad, padding, mode="edge")
+        index = np.arange(mask.shape[axis])
+        broad = sum(padded.take(index + i, axis) * w
+                    for i, w in enumerate((1, 4, 6, 4, 1))) / 16
+    # Suppress isolated Monte Carlo hits. A shaft should continue in
+    # roughly opposite directions, even when it crosses pixel corners.
+    padded = np.pad(visible, 1, mode="edge")
+    h, w = visible.shape
+    def neighbor(i, j):
+        return padded[1+i:1+i+h, 1+j:1+j+w]
+    along = np.maximum.reduce([
+        (neighbor(i, j) * neighbor(-i, -j)) ** 0.5
+        for i, j in ((1, 0), (0, 1), (1, -1), (1, 1))
+    ])
+    stable = np.minimum(visible, 0.36 * visible + 0.64 * along)
+    return 1 - np.clip((stable - broad) * 0.47, 0, 0.18)
+
+
+def enable_hdr(handle):
+    # The pinned oidn 1.4.3 Python wrapper omits this public C API call.
+    setter = oidn.__lib_oidn.oidnSetFilter1b
+    setter.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_bool]
+    setter.restype = None
+    setter(handle, b"hdr", True)
+
+
+def resolve(path, device, processor, grain, gain=None, reflection=None, *, linear=False, lashes=False):
     with OpenEXR.File(str(path), separate_channels=True) as exr:
         channels = exr.channels()
 
@@ -108,11 +146,17 @@ def resolve(path, device, processor, grain, gain=None, reflection=None):
         albedo = get("Denoising Albedo")
         if gain is None and "ViewLayer.Strand.B" in channels:
             gain = strand_gain(get("Strand"))
+        if lashes:
+            if "ViewLayer.Lash.R" not in channels:
+                raise ValueError("Render the Lash pass before applying lash contrast")
+            lash = lash_gain(channels["ViewLayer.Lash.R"].pixels.astype("f"))
+            gain = lash if gain is None else gain * lash
         if "ViewLayer.Skin.B" in channels:
             skin = skin_gain(get("Skin"))
             gain = skin if gain is None else gain * skin
-    processor.applyRGB(color)
-    np.clip(color, 0, 1, out=color)
+    if not linear:
+        processor.applyRGB(color)
+        np.clip(color, 0, 1, out=color)
     result = np.empty_like(color)
     h, w = color.shape[:2]
     handle = oidn.NewFilter(device, "RT")
@@ -124,6 +168,8 @@ def resolve(path, device, processor, grain, gain=None, reflection=None):
             ("output", result),
         ]:
             oidn.SetSharedFilterImage(handle, key, a, oidn.FORMAT_FLOAT3, w, h)
+        if linear:
+            enable_hdr(handle)
         oidn.CommitFilter(handle)
         oidn.ExecuteFilter(handle)
         error = oidn.GetDeviceError(device)
@@ -132,6 +178,9 @@ def resolve(path, device, processor, grain, gain=None, reflection=None):
     finally:
         oidn.ReleaseFilter(handle)
     rgb = (1 - grain) * result + grain * color
+    if linear:
+        processor.applyRGB(rgb)
+        np.clip(rgb, 0, 1, out=rgb)
     if gain is not None:
         if gain.shape != (h, w) or not np.isfinite(gain).all():
             raise ValueError(f"Invalid projected strand gain for {path}")
@@ -154,7 +203,11 @@ if __name__ == "__main__":
             raise FileNotFoundError(f"No EXR passes in {src}")
         for path in files:
             reflection = Path(sys.argv[4]) / path.name if len(sys.argv) > 4 else None
-            resolve(path, device, processor, grain, reflection=reflection).save(
+            resolve(
+                path, device, processor, grain, reflection=reflection,
+                linear=os.getenv("CHARACTER_LINEAR") == "1",
+                lashes=os.getenv("CHARACTER_LASH_DETAIL") == "1",
+            ).save(
                 dst / (path.stem + ".png")
             )
     finally:

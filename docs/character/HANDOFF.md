@@ -2760,3 +2760,25 @@ node tools/character/listener-page.cjs
 The first second is frames 204–227 with the same licensed speech on both sides, followed by one silent replay at half speed. Verified 72 frames at 544 × 300 with a three-second AAC track. The head-relative projected binocular pupil step peaked at 0.86 px in the original and 1.88 px in the alternate, with shifts over a pixel at 214 and 215. All 24 samples retained at least 75% geometric visibility of both pupils. The median distance between the predicted pupil and measured dark patch was 1.06 px and 0.98 px respectively. These are estimates at the actual sensor resolution. Highlights and lash shadows affect the dark patch. The larger glance is easier to see, but the eye surfaces still look glassy. The short excerpt cannot establish natural conversation or photorealism.
 
 The local Python server ignored byte ranges, preventing the frame buttons from seeking. The page now loads the 886 kB video as a seekable blob over HTTP. All three seeks and replay passed at 375 and 1280 px on both checkout and staged page. The served assets and rebuilt ZIP were verified.
+
+## 158 · Film lash fan and visible coverage
+
+Use the §130 CPU environment and serve the checkout at 4173. The Film WebGL lines and Cycles curves share the same 336 attachments. The saved lashFan field ranges from 0 to 100 with a zero fallback. It lifts and lengthens upper lashes toward the centre and increases shaft width and lower length. The earlier guide arrays were verified unchanged. Studio, Game and Mobile retain their existing detail levels. The optional fan render flag forces full strength on old caches. Otherwise the tousled path reads the saved recipe.
+
+```sh
+node --test --test-concurrency=1 tools/character/{lashes,lid-weight,aging,profile,contour}-test.mjs
+python -m unittest discover -s tools/character -p test_eyelids.py
+python -m unittest discover -s tools/character -p test_strands.py
+CHARACTER_CPU_CANVAS=1 node tools/character/fan-ui.cjs
+bash tools/character/fan-proof.sh "$work/fan"
+for x in 0 50 100; do
+  python tools/character/lash-guides.py "$work/fan/cache" "$work/fan/guide$x.bin" --fan "$x"
+  node tools/character/lash-parity.mjs "$work/fan/cache" "$work/fan/guide$x.bin" "$x"
+done
+```
+
+The guide baker writes the neutral portable asset and endpoint factors. The fan argument affects only the sampled binary reference. Each setting compared 26,208 points across 13 poses with maximum coordinate error 7.46e-9 m or less. The first live test showed a stale WebGL vertex buffer after changing the guide evaluator. Copying updated positions into the bound buffer fixed it. The editor then passed URL load at 100, an in-place edit to 38, save and exact undo at the same frame. The focused tests passed 19 Node and 7 Python.
+
+Cycles writes a Lash coverage pass with tousled passes. CHARACTER_LASH_DETAIL=1 uses contrast only where the renderer saw actual curves. It suppresses isolated hits and leaves dense interiors alone. Default resolve is unchanged. The alternate pane lighting and CHARACTER_LINEAR=1 HDR filter order are research switches only. The latter uses the pinned OIDN 1.4.3 C API. I tested both on frame 135 before the environment restart. The window reflection read darker and glassier to a blind Sol reviewer. Filtering before AgX did little for shaft visibility. Keep the original lighting and display resolve for this study.
+
+Storage note · I compressed scene.json for the five historical scratch/take through scratch/take5 exports beside their already compressed face buffers. Each scene.json.zst decompressed byte-identically before removing the uncompressed copy. Restore a needed file with zstd -d in its folder. The Cloud restart cleared temporary shared-memory caches. The final proof was re-exported after restart.

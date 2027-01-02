@@ -20,7 +20,7 @@ def lash_grid(part):
 
 
 class Lashes:
-    def __init__(self, part):
+    def __init__(self, part, *, fan=0):
         grid = lash_grid(part)
         rng = np.random.default_rng(3185)
         # Three slightly separated follicles feed each small fan. The tip
@@ -66,6 +66,17 @@ class Lashes:
         self.pitch[lower] += variation.normal(0, 0.12, (lower.sum(), 1))
         self.length[lower] *= variation.uniform(0.53, 1.08, (lower.sum(), 1))
         width[lower] *= variation.uniform(0.68, 1.04, lower.sum())
+        if not 0 <= fan <= 1:
+            raise ValueError("Lash fan must be normalized")
+        if fan:
+            # Increase lift through the middle of the upper lid. Follicles
+            # and the radius taper stay bound to the speaking face.
+            lift = np.random.default_rng(678)
+            curl = np.repeat(lift.uniform(0.11, 0.34, n // 3), 3)
+            self.pitch[upper] += fan * curl[upper, None] * t[None, 1:] ** 0.65
+            self.length[upper] *= (1 + fan * 0.18 * arch[upper, None])
+            self.length[lower] *= 1 + fan * 0.21
+            width *= 1 + fan * np.where(upper, 0.10, 0.14)
         self.radii = (width[:, None] * (1 - 0.94 * t**2.2)).astype("f")
 
     def _sample(self, vertices):
@@ -87,10 +98,10 @@ class Lashes:
         return path.astype("f")
 
 
-def bind_eyelids(head, part, color):
+def bind_eyelids(head, part, color, *, fan=0, coverage=False):
     import bpy
 
-    groom = Lashes(part)
+    groom = Lashes(part, fan=fan)
     curves = bpy.data.hair_curves.new("Lashes")
     obj = bpy.data.objects.new(curves.name, curves)
     bpy.context.scene.collection.objects.link(obj)
@@ -111,6 +122,10 @@ def bind_eyelids(head, part, color):
     shader.inputs["Random Roughness"].default_value = 0.09
     shader.inputs["IOR"].default_value = 1.47
     tree.links.new(shader.outputs[0], tree.nodes["Material Output"].inputs["Surface"])
+    if coverage:
+        mask = tree.nodes.new("ShaderNodeOutputAOV")
+        mask.aov_name = "Lash"
+        mask.inputs["Color"].default_value = (1, 1, 1, 1)
     curves.materials.append(material)
 
     def update(vertices):

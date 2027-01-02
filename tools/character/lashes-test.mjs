@@ -52,3 +52,52 @@ test('upper lash roots ride each lid independently through signed weight edits',
     assert.ok(moved >= 80, 'moving roots ' + moved);
   }
 });
+
+test('lash fan is reversible, preserves roots and shares no mutable guide edits', async () => {
+  const { styleLashes } = await import('../../src/character/lashes.mjs');
+  const { validate, cast } = await import('../../src/character/recipe.mjs');
+  const { lashFan, ...legacy } = cast[0];
+  assert.equal(validate(legacy).lashFan, 0);
+  const before = structuredClone(groom);
+  const styled = styleLashes(groom, 100);
+  const half = styleLashes(groom, 50);
+  for (const key of ['pitch', 'length', 'radii'])
+    half[key].forEach((v, i) => assert.ok(Math.abs(v - (styled[key][i] + groom[key][i]) / 2) < 1e-8));
+  for (const value of [-1, 101, '5', NaN]) {
+    assert.throws(() => styleLashes(groom, value));
+    assert.throws(() => validate({ ...legacy, lashFan: value }));
+  }
+  const base = lashPaths(face.src, face.pos, groom)(face.pos);
+  const next = lashPaths(face.src, face.pos, styled)(face.pos);
+  for (let i = 0; i < base.length; i += 18) {
+    assert.deepEqual(next.slice(i, i + 3), base.slice(i, i + 3));
+    assert.notDeepEqual(next.slice(i + 15, i + 18), base.slice(i + 15, i + 18));
+  }
+  assert.equal(styleLashes(groom, 0), groom);
+  assert.deepEqual(groom, before);
+});
+
+test('editing in place updates the displayed line buffer through subsequent animation', async () => {
+  const { bindLashes } = await import('../../src/character/lashes.mjs');
+  const skin = face.pos.slice();
+  let lines;
+  const actor = {
+    head: { add(value) { lines = value; } },
+    mesh: { geometry: { attributes: { position: { array: skin } } },
+      material: Object.keys(face.groups).map(() => ({})) },
+  };
+  const update = bindLashes(actor, face, groom);
+  const buffer = lines.geometry.attributes.position.array;
+  const original = buffer.slice();
+  update(100);
+  const styled = buffer.slice();
+  assert.notDeepEqual(styled, original);
+  for (let i = 1; i < skin.length; i += 3) skin[i] += 0.002;
+  update(100);
+  for (let i = 1; i < buffer.length; i += 3) assert.ok(Math.abs(buffer[i] - styled[i] - 0.002) < 1e-7);
+  skin.set(face.pos);
+  update(0);
+  assert.deepEqual(buffer, original);
+  lines.geometry.dispose();
+  lines.material.dispose();
+});

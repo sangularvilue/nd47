@@ -37,7 +37,7 @@ if (audition && query.get('contour') === '1')
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 // Match the sustained reading rendered before the optional orbital response.
 if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
-const queryOffsets = ['lidWeight', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness', 'restraint', 'smileBias', 'cornerSupport', 'weathering'];
+const queryOffsets = ['lidWeight', 'lashFan', 'dentalShade', 'crownRound', 'recession', 'speechTension', 'lipFullness', 'restraint', 'smileBias', 'cornerSupport', 'weathering'];
 for (const key of queryOffsets) {
   const [min, max] = schema[key];
   const value = Number(query.get(key));

@@ -55,9 +55,22 @@ export function lashPaths(source, rest, groom) {
   };
 }
 
+export function styleLashes(groom, amount) {
+  if (!Number.isFinite(amount) || amount < 0 || amount > 100) throw Error('Invalid lash fan');
+  if (!amount) return groom;
+  const t = amount / 100;
+  const pitch = groom.pitch.map((v, i) =>
+    v + t * groom.fan[Math.floor(i / 5)][0] * ((1 + i % 5) / 5) ** 0.65);
+  const length = groom.length.map((v, i) => v * (1 + t * groom.fan[Math.floor(i / 5)][1]));
+  const radii = groom.radii.map((v, i) => v * (1 + t * groom.fan[Math.floor(i / 6)][2]));
+  return { ...groom, pitch, length, radii };
+}
+
 export function bindLashes(actor, asset, groom) {
   const skin = actor.mesh.geometry.attributes.position.array;
-  const update = lashPaths(asset.src, skin, groom);
+  const rest = skin.slice();
+  let update = lashPaths(asset.src, rest, groom);
+  let current = 0;
   const geometry = new T.BufferGeometry();
   const vertices = new T.BufferAttribute(update(skin), 3).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute('position', vertices);
@@ -78,8 +91,16 @@ export function bindLashes(actor, asset, groom) {
   actor.head.add(lashes);
   // Preserve the original card vertices and groups for export and animation.
   actor.mesh.material[Object.keys(asset.groups).indexOf('lashes')].visible = false;
-  return () => {
-    update(skin);
+  return (amount = 0) => {
+    if (amount !== current) {
+      const styled = styleLashes(groom, amount);
+      update = lashPaths(asset.src, rest, styled);
+      styled.radii.forEach((radius, i) => { rgba[i * 4 + 3] = Math.min(0.62, radius * 7600); });
+      geometry.attributes.color.needsUpdate = true;
+      current = amount;
+    }
+    const positions = update(skin);
+    if (positions !== vertices.array) vertices.array.set(positions);
     vertices.needsUpdate = true;
   };
 }

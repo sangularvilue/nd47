@@ -4,10 +4,24 @@ from unittest import TestCase, main
 
 import numpy as np
 
-from resolve import strand_gain
+from resolve import strand_gain, lash_gain
 
 
 class StrandGain(TestCase):
+    def test_lash_detail_is_local_and_prefers_continuous_fibres(self):
+        mask = np.zeros((32, 40), "f")
+        mask[4:22, 12] = 0.4
+        mask[12, 22] = 0.4
+        mask[5:17, 28:36] = 1
+        gain = lash_gain(mask)
+        np.testing.assert_array_equal(gain[mask == 0], 1)
+        self.assertEqual(gain[10, 31], 1)
+        self.assertLess(gain[12, 12], gain[12, 22])
+        self.assertGreaterEqual(gain.min(), 0.81999)
+        mask[4, 2] = np.nan
+        with self.assertRaises(ValueError):
+            lash_gain(mask)
+
     def test_flat_tint_survives_partial_coverage(self):
         mask = np.random.default_rng(96).uniform(size=(33, 27)).astype("f")
         pigment = mask[..., None] * np.array([0.9, 0.75, 1], "f")

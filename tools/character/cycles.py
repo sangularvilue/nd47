@@ -41,6 +41,8 @@ if options - {
     "mouth",
     "oral",
     "thinrim",
+    "pane",
+    "fan",
     "eyes",
     "expression",
     "nape",
@@ -49,12 +51,18 @@ if options - {
     "transmit",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, relaxed, mouth, oral, thinrim, eyes, expression, nape, chamber, reflect, transmit and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, bundled, relaxed, mouth, oral, thinrim, pane, fan, eyes, expression, nape, chamber, reflect, transmit and coverage"
     )
 if "relaxed" in options and (not tousled or "bundled" in options):
     raise ValueError("Relaxed requires tousled and is an alternative to bundled")
 if "bundled" in options and not tousled:
     raise ValueError("Bundled guides require the tousled portrait rig")
+fan = "fan" in options
+if fan and not tousled:
+    raise ValueError("fan requires the tousled portrait rig")
+pane = "pane" in options
+if pane and not tousled:
+    raise ValueError("pane requires the tousled portrait rig")
 oral = "oral" in options
 if oral and not tousled:
     raise ValueError("Oral shading requires the tousled portrait rig")
@@ -112,6 +120,7 @@ if lobe == "reflect":
 if interview:
     scene.view_layers[0].aovs.add().name = "Strand"
 if tousled and "passes" in options:
+    scene.view_layers[0].aovs.add().name = "Lash"
     scene.view_layers[0].aovs.add().name = "Eye"
     scene.view_layers[0].aovs.add().name = "Skin"
 scene.view_settings.view_transform = "AgX"
@@ -557,7 +566,8 @@ if tousled:
     shade_eyes = bind_lid_shade(objects, take["meshes"], head_id, "irisSlope" in take.get("optics", {}) and not chamber)
 
     update_lids = bind_eyelids(
-        objects[head_id], take["meshes"][head_id], take["meshes"][hair_id]["mats"][0]["color"]
+        objects[head_id], take["meshes"][head_id], take["meshes"][hair_id]["mats"][0]["color"],
+        fan=1 if fan else take["recipe"].get("lashFan", 0) / 100, coverage="passes" in options,
     )
 if outfit is not None:
     # Each side of a UV boundary has its own vertex. Subdividing the two
@@ -644,7 +654,7 @@ if tousled:
         ((0.41, 0.34, -0.68), 3.8, 0.42, (1.0, 0.90, 0.77)),
         ((-0.20, 0.17, 0.87), 2.85, 0.21, (0.97, 0.98, 1.0)),
     ]
-for offset, energy, width, rgb in lights:
+for light_index, (offset, energy, width, rgb) in enumerate(lights):
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))
     multiplier = 3 if "body" in options else 1
     l.data.energy = energy * multiplier**2 * (0.075 if location and not window else 1)
@@ -652,6 +662,16 @@ for offset, energy, width, rgb in lights:
     l.data.size = width * multiplier
     l.data.color = rgb
     point(l, Vector(offset) * multiplier)
+    if pane:
+        # Keep the bounce cards in the diffuse lighting. Let the window and
+        # room supply the corneal reflection instead of the near-lens disk.
+        if light_index in (1, 3):
+            l.visible_glossy = False
+        if light_index == 0:
+            # A tall rectangular source with the same emitting area.
+            l.data.shape = "RECTANGLE"
+            l.data.size = width * multiplier * 0.70
+            l.data.size_y = width * multiplier * np.pi / 2.8
 
 if "nape" in options:
     # Fixed rear three-quarter view. Anchor both takes to the same
