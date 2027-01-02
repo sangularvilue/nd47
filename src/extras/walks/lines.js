@@ -6,8 +6,8 @@ import { patch } from '../../materials.js';
 
 const TILE = 24, NEAR = 42, STEP = 5, MOST = 4096, LONG = 3; // drawn within NEAR of the eye, chosen anew every STEP; pieces no longer than LONG, so that they follow the grade
 export class Lines {
-  constructor(L) {
-    const T = new Map(); for (const [ax, ay, bx, by] of L) { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / LONG); for (let i = 0; i < n; i++) { const s = [i, i + 1].flatMap((k) => [ax + (bx - ax) * k / n, ay + (by - ay) * k / n]), k = Math.floor((s[0] + s[2]) / 2 / TILE) + ',' + Math.floor((s[1] + s[3]) / 2 / TILE); (T.get(k) || T.set(k, []).get(k)).push(...s); } }
+  constructor(L, one) { // ends of the joints, ax ay bx by one after the other, in steps of `one` metres
+    const T = new Map(); for (let q = 0; q < L.length; q += 4) { const ax = L[q] * one, ay = L[q + 1] * one, bx = L[q + 2] * one, by = L[q + 3] * one, n = Math.ceil(Math.hypot(bx - ax, by - ay) / LONG); for (let i = 0; i < n; i++) { const s = [i, i + 1].flatMap((k) => [ax + (bx - ax) * k / n, ay + (by - ay) * k / n]), k = Math.floor((s[0] + s[2]) / 2 / TILE) * 1e4 + Math.floor((s[1] + s[3]) / 2 / TILE); (T.get(k) || T.set(k, []).get(k)).push(...s); } }
     let n = 0; for (const v of T.values()) n += v.length; this.all = new Float32Array(n); this.tiles = new Map(); n = 0; for (const [k, v] of T) { this.all.set(v, n); this.tiles.set(k, [n, v.length]); n += v.length; }
     const g = (this.g = new THREE.InstancedBufferGeometry()), pos = [], ix = []; for (let i = 0; i <= 3; i++) { pos.push(i / 3, -1, 0, i / 3, 1, 0); if (i < 3) { const o = i * 2; ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); this.a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aEnds', this.a); g.instanceCount = 0;
@@ -15,7 +15,7 @@ export class Lines {
   }
   update(cam) {
     const x = cam.x, y = -cam.z; if (Math.hypot(x - this.x, y - this.y) < STEP) return; this.x = x; this.y = y; const o = this.a.array, R = NEAR + STEP; let n = 0;
-    const I = Math.floor(x / TILE), J = Math.floor(y / TILE), m = Math.ceil(R / TILE); for (let r = 0; r <= m; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const t = this.tiles.get((I + i) + ',' + (J + j)); if (!t) continue; for (let k = t[0]; k < t[0] + t[1] && n < MOST; k += 4) { const A = this.all; if (Math.hypot((A[k] + A[k + 2]) / 2 - x, (A[k + 1] + A[k + 3]) / 2 - y) > R) continue; o[n * 4] = A[k]; o[n * 4 + 1] = A[k + 1]; o[n * 4 + 2] = A[k + 2]; o[n * 4 + 3] = A[k + 3]; n++; } } // nearest first
+    const I = Math.floor(x / TILE), J = Math.floor(y / TILE), m = Math.ceil(R / TILE); for (let r = 0; r <= m; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const t = this.tiles.get((I + i) * 1e4 + J + j); if (!t) continue; for (let k = t[0]; k < t[0] + t[1] && n < MOST; k += 4) { const A = this.all; if (Math.hypot((A[k] + A[k + 2]) / 2 - x, (A[k + 1] + A[k + 3]) / 2 - y) > R) continue; o[n * 4] = A[k]; o[n * 4 + 1] = A[k + 1]; o[n * 4 + 2] = A[k + 2]; o[n * 4 + 3] = A[k + 3]; n++; } } // nearest first
     this.a.clearUpdateRanges(); if (n) this.a.addUpdateRange(0, n * 4); this.a.needsUpdate = true; this.g.instanceCount = n; this.mesh.visible = n > 0;
   }
 }

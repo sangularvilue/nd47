@@ -17,6 +17,7 @@ import { loadSurface, walkMaterial } from './walks/surface.js';
 import { front, Cutter, Furnish } from './walks/front.js';
 import { repave, thread, publish } from './walks/squares.js';
 import { amend } from './walks/survey.js';
+import { ONE, Sum, take, give } from '../plans.js';
 
 const FAR = { ultra: 120, high: 120, low: 100 }, EDGE = { ultra: 120, high: 75, low: 0 }; // slabs, and their sides and fringes, as far as this [m]
 let FLIGHTS = [];
@@ -45,8 +46,8 @@ function recentre(c, D) {
 export async function build(ctx) {
   const { scene, renderer, quality } = ctx; let maps = ctx.world?.maps, stage = null;
   if (ctx.stage) { const s = await import('./walks/stage.js'); stage = await s.setup(ctx, { loadGround, GroundMaps, setGround, groundMaterial, terrainTiles }); maps = stage.maps; }
-  const tags = (await fetch(new URL('../../data/walks.json', import.meta.url)).then((r) => r.json()).catch(() => ({ ways: {} }))), group = new THREE.Group(); group.name = 'walks';
-  const near = EDGE[quality] ?? 0, far = FAR[quality] ?? 120, out = compile(ctx, maps, tags, stage, near > 0, group); maps.texA.needsUpdate = maps.texB.needsUpdate = true;
+  const text = await fetch(new URL('../../data/walks.json', import.meta.url)).then((r) => r.text()).catch(() => '{"ways":{}}'), tags = JSON.parse(text), group = new THREE.Group(); group.name = 'walks';
+  const near = EDGE[quality] ?? 0, far = FAR[quality] ?? 120, out = compile(ctx, maps, tags, stage, near > 0, group, text); maps.texA.needsUpdate = maps.texB.needsUpdate = true;
   const cutter = out.front && new Cutter(scene, out.front.clear, out.front.walks); cutter?.update(Infinity);
   if (!out.store) { const l = out.lines, laid = [l.mesh, out.floor].filter(Boolean); scene.add(...laid); stage?.finish(laid.map((m) => m.material)); return { stats: out.stats, flush: (cam) => l.update(cam), update(dt, cam) { cutter?.update(); l.update(cam); } }; } // phones keep the ground shader's walks and get the joints as lines
   const S = out.store, fade = new Float32Array(SLOTS), mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), far, fade);
@@ -56,30 +57,46 @@ export async function build(ctx) {
   return { stats: out.stats, group, stream, flush(cam) { cutter?.update(Infinity); set?.update(cam); stream.update(0, cam, true); trim?.update(cam, Infinity); }, update(dt, cam) { const all = stream.first; stream.update(dt, cam); trim?.update(cam, all ? Infinity : 0.8); cutter?.update(); set?.update(cam); stage?.update(); } };
 }
 
+// What the plan of the walks is made from: the survey as it stands, the ground others have claimed and data/walks.json. The maps follow from the survey (src/ground.js)
+export function surveyed(data, maps, text) {
+  const s = new Sum().text(text).int(maps.W).int(maps.H).rings(CLAIMS); for (const v of data.bounds) s.num(v);
+  for (const r of data.roads) s.text(r.t).int((r.f ? 1 : 0) + (r.gq ? 2 : 0) + (r.br ? 4 : 0)).num(r.w).ring(r.p);
+  for (const a of data.areas) s.text(a.t).text(a.n).int((a.slabs ? 1 : 0) + (a.whole ? 2 : 0)).num(a.kind).ring(a.o).rings(a.hl);
+  for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) s.ring(b.o).rings(b.hl).rings(b.foot); return s;
+}
+const whole = (v) => Math.round(v * ONE) / ONE;
+function readCorners(f) { const c = f.table(6), p = f.table(2), o = []; let k = 0; for (let i = 0; i < c.length; i += 6) { const ring = []; for (let n = 0; n < c[i]; n++, k += 2) ring.push([p[k] / ONE, p[k + 1] / ONE]); o.push({ ring, mid: [c[i + 1] / ONE, c[i + 2] / ONE], out: [c[i + 3] / ONE, c[i + 4] / ONE], h: c[i + 5] / ONE }); } return o; }
+
 // Everything that needs the whole plan as objects happens in here, so that none of it outlives the call: only the packed store does.
-function compile(ctx, maps, tags, stage, relief, group) {
+function compile(ctx, maps, tags, stage, relief, group, text) {
   const { data } = ctx, lite = ctx.lite;
-  const D = (x, y) => maps.at(x, y), sample = !!stage?.chains; if (!sample) amend(data, maps, tags); const sq = sample ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
+  const D = (x, y) => maps.at(x, y), sample = !!stage?.chains, sum = lite && !sample ? surveyed(data, maps, text) : null, ready = sum && take('walks', sum); if (!sample) amend(data, maps, tags); const sq = sample ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
   const F = sample ? null : front(data, maps, sq.all.filter((q) => q.quad), tags.pavers, tags.oval); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
   // hard-surfaced trails join the walks; nothing is drawn in rooms, on roads or in squares
   for (const c of list) if (c.trail) for (let i = 0; i + 1 < c.p.length; i++) maps.seg(0, c.p[i], c.p[i + 1], c.w / 2);
   if (sq) { list = list.flatMap((c) => thread(c, sq, D, recentre)); list.forEach((c, i) => { if (c.own) return; c.rank = c.id = i; c.L = c.p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - c.p[k - 1][0], q[1] - c.p[k - 1][1]) : 0), 0); }); } // the quad's own plan knows its walks better than the survey's lines do
   // squares: concrete in a grid along their long side, asphalt, or (kind 12, set by who adds the square) clay pavers in herringbone; clay pavers only in the test stage's sample
-  const own = claimedCells(), squares = (sample ? stage.squares.filter((a) => a.t === 'plaza') : sq.all).map((a, id) => {
+  const own = claimedCells(), squares = (ready ? [] : sample ? stage.squares.filter((a) => a.t === 'plaza') : sq.all).map((a, id) => {
     const o = obb(a.o), T = []; if (!o) return null; const pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return null; }
     for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); T.push(...f.filter((A) => areaOf(A) > 1e-3)); } return { a, id, o, T, G: a.kind === 10 ? squareGrid(a.o) : null };
   }).filter(Boolean);
-  const P = plan(data, tags.ways, { chains: list, floors: squares.filter((s) => s.G && !s.a.quad).flatMap((s) => s.T.map((q) => ({ q, box: boxOf(q) }))), holes: [...own, ...(F?.holes || [])], keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
+  const P = ready ? null : plan(data, tags.ways, { chains: list, floors: squares.filter((s) => s.G && !s.a.quad).flatMap((s) => s.T.map((q) => ({ q, box: boxOf(q) }))), holes: [...own, ...(F?.holes || [])], keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
 
   if (sq) publish(data, maps, sq);
   // corners become part of the paved map, so turf stays off them; beside some of them feet have worn the lawn to soil
-  for (const k of P.corners) { if (claimed(...k.mid)) continue; if (P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) continue; if (D(...k.mid)[1] < 0.05 || D(...k.mid)[2] < 0.05) continue; maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
-  if (!sample) reach(P, (x, y) => { const d = D(x, y); return Math.max(d[0], -d[1]); });
+  const corners = ready ? readCorners(ready) : P.corners.filter((k) => !claimed(...k.mid) && !(P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) && D(...k.mid)[1] >= 0.05 && D(...k.mid)[2] >= 0.05).map((k) => (lite ? { ring: k.ring.map((p) => p.map(whole)), mid: k.mid.map(whole), out: k.out.map(whole), h: whole(k.h) } : k));
+  for (const k of corners) { maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
+  if (!sample && P) reach(P, (x, y) => { const d = D(x, y); return Math.max(d[0], -d[1]); });
   if (lite) {
+    const L = ready ? ready.table(4) : lines(); if (ready) for (let i = 0; i < L.length; i += 4) { L[i + 2] += L[i]; L[i + 3] += L[i + 1]; }
+    else give('walks', sum || new Sum(), (w) => { w.table(corners.map((k) => [k.ring.length, ...k.mid, ...k.out, k.h].map((v, i) => (i ? v * ONE : v))), 6); w.table(corners.flatMap((k) => k.ring.map((p) => [p[0] * ONE, p[1] * ONE])), 2); const o = []; for (let i = 0; i < L.length; i += 4) o.push([L[i], L[i + 1], L[i + 2] - L[i], L[i + 3] - L[i + 1]]); w.table(o, 4); });
+    const fl = F && floor(F.flats); return { front: F, lines: new Lines(L, 1 / ONE), floor: fl, stats: { chains: list.length, corners: corners.length, joints: L.length / 4, floor: fl ? fl.geometry.index.count / 3 : 0, floorV: fl ? fl.geometry.attributes.position.count : 0 } };
+  }
+  function lines() {
     const W = new Grid(); for (const q of P.cells) if (q.c.gq) { const w = q.c.w / 2 + 0.7, at = (p, m, t) => [p[0] + m[0] * t, p[1] + m[1] * t], Q = [at(q.a, q.A, -w), at(q.b, q.B, -w), at(q.b, q.B, w), at(q.a, q.A, w)]; W.add({ q: Q, box: boxOf(Q) }); }
     const L = jointLines(P, squares.filter((s) => s.G).map((s) => ({ G: s.G, parts: partsOf(s.T, minus, (b) => (s.a.quad ? [...P.grid.near(b), ...W.near(b)] : P.grid.near(b))) })), (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[0] < 0 && d[1] > 0; }, 0.7);
     finish(L, (x, y) => { if (claimed(x, y)) return 1; const d = D(x, y); return Math.max(d[0], -d[1]); });
-    const fl = F && floor(F.flats); return { front: F, lines: new Lines(L), floor: fl, stats: { chains: list.length, corners: P.corners.length, joints: L.length, floor: fl ? fl.geometry.index.count / 3 : 0, floorV: fl ? fl.geometry.attributes.position.count : 0 } };
+    const o = new Int32Array(L.length * 4); L.forEach((s, i) => { for (let k = 0; k < 4; k++) o[i * 4 + k] = Math.round(s[k] * ONE); }); return o;
   }
 
   const t0 = performance.now(), S = new Store(TER.t, maps, data.bounds, relief), stats = { chains: list.length, pieces: P.pieces.length, seams: P.seams.length, plates: 0, covers: 0, drains: 0, flights: 0 };

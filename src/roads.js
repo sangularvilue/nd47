@@ -1,6 +1,7 @@
 // Streets as they are built, not as they were clicked. The survey gives a street as straight pieces between points; here each centre line is relaxed
 // into the smoothest curve that stays within 0.4 m of it. Asphalt, paint and kerbs all take their line from data.roads, so they stay parallel.
 import { placeKey } from './geo.js';
+import { Sum, take, give } from './plans.js';
 const REACH = 0.36, STEP = 0.8, len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), key = (p) => p[0] + ',' + p[1];
 
 function relax(P, closed) {
@@ -28,7 +29,10 @@ function thin(P, tol = 0.015) { // points a straight piece does not need
 }
 
 export function smoothRoads(data) {
-  if (data.roads.smooth) return; const R = data.roads.filter((r) => !r.f && !r.gq && r.p.length > 1), ends = new Map(), inner = new Map();
+  if (data.roads.smooth) return;
+  const sum = new Sum(); for (const r of data.roads) { sum.int((r.f ? 1 : 0) + (r.gq ? 2 : 0)); if (!r.f && !r.gq) sum.ring(r.p); }
+  const plan = take('roads', sum); if (plan) { const n = plan.int(), who = plan.table(2), P = plan.exact(); let k = 0; for (let i = 0; i < n; i++) { const p = []; for (let j = 0; j < who[i * 2 + 1]; j++, k += 2) p.push([P[k], P[k + 1]]); data.roads[who[i * 2]].p = p; } data.roads.smooth = true; return; }
+  const R = data.roads.filter((r) => !r.f && !r.gq && r.p.length > 1), ends = new Map(), inner = new Map();
   for (const r of R) { [r.p[0], r.p.at(-1)].forEach((p, e) => { const k = key(p); (ends.get(k) || ends.set(k, []).get(k)).push([r, e]); }); for (let i = 1; i + 1 < r.p.length; i++) { const k = key(r.p[i]); (inner.get(k) || inner.set(k, new Set()).get(k)).add(r); } }
   // a street cut into several ways bends across the cuts too: string them together where exactly two meet and go on
   const next = (r, e) => { const k = key(e ? r.p.at(-1) : r.p[0]), l = ends.get(k); if (l.length !== 2 || inner.has(k)) return null; const o = l.find((q) => !(q[0] === r && q[1] === e)); if (!o) return null; const d = (q, f) => { const a = f ? q.p.at(-1) : q.p[0], b = f ? q.p.at(-2) : q.p[1], L = len(a, b) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; }, a = d(r, e), b = d(...o); return a[0] * b[0] + a[1] * b[1] < -0.35 ? o : null; };
@@ -49,6 +53,7 @@ export function smoothRoads(data) {
     if (best) p[e ? p.length - 1 : 0] = best;
   }
   for (const [r, p] of moved) r.p = p; data.roads.smooth = true;
+  give('roads', sum, (w) => { const l = [...moved.keys()], at = new Map(data.roads.map((r, i) => [r, i])); w.int(l.length); w.table(l.map((r) => [at.get(r), r.p.length]), 2); w.exact(l.flatMap((r) => r.p.flat())); }); // to the last digit: where stripes end and trees are moved hangs on less than a thousandth of a metre
 }
 
 // Trunks that still stand in a walk or street once every road has its last course (the lidar's trees are known to 1 m): half a metre out to the nearer side, or gone where there is no room
