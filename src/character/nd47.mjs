@@ -173,7 +173,7 @@ export function dispose(root) {
   for (const v of release) v.dispose();
   root.removeFromParent();
 }
-export async function character(recipe, level = 'studio', performance = null) {
+export async function character(recipe, level = 'studio', performance = null, { strain = false } = {}) {
   let r = validate(recipe);
   const tier = tiers[level];
   if (!tier) throw Error('Unknown tier ' + level);
@@ -239,6 +239,9 @@ export async function character(recipe, level = 'studio', performance = null) {
   const wear = skin && r.weathering && r.growth === 'Adult' ? furrows(r.identity) : null;
   const tangent = normalMap
     ? new T.CanvasTexture(foldNormals(normalMap.normal, folds, wear, r.weathering)) : null;
+  // Only materialize a second atlas when exporting animated film relief.
+  if (strain && level === 'film' && wear && tangent)
+    tangent.userData.restSurface = () => foldNormals(normalMap.normal, folds);
   const actor = faceRig(
     r,
     tier,

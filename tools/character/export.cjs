@@ -32,10 +32,10 @@ runCache(async (p) => {
   fs.writeFileSync(file('face.bin'), '');
   fs.writeFileSync(file('outfit.bin'), '');
   await p.evaluate(
-    async ({ fps, recipe, clip, mode, stills }) => {
+    async ({ fps, recipe, clip, mode, stills, strain }) => {
       const { character, pack } = await import('./src/character/nd47.mjs'),
         { cast } = await import('./src/character/recipe.mjs');
-      const a = await character(recipe || cast[0], 'film', clip),
+      const a = await character(recipe || cast[0], 'film', clip, { strain }),
         meshes = [];
       a.seek(0, mode, true);
       a.root.traverse((o) => {
@@ -68,6 +68,8 @@ runCache(async (p) => {
             color: m.userData.bindSurface?.color ?? m.color.toArray(),
             map: await map(m.map),
             normal: await map(m.normalMap),
+            relaxedNormal: strain && m.normalMap?.userData.restSurface
+              ? await map({ image: m.normalMap.userData.restSurface() }) : undefined,
             roughness: m.userData.bindSurface?.roughness ?? m.roughness,
             roughnessMap: await map(m.roughnessMap),
             relief: m.roughnessMap ? 'relief.png' : null,
@@ -110,7 +112,7 @@ runCache(async (p) => {
       }
       await window.save('scene.json', JSON.stringify(data));
     },
-    { fps, recipe, clip, mode, stills },
+    { fps, recipe, clip, mode, stills, strain: process.env.CHARACTER_STRAIN === '1' },
   );
   console.log(out, fs.statSync(file('face.bin')).size, 'bytes,', fps, 'fps');
 });

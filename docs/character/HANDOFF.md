@@ -2674,3 +2674,20 @@ python tools/character/weathering-check.py "$work/transfer/cache0" "$work/transf
 Cycles CPU, room HDR, AgX, Warning frame 135 at 24 fps. Soren uses 768 square, 12 samples and 6× filament resolve. Imani uses the expression crop of an 896 sensor, 16 samples and no extra filament pass. Grain .04 throughout. Compare within each row. For each skin-only pair the export guard checked samples 0, 119, 135, 211 and 216, matching scene, facial and wardrobe buffers, other maps and protected eye and lip patches. The full Node suite passed 162/162. Both browser checks passed, including exact saved recipe recovery. The served studio files and ZIP contents matched the staged changes.
 
 Soren runs from the §148 control to weathering 100 to a combined study with reduced cheek volume, heavier lids, thinner lips, chin and nose changes, dental adjustments and lip corner support. Hair and performance stay fixed. One independent Sol read ignoring hair estimated 48, 52 and 55 respectively, preferred the middle face and flagged vertical chin streaks. Imani's second image has more visible lower lid folds but the forehead and glabella lines look traced. Neither comparison establishes convincing old age or natural acting. Only one frame per variant was rendered here. Check beard direction, lid contours and expression-driven fold depth before promoting a preset.
+
+## 153 · Softer skin folds and film strain
+
+The first §152 Imani render had continuous high-contrast tracks across the forehead. A broader lower bank now carries most of the shape, with a sharper valley that varies along each fold. The forehead and glabella receive less contrast. This changes the look of adult recipes with nonzero weathering in atlas tiers. Zero remains the default. A blind Sol review preferred the revision and noted the loss of fine age definition.
+
+Set CHARACTER_STRAIN=1 on export.cjs to add a relaxedNormal image for the Film head when weathering is enabled. The normal texture on that material remains the full-depth endpoint. Both maps are tangent-space, linear data. They match outside the weathering field. The Cycles adapter blends them before normal conversion using a point attribute on the welded head. Older caches require no extra images and keep static shading.
+
+The reference is the actual exported frame-zero head, which may already be expressive. Sum surface area of adjacent skin triangles per vertex, then divide by the corresponding reference sum. The blend weight is 0.64 + 0.36 tanh(11 × (1 − ratio)), smoothed twice through incident triangles. Points without skin faces keep the resting value. No previous sample is needed. This is a local area heuristic. It cannot tell shear from a rotation when area is unchanged. Pigment, cavity tint and gross anatomy remain static with respect to this effect. Browser playback still uses the fixed material.
+
+```sh
+node --test tools/character/weathering-test.mjs
+python tools/character/strain-test.py
+bash tools/character/strain-proof.sh "$work/transfer" "$work/pressure"
+bash tools/character/strain-motion.sh "$work/moving"
+```
+
+Use §130 environment and the §152 Imani transfer directory from 87708a4. Run Blender jobs sequentially. Concurrent renders exceeded this machine's memory budget. The five-pose comparison matched all scene data, binary geometry and other maps after normalizing file numbering. The extra map matched the no-weathering head normals byte for byte. The test covers rigid motion, compression, stretch, degenerate triangles and deterministic random seeks. At samples 0, 119, 135, 211 and 216 median per-vertex blend ranges were 0.176 on the forehead, 0.331 on the lower lids and 0.381 at the mouth corners. These are shader weights. Visual impact requires separate inspection.

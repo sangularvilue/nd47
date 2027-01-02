@@ -215,7 +215,19 @@ def material(name, m, index, use_pigment=False):
             image.image.colorspace_settings.name = "Non-Color"
             normal = nodes.new("ShaderNodeNormalMap")
             normal.inputs["Strength"].default_value = 0.66
-            link(image.outputs[0], normal.inputs["Color"])
+            source = image.outputs[0]
+            if m.get("relaxedNormal"):
+                relaxed = nodes.new("ShaderNodeTexImage")
+                relaxed.image = bpy.data.images.load(str(src / m["relaxedNormal"]))
+                relaxed.image.colorspace_settings.name = "Non-Color"
+                pressure = nodes.new("ShaderNodeAttribute")
+                pressure.attribute_name = "FoldWeight"
+                blend = nodes.new("ShaderNodeMixRGB")
+                link(pressure.outputs["Fac"], blend.inputs[0])
+                link(relaxed.outputs[0], blend.inputs[1])
+                link(source, blend.inputs[2])
+                source = blend.outputs[0]
+            link(source, normal.inputs["Color"])
             link(normal.outputs[0], bs.inputs["Normal"])
         else:
             if name == "outfit":
@@ -397,6 +409,7 @@ def mat4(elements):
 
 
 outfit = None
+fold_weights = None
 update_teeth = None
 objects = []
 for k, part in enumerate(take["meshes"]):
@@ -505,6 +518,11 @@ for k, part in enumerate(take["meshes"]):
         outfit = np.memmap(cache, np.float32, mode="r", shape=(len(take["frames"]), len(v) * 3))
     if name == "head":
         head_id = k
+        if part["mats"][0].get("relaxedNormal"):
+            from skin_strain import bind_strain
+
+            mesh.attributes.new("FoldWeight", "FLOAT", "POINT")
+            fold_weights = bind_strain(v, f[:part["groups"][0]["count"] // 3])
         face = np.memmap(
             src / "face.bin", np.float32, mode="r", shape=(len(take["frames"]), head_count, 3)
         )
@@ -664,6 +682,8 @@ for i in indices:
         garment.update()
     mesh = objects[head_id].data
     head_points = face[i, unique]
+    if fold_weights is not None:
+        mesh.attributes["FoldWeight"].data.foreach_set("value", fold_weights(head_points))
     if update_teeth is not None:
         update_teeth(head_points)
     mesh.vertices.foreach_set("co", head_points.ravel())
