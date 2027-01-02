@@ -123,6 +123,7 @@ export const fields = {
     eyeSmile: amount,
     restraint: amount,
     smileBias: scale,
+    cornerSupport: amount,
     dentalShade: amount,
     crownRound: amount,
     iris: '#506751',
@@ -202,6 +203,7 @@ export const labels = {
   eyeSmile: 'Smile around eyes',
   restraint: 'Actor smile restraint',
   smileBias: 'Smile bias',
+  cornerSupport: 'Lip corner support · Film',
   dentalShade: 'Enamel shade',
   crownRound: 'Round incisor corners',
 };
@@ -227,7 +229,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { recession: 0, lidWeight: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, dentalShade: 0, crownRound: 0, maturity: 0, lipDetail: 60, ...r };
+  r = { recession: 0, lidWeight: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, cornerSupport: 0, dentalShade: 0, crownRound: 0, maturity: 0, lipDetail: 60, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

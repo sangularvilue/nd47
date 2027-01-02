@@ -2606,3 +2606,14 @@ Stills use §146 settings, frame 135, original on left and edited on right. Sore
 Motion compares Soren at zero on left and 100 on right. Source frames 120–143, 24 fps, 480-square Cycles sensor, four samples with denoising, 240 × 264 per view. First second with licensed speech then a silent half-speed repeat. Both views blink, then the restrained face opens its eyes wider and shows less enamel. Timing remains estimated. This brief, grainy crop cannot establish live-action quality.
 
 The strict geometry check failed at 122. Use --report to enumerate the entire interval. Nineteen triangle normal differences over 90° across 11 frames between settings, one near the eye and 18 near the lip corners. Across successive frames the original had 100 such turns and restraint had 119. These include very small triangles and moving lids. A large normal change alone cannot establish inversion. Inspect source vertices around 6207 and 5674 before production adoption. Keep extreme settings experimental. The Node suite passed 156 tests after correcting blink support. Preview files matched the checkout, and the updated studio ZIP passed its integrity test.
+
+## 149 · Optional Film lip corner support
+
+The tiny inner lip folds moved inconsistently during §148. corners.mjs fits a local affine displacement on each side using the undeformed ICT scan. Support fades by edge distance, with a maximum blend of 90% at slider 100. It is independent of frame history, preserves translation and runs after lip and incisor contacts. Enable through Face → Lip corner support · Film. Face packs without this topology ignore the setting. The default is zero.
+
+```sh
+node --test --test-concurrency=1 tools/character/*test.mjs
+CHARACTER_CPU_CANVAS=1 node tools/character/tension-ui.cjs --support
+```
+
+All 158 Node tests passed. New tests cover rigid translation, separation of sides, linearity, slider bounds, deterministic seeking and reset. The browser test verifies in-place changes, saving, undo and URL overrides. A first four-ring fit removed all 128 events in the short test but introduced eight others on Amara and Imani. I widened the patch to six rings and compared tapers on the same 24-frame window. Treat that window as tuning data.

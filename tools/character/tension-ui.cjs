@@ -6,6 +6,7 @@ const variants = [
   ['--profile', 'lipFullness', 'Lip fullness', 97],
   ['--restraint', 'restraint', 'Actor smile restraint', 97, 23],
   ['--bias', 'smileBias', 'Smile bias', -97, 23],
+  ['--support', 'cornerSupport', 'Lip corner support · Film', 97, 23],
 ];
 const [, key, label, target, queryValue] = variants.find(([flag]) => process.argv.includes(flag)) ??
   [null, 'speechTension', 'Speech around mouth', 97];

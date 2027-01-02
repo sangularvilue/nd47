@@ -1,3 +1,4 @@
+import { cornerRig } from './corners.mjs';
 import { smileResponse } from './restraint.mjs';
 import { tongueReachRig } from './tongue.mjs';
 import { lipProfile } from './lip-detail.mjs';
@@ -680,6 +681,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   reshape(r);
   const liftTongue = tongueRig(a.src, neutral);
   const reachTongue = tongueReachRig(a.src, a.pos);
+  let supportCorners;
   const seatLips = tier.face === 0 ? lipContact(a) : null;
   const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
@@ -687,7 +689,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const shapeLips = lipProfile(a, r.lipFullness);
   const compressOrbit = tier.face < 2 ? orbitalRig(a, 100) : null;
   function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0, rounding = r.crownRound ?? 0, lidWeight = r.lidWeight ?? 0,
-    restraint = r.restraint, smileBias = r.smileBias) {
+    restraint = r.restraint, smileBias = r.smileBias, cornerSupport = r.cornerSupport) {
     if (keys.length) values = smileResponse(values, restraint, smileBias);
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
@@ -705,6 +707,10 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     // A contact midpoint can clear the incisor tips but still intersect
     // the curved crown at the edges of the gesture.
     if (values.incisorGuard) seatIncisors?.(dynamic, 0, 0, values.incisorGuard);
+    if (cornerSupport && tier.face === 0) {
+      supportCorners ??= cornerRig(a);
+      supportCorners(dynamic, cornerSupport);
+    }
     if (rounding) for (const [k, cut] of incisorEdges) dynamic[k] += cut * rounding / 100;
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
