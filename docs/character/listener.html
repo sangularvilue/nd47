@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imani · A change of gaze</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;background:#161919;color:#f4efe9;font:16px/1.5 system-ui,sans-serif;width:min(940px,92vw)}
+header,footer,.links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header,footer{color:#bbc5bf;font-size:.85rem;border-bottom:1px solid #39423f;padding:12px 0}
+a{color:#9be0ca;text-underline-offset:4px}h1{font-size:clamp(2rem,6vw,3.8rem);letter-spacing:-.05em;line-height:1.1;margin:1.7rem 0 .7rem}
+h2{font-weight:550;letter-spacing:-.02em;margin:2.3rem 0 .4rem}p{color:#c5cfcb;max-width:74ch;margin:.2rem 0 1.2rem}
+main{display:grid;grid-template-columns:1.6fr 1fr;gap:1.5rem;align-items:center}
+.labels,.pair{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.labels{font-size:.9rem;color:#b9c7c1;text-align:center;margin:0 0 .5rem}
+figure{margin:0}video,img{width:100%;display:block;border-radius:5px}video{aspect-ratio:544/300;background:#101111}
+figcaption,small{display:block;color:#acbab4;font-size:.9rem;margin:.6rem 0 1rem}
+button{font:inherit;font-size:.92rem;color:inherit;background:#26332f;border:1px solid #577066;border-radius:4px;padding:.5rem .7rem;cursor:pointer}
+button:hover,button:focus{background:#355447}strong{color:#f3f3ed}footer{border-top:1px solid #39423f;border-bottom:0;margin-top:1.6rem}
+@media(max-width:700px){main,.pair{grid-template-columns:1fr;gap:12px}h2{margin-top:1.5rem}}
+</style>
+<header><span>ND47 &nbsp; / &nbsp; PERFORMANCE STUDIES</span><a href="../../character.html?take=flow&cast=ages&gaze=listener&actor=Imani&frame=209&weathering=100&warmth=100&diction=100&attention=100&inflection=100&warning=100&response=100&settle=100&recovery=100">Edit the gaze keys ↗</a></header>
+<h1>Imani · A change of gaze</h1>
+<p>Watch where Imani looks just before “warning.” On the right she looks farther away, relaxes her eyelids and returns her gaze toward the listener.</p>
+<main>
+<figure>
+<div class="labels"><span>Original</span><span>Wider glance</span></div>
+<video controls playsinline preload="auto"></video>
+<figcaption>One second at 24 fps with licensed speech, then a silent half-speed replay. Both takes use estimated speech timing.</figcaption>
+</figure>
+<div>
+<strong>Step through the glance</strong>
+<p>Pause on the held look, the return or the point where the two takes meet.</p>
+<div class="links"><button data-frame="209">Hold</button><button data-frame="214">Return</button><button data-frame="218">Settle</button></div>
+<small id="status" aria-live="polite">Frames 204–227 · Cycles CPU</small>
+<a href="evidence/listener.mp4" download>Download the comparison</a>
+</div>
+</main>
+<h2>Where the pupils land</h2>
+<p>The green rings mark the projected pupils. Orange dots estimate the darkest part of each eye in the render. Lashes, shadows and reflections can shift that estimate. Each crop follows the eyelid opening.</p>
+<div class="pair">
+<figure><img src="evidence/hold-pupils.png" alt="Original gaze at frames 209, 218 and 227"><figcaption>Original · <a href="evidence/hold-pupils.json">Measurements</a></figcaption></figure>
+<figure><img src="evidence/listener-pupils.png" alt="Wider glance at frames 209, 218 and 227"><figcaption>Wider glance · <a href="evidence/listener-pupils.json">Measurements</a></figcaption></figure>
+</div>
+<h2>Separate material tests</h2>
+<p>Both sides of the video keep the original materials. These stills isolate one setting at a time on frame 135.</p>
+<figure><img src="evidence/imani-rim.jpg" alt="Matched eye crops with two tear strip opacities"><figcaption>Tear strip opacity · 0.28 left and 0.16 right</figcaption></figure>
+<figure><img src="evidence/imani-enamel.jpg" alt="Matched lip and tooth crops with two enamel shades"><figcaption>Dental shade · 0 left and 70 right</figcaption></figure>
+<footer><span>Imani · Flow · 95 mm</span><a href="strain.html">Earlier skin study</a></footer>
+<script>
+const video=document.querySelector('video');
+const source='evidence/listener.mp4';
+// Local static servers may send a complete 200 response to range requests.
+// Provide a seekable copy of this small clip even on those servers.
+async function prepare(){
+  if(location.protocol==='file:') { video.src=source; return; }
+  try {
+    const response=await fetch(source);
+    if(!response.ok) throw Error('Video unavailable');
+    video.src=URL.createObjectURL(await response.blob());
+  } catch { video.src=source; }
+}
+const ready=prepare();
+for (const button of document.querySelectorAll('button')) button.onclick=async()=>{
+  await ready;
+  if (!video.readyState) await new Promise(resolve=>video.addEventListener('loadedmetadata',resolve,{once:true}));
+  video.pause();
+  video.currentTime=(Number(button.dataset.frame)-204+0.5)/24;
+  document.querySelector('#status').textContent='Frame '+button.dataset.frame+' · '+button.textContent;
+};
+</script>
+</html>

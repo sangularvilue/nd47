@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Imani · A change of gaze](listener.html) · [Side-by-side video](evidence/listener.mp4) · §§155–157
+
 [Imani · Skin in motion](strain.html) · [Clip](evidence/strain.mp4) · §§153–154
 
 [Soren, three versions](evidence/late.jpg) · [Imani, skin only](evidence/weathering-transfer.jpg) · [Open the saved study](../../character.html?take=flow&variant=soren-late&actor=Soren&frame=135&edit=weathering&warmth=100&diction=100&attention=100&inflection=100&warning=100&response=100&settle=100&recovery=100) · §§151–152
@@ -2738,3 +2740,23 @@ Start with §154 moving cache, PNGs and source clip. Same CPU environment and se
 Both Node tests passed, including a 48 Hz check that the underlying speech and head controls match. The ten age-study heads used Film vertices without textures or globes. Central lip gaps stayed within 0.05 mm between takes in local head space at frames 209, 211, 212, 214 and 217. The M at 211 and 212 stayed closed within that tolerance. This is a landmark test only. The editor test verified eight keys on Imani at frame 209 and checked removal and undo. Six eye measurement tests passed.
 
 In the paired exports the teeth, head transform, body, maps and speech tracks matched. Do not assume that a brow or blink shape acts only on the upper face. The first guard found a small change on the tongue. The maximum point displacement below −40 mm in head space was 0.040 mm versus 1.29 mm overall. The check now distinguishes the socket, which shares the cavity material, from the lower face. All face positions matched again by frame 217.
+
+## 157 · Matched Imani glance at d6e83f8
+
+[Interactive comparison](listener.html) · [Movie](evidence/listener.mp4) · [Original measurement](evidence/hold-pupils.json) · [Alternate](evidence/listener-pupils.json)
+
+Follow §156. I edited the shell script during a running render, which interrupted assembly after resolve. I checked that all 24 PNGs existed and ran the assembly stage separately. To reproduce from completed PNGs run the commands below. The script generates the film without changes to enamel or tear film.
+
+```sh
+bash tools/character/listener.sh "$work/moving" "$work/listener" --assemble
+cp "$work/listener/listener.mp4" docs/character/evidence/
+for ext in png json; do
+  cp "$work/moving/pupils.$ext" "docs/character/evidence/hold-pupils.$ext"
+  cp "$work/listener/pupils.$ext" "docs/character/evidence/listener-pupils.$ext"
+done
+node tools/character/listener-page.cjs
+```
+
+The first second is frames 204–227 with the same licensed speech on both sides, followed by one silent replay at half speed. Verified 72 frames at 544 × 300 with a three-second AAC track. The head-relative projected binocular pupil step peaked at 0.86 px in the original and 1.88 px in the alternate, with shifts over a pixel at 214 and 215. All 24 samples retained at least 75% geometric visibility of both pupils. The median distance between the predicted pupil and measured dark patch was 1.06 px and 0.98 px respectively. These are estimates at the actual sensor resolution. Highlights and lash shadows affect the dark patch. The larger glance is easier to see, but the eye surfaces still look glassy. The short excerpt cannot establish natural conversation or photorealism.
+
+The local Python server ignored byte ranges, preventing the frame buttons from seeking. The page now loads the 886 kB video as a seekable blob over HTTP. All three seeks and replay passed at 375 and 1280 px on both checkout and staged page. The served assets and rebuilt ZIP were verified.

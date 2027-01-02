@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Listener glance · d6e83f8 and §§155–157
+
+See docs/character/listener.html. Keep the authored listener.json separate from the source performance. Take src/character/listener.mjs and the studio query handling for an editable alternate gaze on Flow. The shift is clearer in the matched clip but still needs sustained review. The 6c30bd1 portrait material fix can be taken independently. Keep thinrim experimental. No campus changes.
+
 ## Film skin response · 8aff452 and §§153–154
 
 Review docs/character/strain.html. Take the softened furrows with nd47.mjs, export.cjs, cycles.py and skin_strain.py. CHARACTER_STRAIN=1 at export adds a second tangent map only for weathered Film actors. Other tiers keep static folds. The Imani reading shows small shading differences. Leave this optional until reviewed over a longer shot. No campus changes.

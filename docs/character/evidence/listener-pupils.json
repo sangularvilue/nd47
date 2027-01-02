@@ -1,0 +1,154 @@
+{
+  "first": 204,
+  "last": 227,
+  "irisHiddenBoth": [],
+  "bothPupilsAtLeast75Percent": 24,
+  "medianLensAngleDegrees": 4.76,
+  "maxLensAngleDegrees": 15.13,
+  "darkCentreCorrelationXY": [
+    0.99,
+    0.818
+  ],
+  "darkCentreErrorMedianPx": 0.98,
+  "darkCentreErrorP95Px": 1.85,
+  "visiblePairs": 23,
+  "medianPupilStepPx": 0.038,
+  "pupilStepOverOnePxAt": [
+    214,
+    215
+  ],
+  "peakPupilStepPx": 1.88,
+  "peakAtFrame": 215,
+  "sensor": 544,
+  "samples": [
+    {
+      "frame": 209,
+      "eyes": [
+        {
+          "pupilPx": [
+            223.02,
+            230.46
+          ],
+          "lidCenterPx": [
+            224.37,
+            228.45
+          ],
+          "lidWidthPx": 34.04,
+          "lidAreaPx2": 351.73,
+          "nasalOffsetPx": -1.35,
+          "visualAxisToLensDeg": 14.85,
+          "renderedOffsetPx": [
+            -1.39,
+            2.5
+          ],
+          "pupilVisible": 1.0
+        },
+        {
+          "pupilPx": [
+            325.44,
+            236.57
+          ],
+          "lidCenterPx": [
+            329.67,
+            234.55
+          ],
+          "lidWidthPx": 35.61,
+          "lidAreaPx2": 337.75,
+          "nasalOffsetPx": 4.24,
+          "visualAxisToLensDeg": 15.13,
+          "renderedOffsetPx": [
+            -4.5,
+            1.51
+          ],
+          "pupilVisible": 1.0
+        }
+      ]
+    },
+    {
+      "frame": 218,
+      "eyes": [
+        {
+          "pupilPx": [
+            229.47,
+            244.98
+          ],
+          "lidCenterPx": [
+            225.72,
+            245.16
+          ],
+          "lidWidthPx": 34.5,
+          "lidAreaPx2": 354.61,
+          "nasalOffsetPx": 3.75,
+          "visualAxisToLensDeg": 1.23,
+          "renderedOffsetPx": [
+            3.81,
+            1.21
+          ],
+          "pupilVisible": 1.0
+        },
+        {
+          "pupilPx": [
+            333.34,
+            246.69
+          ],
+          "lidCenterPx": [
+            332.06,
+            246.72
+          ],
+          "lidWidthPx": 35.4,
+          "lidAreaPx2": 344.58,
+          "nasalOffsetPx": -1.28,
+          "visualAxisToLensDeg": 1.23,
+          "renderedOffsetPx": [
+            2.23,
+            -1.04
+          ],
+          "pupilVisible": 1.0
+        }
+      ]
+    },
+    {
+      "frame": 227,
+      "eyes": [
+        {
+          "pupilPx": [
+            229.33,
+            245.66
+          ],
+          "lidCenterPx": [
+            227.23,
+            246.88
+          ],
+          "lidWidthPx": 35.24,
+          "lidAreaPx2": 323.07,
+          "nasalOffsetPx": 2.1,
+          "visualAxisToLensDeg": 5.02,
+          "renderedOffsetPx": [
+            2.31,
+            0.19
+          ],
+          "pupilVisible": 1.0
+        },
+        {
+          "pupilPx": [
+            333.38,
+            245.74
+          ],
+          "lidCenterPx": [
+            333.19,
+            247.86
+          ],
+          "lidWidthPx": 36.06,
+          "lidAreaPx2": 261.67,
+          "nasalOffsetPx": -0.19,
+          "visualAxisToLensDeg": 5.2,
+          "renderedOffsetPx": [
+            -0.29,
+            -0.4
+          ],
+          "pupilVisible": 0.851
+        }
+      ]
+    }
+  ]
+}
