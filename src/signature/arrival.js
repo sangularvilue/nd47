@@ -1,7 +1,7 @@
 // The way to the stadium as it is since the halls beside it were built (public-domain aerial of 2022): the lidar behind the tree survey is of 2017, and saw the
 // building site. Young trees in the strips along the drive, in the mulch beds before the gates and in front of the Joyce Center stand where the aerial has their
 // crowns; the older survey's trees on what is asphalt, drive or square today are gone. Kinds of shrub are assumed, their beds are not.
-import { inPoly } from '../geo.js';
+import { inPoly, closer } from '../geo.js';
 import { STRIPS as NEWER } from './paving.data.js';
 
 const MULCH = 0x4a3a2a;
@@ -23,7 +23,7 @@ const TREES = [
 ];
 const BALLS = [[345.6, -706.2], [358, -706], [363.6, -706.3], [376.4, -706.2], [382.2, -705.8], [412.6, -705.8], [427.8, -707], [452, -706.6], [464.6, -705], [471, -705], [481.8, -701.8], [427.6, -670.6], [453, -670.8]]; // round evergreens, two metres and more across, on the islands of the lots and beside O'Neill's door (yew assumed)
 const STALE = [[341, -413], [349, -402], [428, -368]]; // on asphalt or on the square today
-const near = (a, b, r) => Math.hypot(a[0] - b[0], a[1] - b[1]) < r, mid = (o) => [0, 1].map((k) => o.reduce((s, p) => s + p[k], 0) / o.length);
+const near = (a, b, r) => closer(a[0], a[1], b[0], b[1], r), mid = (o) => [0, 1].map((k) => o.reduce((s, p) => s + p[k], 0) / o.length);
 
 export function prepareArrival(data, lay) {
   data.trees = data.trees.filter((t) => !(t[0] > 320 && t[0] < 600 && t[1] < -600 && t[1] > -722) && !STALE.some((p) => near(t, p, 4)));

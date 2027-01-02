@@ -49,6 +49,9 @@ export class GeoBuilder {
   }
 }
 
+// closer than r? Asked of thousands of trees in a row: Math.hypot is slow, and hardly one is near enough to need it
+export const closer = (x, y, a, b, r) => { const u = x - a, v = y - b; return u < r && u > -r && v < r && v > -r && Math.hypot(u, v) < r; };
+
 export const W = (p, h) => [p[0], h, -p[1]];
 export function area(r) { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return s / 2; }
 export function centroid(r) { let x = 0, y = 0; for (const p of r) { x += p[0]; y += p[1]; } return [x / r.length, y / r.length]; }

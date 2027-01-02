@@ -22,9 +22,10 @@ export function unseen(g, ground) {
 // A corner equal in every attribute to one of the last few is not stored again. Quads need four instead of six, pipes and gutters fewer still
 export function weld(g, back = 12) {
   const list = Object.entries(g.attributes), n = g.attributes.position?.count; if (g.index || !n || n < 300 || list.some(([, a]) => !a.isBufferAttribute || a.isInstancedBufferAttribute || a.isGLBufferAttribute || a.usage !== THREE.StaticDrawUsage || a.array.length !== a.count * a.itemSize || a.count !== n)) return false;
+  const A = list.map(([, a]) => [a.array, a.itemSize]), P = g.attributes.position.array; // places first: most corners differ there
   const ix = new Uint32Array(n), from = new Uint32Array(n); let m = 0;
   for (let i = 0; i < n; i++) {
-    let hit = -1; for (let j = m - 1, e = Math.max(0, m - back); j >= e && hit < 0; j--) { const f = from[j]; let same = true; for (let q = 0; q < list.length && same; q++) { const a = list[q][1].array, s = list[q][1].itemSize; for (let k = 0; k < s; k++) if (a[i * s + k] !== a[f * s + k]) { same = false; break; } } if (same) hit = j; }
+    let hit = -1; for (let j = m - 1, e = Math.max(0, m - back); j >= e && hit < 0; j--) { const f = from[j]; if (P[i * 3] !== P[f * 3] || P[i * 3 + 1] !== P[f * 3 + 1] || P[i * 3 + 2] !== P[f * 3 + 2]) continue; let same = true; for (let q = 0; q < A.length && same; q++) { const a = A[q][0], s = A[q][1]; for (let k = 0; k < s; k++) if (a[i * s + k] !== a[f * s + k]) { same = false; break; } } if (same) hit = j; }
     if (hit < 0) { from[m] = i; hit = m++; } ix[i] = hit;
   }
   if (m > n * 0.85) return false; // not worth an index

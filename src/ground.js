@@ -20,11 +20,16 @@ const GQ = { x: -116, y: -328 }; // south-west corner of assets/godquad/ground_s
 export const CURB = { w: 0.16, h: 0.11, back: 0.75 };
 
 // ---------------- loading ----------------
+const image = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { console.warn('missing', u); res(null); }; i.src = u; });
+// distances to the God Quad's walks, from its own plan
+export async function quadMap() {
+  const gq = await image('assets/godquad/ground_sdf.png'); if (!gq) return null; const c = document.createElement('canvas'); c.width = gq.width; c.height = gq.height;
+  const h = c.getContext('2d'); h.drawImage(gq, 0, 0); const m = h.getImageData(0, 0, c.width, c.height); toAxis(m); return m;
+}
 export async function loadGround(renderer, lite) {
   const N = small(lite) ? 512 : 1024, dir = `assets/tex/${small(lite) ? '512/' : ''}ground/`, n = LAYERS.length;
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d', { willReadFrequently: true });
-  const image = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { console.warn('missing', u); res(null); }; i.src = u; });
   let drawn = null; // colours first, slopes over them: with whichever came first the lawn was a sixth brighter or darker from one visit to the next. On phones the slopes are laid over the opaque colours and lose their height channel (it reads 1; so do the packed layers made from that). Elsewhere each picture replaces the last, height and all.
   const stack = async (k, srgb) => {
     const px = new Uint8Array(N * N * 4 * n), load = Promise.all(LAYERS.map((l) => image(dir + l + '_' + k + '.webp'))), before = drawn; let done; drawn = new Promise((r) => { done = r; }); const im = await load; await before;
@@ -49,9 +54,7 @@ export async function loadGround(renderer, lite) {
   const plain = async () => { // the same from the single pictures, where ETC2 cannot be read
     const [c, m] = await Promise.all([stack('c', true), stack('n', false)]); if (!lite) return [c, m]; const p = c.image.data, q = m.image.data;
     for (let i = 0; i < p.length; i += 4) { p[i + 3] = q[i + 3]; q[i + 3] = q[i]; q[i] = q[i + 2] = q[i + 1]; } return [c, m]; };
-  const [[col, nor], gq, turf, lotT] = await Promise.all([(async () => (lite && (await phone())) || plain())(), image('assets/godquad/ground_sdf.png'), loadTurf(lite), lot()]);
-  let gqs = null; if (gq) { const c = document.createElement('canvas'); c.width = gq.width; c.height = gq.height; const h = c.getContext('2d'); h.drawImage(gq, 0, 0); gqs = h.getImageData(0, 0, c.width, c.height); }
-  if (gqs) toAxis(gqs);
+  const [[col, nor], gqs, turf, lotT] = await Promise.all([(async () => (lite && (await phone())) || plain())(), quadMap(), loadTurf(lite), lot()]);
   return { col, nor, gqs, lite, turf, lot: lotT };
 }
 // the map comes from the baked quad, whose axis lies beside that of the hall: its middle walk, beds and round garden move over (axis.js)
@@ -78,6 +81,17 @@ function noiseTexture() {
 }
 
 // ---------------- maps ----------------
+// Heights of the ground at the middle of square metre (i, j) of the maps (o[8]) and at eight places 5 m round it: what TER.h says, but where such a place lies in the
+// cells of the survey repeats every two metres, so its shares are worked out once. Asked for every metre of paving.
+function circle(t, X0, Y0) {
+  if (!t || t.cs !== 2 || t.x0 !== X0 || t.y0 !== Y0) return (i, j, o) => { const x = X0 + i + 0.5, y = Y0 + j + 0.5; o[8] = TER.h(x, y); for (let k = 0; k < 8; k++) o[k] = TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5); };
+  const d = t.d, W = t.W, at = new Int32Array(108), w = new Float64Array(108);
+  for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) for (let k = 0; k < 9; k++) {
+    const fx = (p + 0.5 + (k < 8 ? Math.cos(k * 0.7854) * 5 : 0)) / 2 - 0.5, fy = (q + 0.5 + (k < 8 ? Math.sin(k * 0.7854) * 5 : 0)) / 2 - 0.5, c = Math.floor(fx), r = Math.floor(fy), tx = fx - c, ty = fy - r, n = ((q * 2 + p) * 9 + k) * 3, i = r * W + c, low = tx + ty <= 1;
+    at.set(low ? [i, i + 1, i + W] : [i + W + 1, i + W, i + 1], n); w.set(low ? [0, tx, ty] : [0, 1 - tx, 1 - ty], n);
+  }
+  return (i, j, o) => { const b = (j >> 1) * W + (i >> 1); let n = ((j & 1) * 2 + (i & 1)) * 27; for (let k = 0; k < 9; k++, n += 3) { const a = d[b + at[n]]; o[k] = a + (d[b + at[n + 1]] - a) * w[n + 1] + (d[b + at[n + 2]] - a) * w[n + 2]; } };
+}
 const R = 2, SH = 8; // distance range of the paving channels and of the shoreline channel [m]
 export class GroundMaps {
   constructor(data, kit) {
@@ -201,9 +215,10 @@ export class GroundMaps {
     if (was.size) this.texB.needsUpdate = true; return was.size;
   }
   lows(lite) { // on paving the wear channel means "holds water": the spot sits below its surroundings. With puddles of their own (pools, below) it is never more than damp there
+    const { A, S, W, X0, Y0 } = this, dry = this.dry.map((r) => [r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]), ring = circle(TER.t, X0, Y0), v = new Float64Array(9);
     if (!lite) this.hollow = []; for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
-      const hard = Math.max(this.a1(i, j, 0), this.a1(i, j, 1), this.a1(i, j, 2)); if (hard < 128) continue;
-      const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); if (this.dry.some((r) => inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } let m = 0, rim = 1e9; for (let k = 0; k < 8; k++) { const v = TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5); m += v / 8; rim = Math.min(rim, v); }
+      const c = ((j * S + (S >> 1)) * W + i * S + (S >> 1)) * 4; if (A[c] < 128 && A[c + 1] < 128 && A[c + 2] < 128) continue;
+      const x = X0 + i + 0.5, y = Y0 + j + 0.5; if (dry.some(([r, x0, x1, y0, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } ring(i, j, v); const h = v[8]; let m = 0, rim = 1e9; for (let k = 0; k < 8; k++) { m += v[k] / 8; if (v[k] < rim) rim = v[k]; }
       const low = Math.max(0, Math.min(1, (m - h) / 0.09)); this.B[(j * this.W1 + i) * 4 + 3] = 255 * (lite ? low : low * 0.6); if (!lite && rim - h > 0.018 && rim - h < 0.14 && m - h < 0.4) this.hollow.push([i, j, h, rim - h]); // more than 14 cm: a step in the survey, no hollow
     }
   }
