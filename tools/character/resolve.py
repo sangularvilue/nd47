@@ -56,8 +56,10 @@ def strand_gain(strands):
     return 1 + coverage * np.clip(0.35 * np.log(np.maximum(ratio, 0.01)), -0.29, 0.32)
 
 
-def skin_gain(skin):
+def skin_gain(skin, relief_strength=1.0):
     """Recover microcontrast from lens-filtered pigment and relief, only on skin."""
+    if not 0 <= relief_strength <= 1:
+        raise ValueError("Skin relief strength must be in [0, 1]")
     # The AOV is premultiplied by visible coverage. Smooth all three
     # channels together, then normalize to avoid a halo at silhouettes.
     broad = skin
@@ -74,7 +76,7 @@ def skin_gain(skin):
     mask = np.clip((np.minimum(alpha, coverage) - 0.65) / 0.35, 0, 1)
     pigment = (albedo * coverage - base * alpha) / (base * alpha + 0.06)
     detail = relief * coverage - height * alpha
-    return 1 + mask * np.clip(0.24 * pigment + 0.62 * detail, -0.115, 0.095)
+    return 1 + mask * np.clip(0.24 * pigment + 0.62 * relief_strength * detail, -0.115, 0.095)
 
 
 def add_reflection(color, reflected, coverage):
@@ -141,7 +143,7 @@ def pigment_shoulder(rgb, gain):
 
 
 def resolve(path, device, processor, grain, gain=None, reflection=None, *, linear=False,
-            lashes=False, shoulder=False):
+            lashes=False, shoulder=False, skin_relief=1.0):
     with OpenEXR.File(str(path), separate_channels=True) as exr:
         channels = exr.channels()
 
@@ -172,7 +174,7 @@ def resolve(path, device, processor, grain, gain=None, reflection=None, *, linea
             lash = lash_gain(channels["ViewLayer.Lash.R"].pixels.astype("f"))
             gain = lash if gain is None else gain * lash
         if "ViewLayer.Skin.B" in channels:
-            skin = skin_gain(get("Skin"))
+            skin = skin_gain(get("Skin"), skin_relief)
             gain = skin if gain is None else gain * skin
     if not linear:
         processor.applyRGB(color)

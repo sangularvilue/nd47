@@ -157,7 +157,11 @@ if __name__ == "__main__":
     parser.add_argument("--lash-detail", action="store_true", help="Use visible Lash coverage from the matching Cycles passes")
     parser.add_argument("--shoulder", action="store_true", help="Compress projected pigment contrast near white")
     parser.add_argument("--out", type=Path, help="Separate directory for resolved PNGs")
+    parser.add_argument("--skin-relief", type=float, default=1.0,
+                        help="Fraction of post-denoise skin relief contrast, 0 to 1")
     args = parser.parse_args()
+    if not 0 <= args.skin_relief <= 1:
+        parser.error("--skin-relief must be in [0,1]")
     out = args.out or args.passes
     out.mkdir(parents=True, exist_ok=True)
     filaments = Filaments(args.cache, args.passes, args.library, args.ss, args.strength)
@@ -168,6 +172,6 @@ if __name__ == "__main__":
         for path in sorted(args.passes.glob("*.exr")):
             gain = filaments.gain(int(path.stem))
             resolve(path, device, processor, args.grain, gain, lashes=args.lash_detail,
-                    shoulder=args.shoulder).save(out / (path.stem + ".png"))
+                    shoulder=args.shoulder, skin_relief=args.skin_relief).save(out / (path.stem + ".png"))
     finally:
         oidn.ReleaseDevice(device)

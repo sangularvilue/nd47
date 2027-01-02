@@ -205,7 +205,11 @@ def render():
         metavar=("PREVIOUS_CACHE", "PREVIOUS_OUTPUT"),
         help="Reuse verified unchanged EXRs after a face-only edit",
     )
+    parser.add_argument("--skin-relief", type=float, default=1.0,
+                        help="Fraction of post-denoise skin relief contrast, 0 to 1")
     args = parser.parse_args()
+    if not 0 <= args.skin_relief <= 1:
+        parser.error("--skin-relief must be in [0,1]")
     if args.shoulder and not args.filaments:
         parser.error("--shoulder requires --filaments")
     if args.filaments and (args.look not in ("combed", "tousled") or not args.filaments.is_file()):
@@ -304,9 +308,10 @@ def render():
             gain = motion.filtered(i) if motion else None
             if args.filaments:
                 gain = hair.gain(i)
-            resolve(frames / f"{i:04}.exr", device, processor, args.grain, gain, shoulder=args.shoulder).save(
-                frames / f"{i:04}.png"
-            )
+            resolve(
+                frames / f"{i:04}.exr", device, processor, args.grain, gain,
+                shoulder=args.shoulder, skin_relief=args.skin_relief,
+            ).save(frames / f"{i:04}.png")
     finally:
         oidn.ReleaseDevice(device)
     track = ROOT / "assets/character/cart.ogg"
@@ -349,6 +354,7 @@ def render():
         "samples": args.samples,
         "grain": args.grain,
         "stableHair": args.stable_hair,
+        "skinRelief": args.skin_relief,
         "video": check(video, expected, size, size),
     }
     if args.filaments:

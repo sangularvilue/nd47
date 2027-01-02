@@ -2831,3 +2831,14 @@ bash tools/character/sheen-proof.sh /dev/shm/layers /dev/shm/sheen
 ```
 
 Use the §160 passes. I ran filaments per actor, followed by the last command with --assemble. Seventeen tests passed. I checked the speech CLI and did not render a new speech sequence. On the original lossless 768 px resolves, no pixel outside the Cycles Strand pass changed. At coverage over 95%, Celia went from 362 pixels with a channel at 255 to zero among 113,709. Imani went from 100 to zero among 132,499. The brightest waves also lose some fine contrast, especially on Imani. Check temporal stability before adopting it as the standard film treatment.
+
+## 163 · Isolate relief contrast on the same EXRs
+
+The film resolver now takes a separate multiplier for post-denoise relief contrast. Use `--skin-relief 0` with filaments.py or speech.py for the shader-only treatment. The default of 1 reproduces the earlier treatment. This option leaves the material bump, pigment term and lens coverage intact. The speech report records the setting. No editable skin data is lost.
+
+```sh
+(cd tools/character && python -m unittest test_skin test_filaments test_hair_light test_motion test_silver)
+bash tools/character/relief-proof.sh /dev/shm/layers /dev/shm/sheen
+```
+
+The 21 unit tests passed. The CLI reproduced both exploratory zero-relief renders byte for byte. The cropped comparisons use the same softer hair highlights on both sides. Celia's chin is less grainy at zero. Imani loses some texture around the cheeks, and the hard edges of Celia's freckles stand out even more. Preserve the original default pending a moving test and further work on skin pigmentation.
