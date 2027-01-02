@@ -1,7 +1,7 @@
 // The way to the stadium as it is since the halls beside it were built (public-domain aerial of 2022): the lidar behind the tree survey is of 2017, and saw the
 // building site. Young trees in the strips along the drive, in the mulch beds before the gates and in front of the Joyce Center stand where the aerial has their
 // crowns; the older survey's trees on what is asphalt, drive or square today are gone. Kinds of shrub are assumed, their beds are not.
-import { inPoly } from '../geo.js';
+import { inPoly, closer } from '../geo.js';
 import { STRIPS as NEWER } from './paving.data.js';
 
 const MULCH = 0x4a3a2a;
@@ -23,7 +23,7 @@ const TREES = [
 ];
 const BALLS = [[345.6, -706.2], [358, -706], [363.6, -706.3], [376.4, -706.2], [382.2, -705.8], [412.6, -705.8], [427.8, -707], [452, -706.6], [464.6, -705], [471, -705], [481.8, -701.8], [427.6, -670.6], [453, -670.8]]; // round evergreens, two metres and more across, on the islands of the lots and beside O'Neill's door (yew assumed)
 const STALE = [[341, -413], [349, -402], [428, -368]]; // on asphalt or on the square today
-const near = (a, b, r) => Math.hypot(a[0] - b[0], a[1] - b[1]) < r, mid = (o) => [0, 1].map((k) => o.reduce((s, p) => s + p[k], 0) / o.length);
+const near = (a, b, r) => closer(a[0], a[1], b[0], b[1], r), mid = (o) => [0, 1].map((k) => o.reduce((s, p) => s + p[k], 0) / o.length);
 
 export function prepareArrival(data, lay) {
   data.trees = data.trees.filter((t) => !(t[0] > 320 && t[0] < 600 && t[1] < -600 && t[1] > -722) && !STALE.some((p) => near(t, p, 4)));
@@ -41,6 +41,7 @@ export function prepareArrival(data, lay) {
   // the beds before the gates: bark, shrubs and grasses in drifts, none under a trunk
   for (const a of data.areas) { if (a.t !== 'meadow' && a.t !== 'grass') continue; const c = mid(a.o); if (![[555, -621], [588, -623], [341, -628], [556, -401], [595, -572], [584, -555], [582, -389], [593, -422]].some((q) => near(q, c, 2.5))) continue;
     lay(a.o, MULCH, a.hl || [], { len: 4, lift: 0.05 }); data.mulch.push(Object.assign(a.o.slice(), { hl: a.hl })); const X = a.o.map((p) => p[0]), Y = a.o.map((p) => p[1]), edge = (x, y, m) => [[m, 0], [-m, 0], [0, m], [0, -m]].every(([i, j]) => inPoly([x + i, y + j], a.o, a.hl || []));
-    for (let y = Math.min(...Y); y < Math.max(...Y); y += 1.25) for (let x = Math.min(...X); x < Math.max(...X); x += 1.35) { const px = x + (h(x, y) - 0.5) * 0.7, py = y + (h(y, x) - 0.5) * 0.7, drift = 0.5 + 0.3 * Math.sin(px * 0.42 + 1.4 * Math.sin(py * 0.31)) + 0.2 * Math.sin(py * 0.7 + px * 0.2); if (!edge(px, py, 0.75) || h(px, py) > 0.72 || data.trees.some((t) => near(t, [px, py], 0.8))) continue;
+    const x0 = Math.min(...X) - 2, x1 = Math.max(...X) + 2, y0 = Math.min(...Y) - 2, y1 = Math.max(...Y) + 2, trees = data.trees.filter((t) => t[0] > x0 && t[0] < x1 && t[1] > y0 && t[1] < y1);
+    for (let y = Math.min(...Y); y < Math.max(...Y); y += 1.25) for (let x = Math.min(...X); x < Math.max(...X); x += 1.35) { const px = x + (h(x, y) - 0.5) * 0.7, py = y + (h(y, x) - 0.5) * 0.7, drift = 0.5 + 0.3 * Math.sin(px * 0.42 + 1.4 * Math.sin(py * 0.31)) + 0.2 * Math.sin(py * 0.7 + px * 0.2); if (!edge(px, py, 0.75) || h(px, py) > 0.72 || trees.some((t) => near(t, [px, py], 0.8))) continue;
       put(drift > 0.72 ? 'grass' : drift > 0.5 ? 'viburnum' : drift > 0.3 ? 'low' : 'sedum', px, py, h(py, px) * 6.28, 0.75 + 0.4 * h(px * 1.7, py)); } }
 }

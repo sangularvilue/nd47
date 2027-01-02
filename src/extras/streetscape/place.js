@@ -11,7 +11,7 @@ const C = 12;
 export class Site {
   constructor(data) {
     this.data = data; this.grid = new Map(); this.rng = mulberry(4711);
-    const put = (kind, x0, y0, x1, y1, o) => { for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(y0 / C); j <= Math.floor(y1 / C); j++) { const k = i + ',' + j; let c = this.grid.get(k); if (!c) this.grid.set(k, c = { way: [], wall: [], tree: [], item: [], area: [] }); c[kind].push(o); } }; this.put = put;
+    const put = (kind, x0, y0, x1, y1, o) => { for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(y0 / C); j <= Math.floor(y1 / C); j++) { const k = i * 100003 + j; let c = this.grid.get(k); if (!c) this.grid.set(k, c = { way: [], wall: [], tree: [], item: [], area: [] }); c[kind].push(o); } }; this.put = put;
     const seg = (kind, a, b, w, foot) => put(kind, Math.min(a[0], b[0]) - w, Math.min(a[1], b[1]) - w, Math.max(a[0], b[0]) + w, Math.max(a[1], b[1]) + w, [a, b, w, foot]);
     for (const r of data.roads) for (let i = 0; i + 1 < r.p.length; i++) seg('way', r.p[i], r.p[i + 1], r.w / 2, r.f);
     for (const b of data.buildings) { const o = b.o; for (let i = 0; i < o.length; i++) seg('wall', o[i], o[(i + 1) % o.length], 0); const xs = o.map((p) => p[0]), ys = o.map((p) => p[1]); put('area', Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), { o, t: 'building' }); }
@@ -20,7 +20,7 @@ export class Site {
     for (const a of data.areas) if (['water', 'fountain', 'parking', 'asphalt', 'pitch', 'turf', 'court', 'track', 'sand', 'cemetery', 'plaza', 'paved', 'playground'].includes(a.t)) { const xs = a.o.map((p) => p[0]), ys = a.o.map((p) => p[1]); put('area', Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), a); }
     this.ld = data.libDoor; this.campus = data.campus;
   }
-  *near(kind, x, y, r) { const seen = new Set(); for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((y - r) / C); j <= Math.floor((y + r) / C); j++) { const c = this.grid.get(i + ',' + j); if (c) for (const o of c[kind]) if (!seen.has(o)) { seen.add(o); yield o; } } }
+  *near(kind, x, y, r) { const seen = new Set(); for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((y - r) / C); j <= Math.floor((y + r) / C); j++) { const c = this.grid.get(i * 100003 + j); if (c) for (const o of c[kind]) if (!seen.has(o)) { seen.add(o); yield o; } } }
   static d(x, y, a, b) { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); }
   way(x, y, r = 8, foot = null) { let m = r; for (const [a, b, w, f] of this.near('way', x, y, r)) if (foot === null || !!f === foot) m = Math.min(m, Site.d(x, y, a, b) - w); return m; } // clearance to the nearest paving edge
   wall(x, y, r = 6) { let m = r; for (const [a, b] of this.near('wall', x, y, r)) m = Math.min(m, Site.d(x, y, a, b)); return m; }

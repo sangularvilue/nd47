@@ -20,11 +20,16 @@ const GQ = { x: -116, y: -328 }; // south-west corner of assets/godquad/ground_s
 export const CURB = { w: 0.16, h: 0.11, back: 0.75 };
 
 // ---------------- loading ----------------
+const image = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { console.warn('missing', u); res(null); }; i.src = u; });
+// distances to the God Quad's walks, from its own plan
+export async function quadMap() {
+  const gq = await image('assets/godquad/ground_sdf.png'); if (!gq) return null; const c = document.createElement('canvas'); c.width = gq.width; c.height = gq.height;
+  const h = c.getContext('2d'); h.drawImage(gq, 0, 0); const m = h.getImageData(0, 0, c.width, c.height); toAxis(m); return m;
+}
 export async function loadGround(renderer, lite) {
   const N = small(lite) ? 512 : 1024, dir = `assets/tex/${small(lite) ? '512/' : ''}ground/`, n = LAYERS.length;
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d', { willReadFrequently: true });
-  const image = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { console.warn('missing', u); res(null); }; i.src = u; });
   let drawn = null; // colours first, slopes over them: with whichever came first the lawn was a sixth brighter or darker from one visit to the next. On phones the slopes are laid over the opaque colours and lose their height channel (it reads 1; so do the packed layers made from that). Elsewhere each picture replaces the last, height and all.
   const stack = async (k, srgb) => {
     const px = new Uint8Array(N * N * 4 * n), load = Promise.all(LAYERS.map((l) => image(dir + l + '_' + k + '.webp'))), before = drawn; let done; drawn = new Promise((r) => { done = r; }); const im = await load; await before;
@@ -49,9 +54,7 @@ export async function loadGround(renderer, lite) {
   const plain = async () => { // the same from the single pictures, where ETC2 cannot be read
     const [c, m] = await Promise.all([stack('c', true), stack('n', false)]); if (!lite) return [c, m]; const p = c.image.data, q = m.image.data;
     for (let i = 0; i < p.length; i += 4) { p[i + 3] = q[i + 3]; q[i + 3] = q[i]; q[i] = q[i + 2] = q[i + 1]; } return [c, m]; };
-  const [[col, nor], gq, turf, lotT] = await Promise.all([(async () => (lite && (await phone())) || plain())(), image('assets/godquad/ground_sdf.png'), loadTurf(lite), lot()]);
-  let gqs = null; if (gq) { const c = document.createElement('canvas'); c.width = gq.width; c.height = gq.height; const h = c.getContext('2d'); h.drawImage(gq, 0, 0); gqs = h.getImageData(0, 0, c.width, c.height); }
-  if (gqs) toAxis(gqs);
+  const [[col, nor], gqs, turf, lotT] = await Promise.all([(async () => (lite && (await phone())) || plain())(), quadMap(), loadTurf(lite), lot()]);
   return { col, nor, gqs, lite, turf, lot: lotT };
 }
 // the map comes from the baked quad, whose axis lies beside that of the hall: its middle walk, beds and round garden move over (axis.js)
@@ -78,6 +81,17 @@ function noiseTexture() {
 }
 
 // ---------------- maps ----------------
+// Heights of the ground at the middle of square metre (i, j) of the maps (o[8]) and at eight places 5 m round it: what TER.h says, but where such a place lies in the
+// cells of the survey repeats every two metres, so its shares are worked out once. Asked for every metre of paving.
+function circle(t, X0, Y0) {
+  if (!t || t.cs !== 2 || t.x0 !== X0 || t.y0 !== Y0) return (i, j, o) => { const x = X0 + i + 0.5, y = Y0 + j + 0.5; o[8] = TER.h(x, y); for (let k = 0; k < 8; k++) o[k] = TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5); };
+  const d = t.d, W = t.W, at = new Int32Array(108), w = new Float64Array(108);
+  for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) for (let k = 0; k < 9; k++) {
+    const fx = (p + 0.5 + (k < 8 ? Math.cos(k * 0.7854) * 5 : 0)) / 2 - 0.5, fy = (q + 0.5 + (k < 8 ? Math.sin(k * 0.7854) * 5 : 0)) / 2 - 0.5, c = Math.floor(fx), r = Math.floor(fy), tx = fx - c, ty = fy - r, n = ((q * 2 + p) * 9 + k) * 3, i = r * W + c, low = tx + ty <= 1;
+    at.set(low ? [i, i + 1, i + W] : [i + W + 1, i + W, i + 1], n); w.set(low ? [0, tx, ty] : [0, 1 - tx, 1 - ty], n);
+  }
+  return (i, j, o) => { const b = (j >> 1) * W + (i >> 1); let n = ((j & 1) * 2 + (i & 1)) * 27; for (let k = 0; k < 9; k++, n += 3) { const a = d[b + at[n]]; o[k] = a + (d[b + at[n + 1]] - a) * w[n + 1] + (d[b + at[n + 2]] - a) * w[n + 2]; } };
+}
 const R = 2, SH = 8; // distance range of the paving channels and of the shoreline channel [m]
 export class GroundMaps {
   constructor(data, kit) {
@@ -131,7 +145,7 @@ export class GroundMaps {
       }
     }
   }
-  spans(rings, y) { const xs = []; for (const r of rings) for (let i = 0, k = r.length - 1; i < r.length; k = i++) { const [xa, ya] = r[i], [xb, yb] = r[k]; if ((ya > y) !== (yb > y)) xs.push(xa + (y - ya) * (xb - xa) / (yb - ya)); } return xs.sort((p, q) => p - q); }
+  spans(rings, y) { const xs = []; for (const r of rings) { const n = r.length; let p = r[n - 1], up = n && p[1] > y; for (let i = 0; i < n; i++) { const q = r[i], is = q[1] > y; if (is !== up) { xs.push(q[0] + (y - q[1]) * (p[0] - q[0]) / (p[1] - q[1])); up = is; } p = q; } } return xs.length > 1 ? xs.sort((p, q) => p - q) : xs; }
   poly(ch, o, hl, shrink = 0, range = R) {
     const { S, X0, Y0, A } = this, rings = [o, ...(hl || [])]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     const i0 = Math.max(0, Math.floor((x0 - range - X0) * S)), i1 = Math.min(this.W - 1, Math.ceil((x1 + range - X0) * S)), j0 = Math.max(0, Math.floor((y0 - range - Y0) * S)), j1 = Math.min(this.H - 1, Math.ceil((y1 + range - Y0) * S)), w = i1 - i0 + 1, h = j1 - j0 + 1; if (w < 1 || h < 1) return;
@@ -163,8 +177,8 @@ export class GroundMaps {
   wear(trees) { // a ring of thinner, shaded turf round a trunk, no two alike; soil only shows right at its foot
     for (const [x, y, s, needles, kind] of trees) { const fir = needles && !kind && s > 0.25; // under a fir hardly any grass: old needles and cones as far as the skirt reaches
       const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)) + (fir ? 0.5 + Math.min(1.1, s * 0.9) : 0), str = fir ? 0.86 + 0.1 * own(2) : 0.70 + 0.30 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
-      if (!fir) { const R = Math.min(8, 1.2 + 4.2 * s) * (0.9 + 0.3 * own(5)), m = Math.ceil(R * 1.3); for (let j = Math.max(0, j0 - m); j <= Math.min(this.H1 - 1, j0 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(this.W1 - 1, i0 + m); i++) { const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y) / R, v = 41 * Math.exp(-1.1 * d * d), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; } } // under the crown (up to 0.16): dry shade, a thinner sward
-      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** 2)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
+      if (!fir) { const R = Math.min(8, 1.2 + 4.2 * s) * (0.9 + 0.3 * own(5)), m = Math.ceil(R * 1.3); for (let j = Math.max(0, j0 - m); j <= Math.min(this.H1 - 1, j0 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(this.W1 - 1, i0 + m); i++) { const u = this.X0 + i + 0.5 - x, w = this.Y0 + j + 0.5 - y, v = 41 * Math.exp(-1.1 * (u * u + w * w) / (R * R)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; } } // under the crown (up to 0.16): dry shade, a thinner sward
+      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y); if (d > r * 3.8) continue; /* nothing of it arrives there */ const q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** 2)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
     }
   }
   feet(buildings) { // along a wall the mower stops short and the eaves drip: turf thins into old leaves and earth over the last hand's breadths, here more, there less. Beds and paving lie over it
@@ -201,9 +215,10 @@ export class GroundMaps {
     if (was.size) this.texB.needsUpdate = true; return was.size;
   }
   lows(lite) { // on paving the wear channel means "holds water": the spot sits below its surroundings. With puddles of their own (pools, below) it is never more than damp there
+    const { A, S, W, X0, Y0 } = this, dry = this.dry.map((r) => [r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]), ring = circle(TER.t, X0, Y0), v = new Float64Array(9);
     if (!lite) this.hollow = []; for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
-      const hard = Math.max(this.a1(i, j, 0), this.a1(i, j, 1), this.a1(i, j, 2)); if (hard < 128) continue;
-      const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); if (this.dry.some((r) => inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } let m = 0, rim = 1e9; for (let k = 0; k < 8; k++) { const v = TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5); m += v / 8; rim = Math.min(rim, v); }
+      const c = ((j * S + (S >> 1)) * W + i * S + (S >> 1)) * 4; if (A[c] < 128 && A[c + 1] < 128 && A[c + 2] < 128) continue;
+      const x = X0 + i + 0.5, y = Y0 + j + 0.5; if (dry.some(([r, x0, x1, y0, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } ring(i, j, v); const h = v[8]; let m = 0, rim = 1e9; for (let k = 0; k < 8; k++) { m += v[k] / 8; if (v[k] < rim) rim = v[k]; }
       const low = Math.max(0, Math.min(1, (m - h) / 0.09)); this.B[(j * this.W1 + i) * 4 + 3] = 255 * (lite ? low : low * 0.6); if (!lite && rim - h > 0.018 && rim - h < 0.14 && m - h < 0.4) this.hollow.push([i, j, h, rim - h]); // more than 14 cm: a step in the survey, no hollow
     }
   }
