@@ -29,7 +29,7 @@ import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
 import { worldSteps, outskirts } from './world.js';
-import { breather, PACE, turn } from './breath.js';
+import { breather, PACE, respite, turn } from './breath.js';
 import { LATER, HERO, makeYard, makeArrivals, prepare, open as openYard } from './late.js';
 import { PLACES } from './places.js';
 import { watch, health, fault } from './health.js';
@@ -273,7 +273,7 @@ async function init() {
     flash(hud.nameAt(x, y) || 'On foot');
   });
   // ---- the crowd, its cars and tailgates and who sits in the stands: after the first picture, unless everything has to be there (films, measurements, tools)
-  const say = (t) => (PACE.live ? guard.stage(t) : status(t)), pause = () => (PACE.live ? turn() : tick());
+  const say = (t) => (PACE.live ? guard.stage(t) : status(t)), pause = () => (PACE.live ? respite() : tick());
   const crowdIn = async () => {
     say('Dressing the crowd (Rocketbox avatars)…'); await pause();
     const kit = await loadKit((d, n) => say(`Dressing the crowd… ${d}/${n}`), { lite: LITE, hero: self }).catch((e) => { console.warn(e); return null; });

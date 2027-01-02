@@ -3,6 +3,7 @@
 // buffer, not onto the canvas), and the number of clipping planes (one on every lit material, for the lake's mirror).
 import * as THREE from 'three';
 import { MIRROR_CLIP } from './materials.js';
+import { PACE, spent, begin } from './breath.js';
 
 const asked = new WeakSet(); const nap = () => new Promise((r) => setTimeout(r, 0));
 // three.js asks the driver every 10 ms whether it is done, and never says anything again if one object of the set is lost on the way: no wait without an end. What is not ready then is waited for one by one below
@@ -21,7 +22,8 @@ export async function compileWorld(renderer, scene, camera, { root = scene, batc
     const part = batch ? sets[k].slice(i, i + batch) : sets[k]; i += part.length; const back = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate;
     renderer.setRenderTarget(like); renderer.shadowMap.autoUpdate = false; dot.material = own[k];
     try { renderer.render(stub, eye); /* leaves the right number of planes behind */ jobs.push(renderer.compileAsync({ traverse: (f) => part.forEach(f), traverseVisible() {} }, camera, scene)); } finally { renderer.setRenderTarget(back); renderer.shadowMap.autoUpdate = auto; }
-    if (batch) { await within(jobs.pop(), 15000); onProgress(k * sets[0].length + i, sets[0].length + sets[1].length, true); await nap(); }
+    if (batch && PACE.live && !spent()) continue; // time left in this picture: ask for more
+    if (batch) { await within(Promise.all(jobs.splice(0)), 15000); onProgress(k * sets[0].length + i, sets[0].length + sets[1].length, true); await nap(); begin(); }
   }
   if (jobs.length) await within(Promise.all(jobs), 90000); like.dispose(); own.forEach((m) => m.dispose()); dot.geometry.dispose();
   // The first use of a program waits until the driver has linked it, and three.js asks for all of them in the first frame: 60 s without an answer where the driver
