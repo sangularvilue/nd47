@@ -5,7 +5,7 @@ from unittest import TestCase
 import numpy as np
 
 from comb import comb
-from tufts import groups, shape_locks
+from tufts import bundle, bundle_strength, groups, shape_locks, relax_bends
 
 
 class Tufts(TestCase):
@@ -46,3 +46,45 @@ class Tufts(TestCase):
         np.testing.assert_array_equal(previous[0][:, 0], current[0][:, 0])
         np.testing.assert_array_equal(previous[1], current[1])
         self.assertFalse(np.array_equal(previous[0][:, 1:], current[0][:, 1:]))
+
+    def test_recipe_scope(self):
+        self.assertEqual(bundle_strength(dict(length=5, curl=13)), 0)
+        for length, curl, expected in ((2, 5, 0), (12, 8, 0), (4, 90, 0), (5, 13, 0.85), (6, 35, 0.34)):
+            self.assertAlmostEqual(bundle_strength(dict(length=length, curl=curl, separation=85)), expected)
+
+    def test_lock_spacing(self):
+        p = self.paths
+        leader = groups(p)
+        np.testing.assert_array_equal(bundle(p, leader, 0), p)
+        q = bundle(p, leader, 1)
+        np.testing.assert_array_equal(q[:, 0], p[:, 0])
+        axis = np.gradient(p, axis=1)
+        np.testing.assert_allclose(((q - p) * axis).sum(-1), 0, atol=1e-14)
+
+        def spacing(paths):
+            return np.linalg.norm(paths[:, -1] - paths[leader, -1], axis=1).mean()
+
+        self.assertLess(spacing(q), 0.75 * spacing(p))
+
+    def test_bundle_children(self):
+        before = comb(self.paths, 1, tousled=True)
+        after = comb(self.paths, 1, tousled=True, separation=0.85)
+        for a, b in zip(after, comb(self.paths, 1, tousled=True, separation=0.85)):
+            np.testing.assert_array_equal(a, b)
+            self.assertTrue(np.isfinite(a).all())
+        np.testing.assert_array_equal(before[0][:, 0], after[0][:, 0])
+        np.testing.assert_array_equal(before[1], after[1])
+        np.testing.assert_array_equal(before[2], after[2])
+        movement = np.linalg.norm(before[0] - after[0], axis=2)
+        self.assertGreater(movement.max(), 0.001)
+        self.assertLess(movement.max(), 0.009)
+
+    def test_folded_child(self):
+        hair = self.paths[:2].astype("f")
+        hair[0, [3, 4]] = hair[0, [4, 3]]
+        saved = hair.copy()
+        relax_bends(hair)
+        np.testing.assert_array_equal(hair[1], saved[1])
+        np.testing.assert_array_equal(hair[:, [0, -1]], saved[:, [0, -1]])
+        delta = np.diff(hair, axis=1)
+        self.assertTrue(((delta[:, 1:] * delta[:, :-1]).sum(-1) >= 0).all())

@@ -1,0 +1,107 @@
+"""Compare the groom archives produced by bundle-proof.sh."""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from tufts import groups
+
+
+ACTORS = ("Reed", "Soren")
+COPIES = 7
+
+
+def read_archives(work, actor, count, steps):
+    expected = {
+        "strands": (COPIES * count, steps, 3),
+        "radii": (COPIES * count, steps, 1),
+        "tint": (COPIES * count,),
+    }
+    for mode in ("original", "bundled"):
+        path = work / f"{actor}-{mode}" / "curves.npz"
+        with np.load(path) as archive:
+            arrays = {key: archive[key] for key in expected}
+        for key, shape in expected.items():
+            if arrays[key].shape != shape:
+                raise ValueError(f"{path}: expected {key} shape {shape}, got {arrays[key].shape}")
+        yield arrays
+
+
+def audit(work, actor):
+    scene = json.loads((work / actor / "scene.json").read_text())
+    guides = np.asarray(scene["guides"], dtype=float)
+    if not guides.size or not np.isfinite(guides).all():
+        raise ValueError(f"{actor}: expected nonempty, finite scene guides")
+    guides = guides.reshape(len(guides), -1, 3)
+    count, steps = guides.shape[:2]
+    if steps < 3:
+        raise ValueError(f"{actor}: expected at least three points per guide")
+
+    original, bundled = read_archives(work, actor, count, steps)
+    report = {
+        "guides": count,
+        "finite": all(
+            bool(np.isfinite(array).all()) for archive in (original, bundled) for array in archive.values()
+        ),
+        "roots_exact": np.array_equal(original["strands"][:, 0], bundled["strands"][:, 0]),
+        "radii_exact": np.array_equal(original["radii"], bundled["radii"]),
+        "tint_exact": np.array_equal(original["tint"], bundled["tint"]),
+    }
+    if not report["finite"]:
+        return report
+
+    guide_lengths = np.linalg.norm(np.diff(guides, axis=1), axis=-1).sum(axis=1)
+    leaders = groups(guides)
+    # Standalone guides have no leader spacing to measure.
+    selected = (guide_lengths > 0.030) & (leaders != np.arange(count))
+    report["leader_spacing_guides"] = int(selected.sum())
+
+    lengths, reversals = {}, {}
+    for mode, archive in (("original", original), ("bundled", bundled)):
+        strands = archive["strands"].astype(float).reshape(COPIES, count, steps, 3)
+        segments = np.diff(strands, axis=2)
+        lengths[mode] = np.linalg.norm(segments, axis=-1).sum(axis=2)
+        # A negative dot product is a turn of more than 90 degrees.
+        turns = np.sum(segments[:, :, :-1] * segments[:, :, 1:], axis=-1)
+        reversals[mode] = turns < 0
+        tips = strands[:, :, -1]
+        spacing = np.linalg.norm(tips[:, selected] - tips[:, leaders[selected]], axis=-1)
+        report[mode] = {
+            "angle_reversals": int(reversals[mode].sum()),
+            "mean_length_mm": round(float(lengths[mode].mean()) * 1000, 4),
+            "mean_tip_to_leader_mm": round(float(spacing.mean()) * 1000, 4) if spacing.size else None,
+        }
+    change = (lengths["bundled"] - lengths["original"]) * 1000
+    report["new_angle_reversals"] = int((reversals["bundled"] & ~reversals["original"]).sum())
+    report["length_change_mm"] = {
+        "mean": round(float(change.mean()), 4),
+        "p95_abs": round(float(np.percentile(np.abs(change), 95)), 4),
+        "max_abs": round(float(np.abs(change).max()), 4),
+    }
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("work_dir", type=Path)
+    parser.add_argument("actor", nargs="?", choices=ACTORS, help="compare only this actor")
+    args = parser.parse_args()
+    actors = (args.actor,) if args.actor else ACTORS
+    try:
+        reports = {actor: audit(args.work_dir, actor) for actor in actors}
+    except (OSError, ValueError, KeyError) as error:
+        parser.exit(1, f"{parser.prog}: {error}\n")
+    print(json.dumps(reports, separators=(",", ":"), allow_nan=False))
+    return int(
+        any(
+            report.get("new_angle_reversals", 0) > 0
+            or not all(report[key] for key in ("finite", "roots_exact", "radii_exact", "tint_exact"))
+            for report in reports.values()
+        )
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

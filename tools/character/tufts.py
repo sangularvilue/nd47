@@ -54,3 +54,45 @@ def shape_locks(paths, scale):
     height = roll * (0.78 * wave + 0.32 * bend) - 0.0022 * (1 - crown) * bend
     change = scale * (outward * height + across * side)
     return paths + change, rng.normal(-0.03, 0.25, len(paths))[leaders] * scale[:, 0, 0]
+
+
+def bundle(paths, leaders, strength):
+    """Gather compatible sweeps in the plane perpendicular to each guide."""
+    # Pulling directly toward a leader shortens longer hairs. Keep their
+    # longitudinal component and limit inward motion near the scalp.
+    t = np.linspace(0, 1, paths.shape[1])[None, :, None]
+    axis = _normalize(np.gradient(paths, axis=1))
+    delta = paths[leaders] - paths
+    offset = delta - axis * np.sum(delta * axis, axis=-1, keepdims=True)
+    normal = _normalize(paths - [0, 0.004, -0.074])
+    normal = _normalize(normal - axis * np.sum(normal * axis, axis=-1, keepdims=True))
+    inward = np.minimum(0, np.sum(normal * offset, axis=-1, keepdims=True))
+    offset -= normal * (inward + np.minimum(-inward, 0.0028))
+    distance = np.linalg.norm(delta, axis=-1, keepdims=True)
+    close = np.exp(-((distance / 0.020) ** 2))
+    pull = strength * close * (t * (2 - t)) ** 1.4
+    return paths + 0.91 * pull * offset
+
+
+def bundle_strength(recipe):
+    """Use the recipe's separation only on short, lightly curled styles."""
+    if not 3 <= recipe["length"] < 12:
+        return 0
+    return recipe.get("separation", 0) / 100 * np.clip((45 - recipe["curl"]) / 25, 0, 1)
+
+
+def relax_bends(strands):
+    """Fair only folded interior samples. Preserve every root and tip."""
+    # Child trimming and lateral jitter can fold very short hairs back over
+    # themselves. A midpoint update straightens the offending pair. Recheck
+    # neighbours because adjacent folds can share a segment.
+    active = np.arange(len(strands))
+    for _ in range(16):
+        points = strands[active].astype(float)
+        segments = np.diff(points, axis=1)
+        folded = np.sum(segments[:, :-1] * segments[:, 1:], axis=-1) < 0
+        row, k = np.nonzero(folded)
+        if not len(row):
+            return
+        strands[active[row], k + 1] = (points[row, k] + points[row, k + 2]) * 0.5
+        active = active[np.unique(row)]

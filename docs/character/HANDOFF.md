@@ -2503,3 +2503,16 @@ In the first prototype, frame 106 added 16 tongue and tooth triangle pairs on Re
 At frame 106 the near edge of the projected tongue surface moved from 18.44 to 10.62 mm behind the lip midpoint. This measures the tenth percentile of camera depth on the visible tongue region at a 384 square pinhole projection. The area remained about 95 pixels. The independent blind reviewer noticed a faint pink sliver but had low confidence that it read as the tongue. The tip is still hidden behind the teeth in much of the shot. Revisit the timing of jaw opening against a real reference before increasing travel. Keep zero on existing takes.
 
 Verified the 54-frame, 738 × 246 H.264 comparison and sampled all nine original exposures from the encode. The five updated browser modules and four evidence files matched the served preview and ZIP.
+
+## 142 · Short hair lock formation
+
+Append bundled to the tousled Cycles flags to gather neighbouring guide families after their individual waves. Requires comb.py, tufts.py, locks.py and cycles.py together. Existing shots retain their prior behavior. The film option reads the existing separation field. It bypasses recipes outside 3 to under 12 cm and tapers out between curl 20 and 45. On eligible cuts, folded child segments get a local midpoint correction after trimming. This also repairs pre-existing folds in short temple hairs. Each guide keeps seven children.
+
+The first attempt introduced 144 new angles above 90 degrees on Reed. After correcting interior samples there were zero across 52,640 strands, with identical roots, thickness and pigment. A test caught movement along the guide from the scalp constraint. That constraint now works within the transverse plane. Run the following with §130 dependencies. The last command exports and renders both actors. To isolate Reed use the first iteration of the actor loop and run bundle-check.py with Reed as second argument.
+
+```sh
+python -m unittest discover tools/character -p test_tufts.py
+bash tools/character/bundle-proof.sh "$work/locks"
+```
+
+The provisional uniform pull makes dark grooves by the temple. An independent Sol review of the first pre-correction Reed comparison preferred the original. Keep this experimental.

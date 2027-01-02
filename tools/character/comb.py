@@ -24,7 +24,7 @@ def edge_weight(normal):
     return (edge * edge * (3 - 2 * edge)).reshape(-1, 1, 1)
 
 
-def comb(guides, bend, tousled=False):
+def comb(guides, bend, tousled=False, separation=0):
     """Keep each exported guide as a small tuft so the part stays open."""
     rng = np.random.default_rng(4719)
     paths = np.asarray(guides, float).reshape(len(guides), -1, 3)
@@ -65,6 +65,17 @@ def comb(guides, bend, tousled=False):
         out * (lift * arch + 0.00125 * free * np.sin(wave)) + side * 0.0016 * free * np.cos(wave)
     )
 
+    if separation:
+        from tufts import groups, bundle
+
+        # Use the original guide field to choose neighbours. The secondary
+        # wave and tip spring should not change who grows together.
+        leaders = groups(np.asarray(guides, float).reshape(count, steps, 3))
+        strength = separation * np.clip((length - 0.008) / 0.022, 0, 1)
+        paths = bundle(paths, leaders, strength)
+        direction = _unit(np.gradient(paths, axis=1))
+        out = np.cross(direction, side)
+
     copies = 7
     strands = np.empty((copies, count, steps, 3), "f")
     radii = np.empty((copies, count, steps, 1), "f")
@@ -98,6 +109,10 @@ def comb(guides, bend, tousled=False):
         drift = loose * rng.uniform(0.002, 0.007, shape) * (arch + 0.45 * t)
         ripple = rng.uniform(7, 13, shape) * t + rng.uniform(-np.pi, np.pi, shape)
         width = rng.uniform(0.00022, 0.00084, shape) * free
+        if separation:
+            # Keep the scattered short hairs and rare flyaways. The other
+            # children follow a tighter path to preserve the lock highlight.
+            width *= 1 - 0.77 * strength * (~loose) * (~short)
         strands[j] = path + scale * (
             out * (drift + width * np.sin(ripple))
             + side * (width * np.cos(ripple) + rng.normal(0, 0.001, shape) * t**2)
@@ -106,5 +121,10 @@ def comb(guides, bend, tousled=False):
         radius *= np.where(short, 0.56, 1 - edge * 0.22)
         radii[j] = radius * (1 - 0.96 * t**2.7)
         tint[j] = np.exp(pigment + rng.normal(0, 0.21, count)).clip(0.23, 3.5)
+
+    if separation:
+        from tufts import relax_bends
+
+        relax_bends(strands.reshape(-1, steps, 3))
 
     return strands.reshape(-1, steps, 3), radii.reshape(-1, steps, 1), tint.ravel()
