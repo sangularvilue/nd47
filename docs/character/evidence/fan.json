@@ -1,0 +1,98 @@
+[
+  {
+    "frame": 135,
+    "width": 512,
+    "lashArea": 980.25,
+    "eyeArea": 3590.125,
+    "changed": 1790,
+    "maxDrop": 15
+  },
+  {
+    "frame": 119,
+    "width": 384,
+    "lashArea": 562.5,
+    "eyeArea": 2249.0,
+    "changed": 946,
+    "maxDrop": 14
+  },
+  {
+    "frame": 120,
+    "width": 384,
+    "lashArea": 556.875,
+    "eyeArea": 2220.625,
+    "changed": 963,
+    "maxDrop": 21
+  },
+  {
+    "frame": 121,
+    "width": 384,
+    "lashArea": 546.25,
+    "eyeArea": 1907.125,
+    "changed": 897,
+    "maxDrop": 16
+  },
+  {
+    "frame": 122,
+    "width": 384,
+    "lashArea": 601.625,
+    "eyeArea": 244.125,
+    "changed": 723,
+    "maxDrop": 15
+  },
+  {
+    "frame": 123,
+    "width": 384,
+    "lashArea": 572.875,
+    "eyeArea": 0.0,
+    "changed": 738,
+    "maxDrop": 22
+  },
+  {
+    "frame": 124,
+    "width": 384,
+    "lashArea": 600.25,
+    "eyeArea": 9.75,
+    "changed": 733,
+    "maxDrop": 18
+  },
+  {
+    "frame": 125,
+    "width": 384,
+    "lashArea": 570.875,
+    "eyeArea": 963.5,
+    "changed": 751,
+    "maxDrop": 17
+  },
+  {
+    "frame": 126,
+    "width": 384,
+    "lashArea": 542.0,
+    "eyeArea": 1921.625,
+    "changed": 820,
+    "maxDrop": 19
+  },
+  {
+    "frame": 127,
+    "width": 384,
+    "lashArea": 552.375,
+    "eyeArea": 2176.875,
+    "changed": 890,
+    "maxDrop": 17
+  },
+  {
+    "frame": 128,
+    "width": 384,
+    "lashArea": 545.25,
+    "eyeArea": 2066.5,
+    "changed": 870,
+    "maxDrop": 15
+  },
+  {
+    "frame": 129,
+    "width": 384,
+    "lashArea": 543.625,
+    "eyeArea": 2090.5,
+    "changed": 876,
+    "maxDrop": 17
+  }
+]

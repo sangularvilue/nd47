@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imani · Lash movement</title>
+<style>
+*{box-sizing:border-box}body{margin:3vh auto 6vh;width:min(1000px,92vw);font:16px/1.5 system-ui,sans-serif;color:#f2efe8;background:#151919}
+header,footer{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:.88rem;border-bottom:1px solid #39403e;padding:1rem 0;color:#c0ccc6}
+a{color:#a3dfcb;text-underline-offset:4px}h1{font-size:clamp(2.2rem,5vw,3.6rem);letter-spacing:-.04em;line-height:1.1;margin:1.5rem 0 .8rem}
+h2{font-size:1.1rem;font-weight:550}p,figcaption{color:#c0cac6;max-width:68ch}
+main{display:grid;grid-template-columns:1.17fr 1fr;gap:2rem}img,video{display:block;width:100%;border-radius:5px}
+figure{margin:0}figcaption{margin:.7rem 0;font-size:.93rem}details{margin:1rem 0}summary{cursor:pointer;color:#a3dfcb}
+details img{max-width:512px;margin:1rem 0}footer{border-bottom:0;border-top:1px solid #39403e}
+@media(max-width:740px){main{grid-template-columns:1fr;gap:1rem}body{max-width:530px}}
+</style>
+<header><span>ND47 &nbsp; / &nbsp; FILM GROOM</span>
+<a href="../../character.html?take=flow&cast=ages&actor=Imani&frame=135&edit=lashFan&lashFan=100&weathering=100&warmth=100&diction=100&attention=100&inflection=100&warning=100&response=100&settle=100&recovery=100">Edit the lashes ↗</a></header>
+<h1>Imani · Lash movement</h1>
+<p>Follow the upper lashes from the open eye through the blink. The Film slider changes length, thickness and curl together. A separate finishing pass helps individual strands survive denoising.</p>
+<main>
+<figure><h2>Frame 135 · Shape and detail</h2>
+<a href="evidence/fan.png"><img src="evidence/fan.png" alt="Three matching eye crops from the original lashes to the lifted shape and final strand detail"></a>
+<figcaption>Top to bottom · original, full lash fan, full lash fan with detail recovery. Each image uses 16 samples and the same 95 mm lens.</figcaption></figure>
+<figure><h2>Frames 119–129 · Blink</h2>
+<video playsinline muted loop controls preload="auto" src="evidence/fan.mp4"></video>
+<figcaption>Both rows use the full lash fan. Detail recovery is off above and on below. The silent preview repeats the blink at one-third speed.</figcaption>
+<a href="evidence/fan.mp4" download>Download MP4</a></figure>
+</main>
+<details><summary>See which fibers the camera caught</summary>
+<img src="evidence/fan-mask.png" alt="Visible eyelash coverage in white against black">
+<p>The renderer records visible lash coverage at each pixel. Only covered pixels are eligible for extra contrast. The effect is weaker on isolated samples and at dense roots.</p>
+<a href="evidence/fan.json">Per-frame measurements</a></details>
+<footer><span>Cycles · CPU · AgX</span><a href="listener.html">Compare gaze in speech</a></footer>
+</html>

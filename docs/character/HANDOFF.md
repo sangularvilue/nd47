@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+[Imani · Lash movement](lashes.html) · [Blink comparison](evidence/fan.mp4) · §§158–159
+
 [Imani · A change of gaze](listener.html) · [Side-by-side video](evidence/listener.mp4) · §§155–157
 
 [Imani · Skin in motion](strain.html) · [Clip](evidence/strain.mp4) · §§153–154
@@ -2782,3 +2784,11 @@ The guide baker writes the neutral portable asset and endpoint factors. The fan 
 Cycles writes a Lash coverage pass with tousled passes. CHARACTER_LASH_DETAIL=1 uses contrast only where the renderer saw actual curves. It suppresses isolated hits and leaves dense interiors alone. Default resolve is unchanged. The alternate pane lighting and CHARACTER_LINEAR=1 HDR filter order are research switches only. The latter uses the pinned OIDN 1.4.3 C API. I tested both on frame 135 before the environment restart. The window reflection read darker and glassier to a blind Sol reviewer. Filtering before AgX did little for shaft visibility. Keep the original lighting and display resolve for this study.
 
 Storage note · I compressed scene.json for the five historical scratch/take through scratch/take5 exports beside their already compressed face buffers. Each scene.json.zst decompressed byte-identically before removing the uncompressed copy. Restore a needed file with zstd -d in its folder. The Cloud restart cleared temporary shared-memory caches. The final proof was re-exported after restart.
+
+## 159 · Matched Imani blink at 7ab0965
+
+[Review and Studio link](lashes.html) · [Three stills](evidence/fan.png) · [Blink](evidence/fan.mp4) · [Coverage](evidence/fan-mask.png) · [Report](evidence/fan.json)
+
+Use §158 and copy fan.png, fan-mask.png, fan.mp4 and fan.json from the proof directory to docs/character/evidence. I ran the export and renders separately on a pre-slider cache with the full-strength override, then used fan-proof.sh with --assemble and corrected the final video timestamps using its updated ffmpeg step. The old cache falls back to zero without the override.
+
+The 1280 square sensor at frame 135 used 16 samples. From the top, the crops show baseline, full fan, then full fan with detail recovery. The blink uses 11 frames (119–129), the 960 sensor and eight samples. Top and bottom use the same full fan EXRs. Only the lower row uses the extra detail pass. The 384 square movie repeats three times at one-third speed, 99 encoded frames at 24 fps. Both eyes disappeared in the visible eye pass at 123 with a small sliver at 124. All pixel changes were confined to visible lash samples. The lower row can still look uneven. This crop cannot establish natural acting. Staged images, playback into the second blink, widths 375 and 1280, and package integrity passed.

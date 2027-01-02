@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Film lash fan · 7ab0965 and §§158–159
+
+Take the guide asset with lashes.mjs, nd47.mjs, studio.mjs, recipe.mjs and the updated presets. The optional Film control defaults to zero. For Cycles use eyelids.py, cycles.py and resolve.py. Review docs/character/lashes.html before using CHARACTER_LASH_DETAIL=1. The blink uses the same lifted groom in both rows. No campus changes.
+
 ## Listener glance · d6e83f8 and §§155–157
 
 See docs/character/listener.html. Keep the authored listener.json separate from the source performance. Take src/character/listener.mjs and the studio query handling for an editable alternate gaze on Flow. The shift is clearer in the matched clip but still needs sustained review. The 6c30bd1 portrait material fix can be taken independently. Keep thinrim experimental. No campus changes.
