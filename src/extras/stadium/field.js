@@ -4,17 +4,17 @@ import * as THREE from 'three';
 import { patch } from '../../materials.js';
 
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; }
-export function turfTex(size) { // 1.2 m of fibres and rubber crumb: colour in rgb, height in alpha is baked to a normal map
+export function* turf(size) { // 1.2 m of fibres and rubber crumb: colour in rgb, height in alpha is baked to a normal map
   const [c, g] = canvas(size, size); let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   g.fillStyle = '#1b2413'; g.fillRect(0, 0, size, size);
   for (let i = 0; i < size * size / 55; i++) { g.fillStyle = `rgba(${12 + rnd() * 24},${14 + rnd() * 20},${10 + rnd() * 12},.8)`; g.fillRect(rnd() * size, rnd() * size, 1.6, 1.6); }
   const [hc, hg] = canvas(size, size); hg.fillStyle = '#222'; hg.fillRect(0, 0, size, size); hg.lineCap = g.lineCap = 'round';
-  for (let i = 0; i < size * size / 15; i++) {
+  for (let i = 0; i < size * size / 15; i++) { if (i % 400 === 0) yield;
     const x = rnd() * size, y = rnd() * size, a = -1.2 + (rnd() - 0.5) * 2.1 + (rnd() < 0.2 ? 2 : 0), l = size * (0.012 + rnd() * 0.02), k = i / (size * size / 15), t = rnd(), R = 46 + 36 * t + k * 24, Gc = 68 + 38 * t + k * 30, Bb = 34 + 20 * t + k * 13;
     for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) { const X = x + ox, Y = y + oy; if (X < -40 || Y < -40 || X > size + 40 || Y > size + 40) continue; for (const [q, st] of [[g, `rgb(${R},${Gc},${Bb})`], [hg, `rgb(${60 + k * 170},${60 + k * 170},${60 + k * 170})`]]) { q.strokeStyle = st; q.lineWidth = size / 512 * (1.1 + t * 0.7); q.beginPath(); q.moveTo(X, Y); q.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); q.stroke(); } }
   }
-  const H = hg.getImageData(0, 0, size, size).data, im = hg.createImageData(size, size), at = (x, y) => H[(((y + size) % size) * size + (x + size) % size) * 4];
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const dx = (at(x - 1, y) - at(x + 1, y)) / 90, dy = (at(x, y + 1) - at(x, y - 1)) / 90, l = Math.hypot(dx, dy, 1), k = (y * size + x) * 4; im.data[k] = (dx / l * 0.5 + 0.5) * 255; im.data[k + 1] = (dy / l * 0.5 + 0.5) * 255; im.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[k + 3] = 255; }
+  yield; const H = hg.getImageData(0, 0, size, size).data, im = hg.createImageData(size, size), at = (x, y) => H[(((y + size) % size) * size + (x + size) % size) * 4];
+  for (let y = 0; y < size; y++, y % 32 || (yield)) for (let x = 0; x < size; x++) { const dx = (at(x - 1, y) - at(x + 1, y)) / 90, dy = (at(x, y + 1) - at(x, y - 1)) / 90, l = Math.hypot(dx, dy, 1), k = (y * size + x) * 4; im.data[k] = (dx / l * 0.5 + 0.5) * 255; im.data[k + 1] = (dy / l * 0.5 + 0.5) * 255; im.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[k + 3] = 255; }
   hg.putImageData(im, 0, 0);
   const t = (cv, srgb) => { const x = new THREE.CanvasTexture(cv); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
   return { map: t(c, true), normalMap: t(hc, false) };
@@ -36,8 +36,8 @@ export const TURF_BOUNCE = `vec3 turfBounce(float ny) {
 // where the teams warm up, in yards from the middle, the same on both halves: middle, half axes. See DRILLS in team.js
 const WORN = [[14, -17, 7, 6], [27, -13, 6, 8], [35, 13, 2.4, 11], [49, 13, 3.5, 10], [14, 5.5, 3, 6], [38, -4, 2.2, 1.6], [42, -11, 2.2, 1.6], [15, 19, 13, 4.5]].map((w) => `vec4(${w.map((v) => v.toFixed(2)).join(', ')})`);
 // frame: centre [x, y] and the unit vector towards the north goal, in plan metres
-export function fieldMaterial({ c, u }, size) {
-  const T = turfTex(size), m = new THREE.MeshStandardMaterial({ map: T.map, normalMap: T.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.93, envMapIntensity: 0.7 }), D = digits();
+export function fieldMaterial({ c, u }, T) { // T: what turf() gives
+  const m = new THREE.MeshStandardMaterial({ map: T.map, normalMap: T.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.93, envMapIntensity: 0.7 }), D = digits();
   return patch(m, 'gridiron', (sh) => {
     sh.uniforms.uDig = { value: D }; sh.uniforms.uFo = { value: new THREE.Vector4(c[0], c[1], u[0], u[1]) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPl;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vPl = vec2(position.x, -position.z);');
