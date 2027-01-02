@@ -7,7 +7,7 @@ export const tiers = {
   game: { face: 2, outfit: 1, hz: 30, hairs: 530, segments: 4, atlas: 512 },
   mobile: { face: 3, outfit: 2, hz: 12, hairs: 0, segments: 0, atlas: 0 },
 };
-// name, length (cm), density, part, fade, curl, volume, flow, optional wisps and separation
+// name, length (cm), density, part, fade, curl, volume, flow, optional wisps, separation and face-framing locks
 const cuts = [
   ['Close fade', 1, 84, 0, 90, 5, 14, 0],
   ['Crew', 2, 95, -10, 60, 8, 30, 0],
@@ -41,11 +41,12 @@ const cuts = [
   ['Straight long', 41, 99, 0, 0, 2, 30, 18],
   ['Long sweep', 44, 93, -43, 0, 17, 42, 58],
   ['Loose waves', 48, 90, 12, 0, 34, 46, 23],
+  ['Layered waves', 31, 87, -32, 0, 42, 57, 6, 10, 0, 100],
 ];
 export const styles = Object.fromEntries(
-  cuts.map(([cut, length, density, part, fade, curl, volume, flow, wisps = 0, separation = 0]) => [
+  cuts.map(([cut, length, density, part, fade, curl, volume, flow, wisps = 0, separation = 0, frontLayers = 0]) => [
     cut,
-    { cut, length, density, part, fade, curl, volume, flow, wisps, separation },
+    { cut, length, density, part, fade, curl, volume, flow, wisps, separation, frontLayers },
   ]),
 );
 const scale = [-100, 100, 0],
@@ -155,6 +156,7 @@ export const fields = {
     gray: amount,
     flow: scale,
     wisps: amount,
+    frontLayers: amount,
     separation: amount,
     brows: [0, 100, 65],
     beard: amount,
@@ -190,6 +192,7 @@ export const labels = {
   tone: 'Skin tone',
   flow: 'Sweep',
   wisps: 'Loose wisps',
+  frontLayers: 'Face-framing locks',
   separation: 'Lock separation',
   gray: 'Graying',
   brows: 'Brow density',
@@ -233,7 +236,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { recession: 0, lidWeight: 0, lashFan: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, cornerSupport: 0, dentalShade: 0, crownRound: 0, maturity: 0, weathering: 0, lipDetail: 60, ...r };
+  r = { recession: 0, lidWeight: 0, lashFan: 0, cheekVolume: 0, chinDepth: 0, noseWidth: 0, growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, frontLayers: 0, separation: 0, cheekDetail: 0, speechTension: 0, lipFullness: 0, eyeSmile: 0, restraint: 0, smileBias: 0, cornerSupport: 0, dentalShade: 0, crownRound: 0, maturity: 0, weathering: 0, lipDetail: 60, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

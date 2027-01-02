@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { frontLayers } from './curtain.mjs';
 import { fringe } from './fringe.mjs';
 import { rng } from '../people2/outfit.js';
 import { sample, smooth } from './performance.mjs';
@@ -412,7 +413,7 @@ export function groom(r, tier, shape, neutral, indices) {
     2 * (segments + 1) * Math.ceil(tier.hairs * r.density / 100))) : null;
   const halfStrip = bundle ? new Int16Array(3 * flowAxis.length / 4) : null;
   const guides = [];
-  const loose = r.wisps > 0 && tier.hairs;
+  const loose = (r.wisps > 0 || (r.frontLayers > 0 && r.length > 20)) && tier.hairs;
   const strokes = [];
   for (let i = 0; i < (tier.hairs * r.density) / 100; i++) {
     const a = random() * tau,
@@ -444,11 +445,12 @@ export function groom(r, tier, shape, neutral, indices) {
     // Direct the centre lines before building ribbon normals or exporting
     // them. Keep the ordinary streaming generator for the other cuts.
     const changed = fringe(strokes.map((s) => s.line), r);
+    const front = frontLayers(strokes, r, changed);
     strokes.forEach(({ line, h, shade, w }, i) => {
       const path = Array.from({ length: segments + 1 }, (_, n) => vec().fromArray(line, n * 3));
       const blend = changed.has(i) ? r.wisps / 100 : 0;
       const taper = 1 - blend + blend * Math.sqrt(tier.hairs / 8000);
-      ribbon(path, h, shade, w * taper);
+      ribbon(path, h, shade, w * taper * (front.has(i) ? 0.56 : 1));
     });
   }
   function ribbon(path, h, shade, w) {

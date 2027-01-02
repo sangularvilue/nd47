@@ -11,7 +11,9 @@ const load = (name) => readFileSync(new URL('../../assets/character/' + name, im
 const pack = (name) => readPack(Uint8Array.from(gunzipSync(load(name + '.bin.gz'))).buffer);
 const clip = JSON.parse(load('cart.json'));
 test('canonical recipes, cut library and rejection of malformed edits', () => {
-  assert.equal(Object.keys(styles).length, 32);
+  assert.equal(Object.keys(styles).length, 33);
+  assert.equal(styles['Layered waves'].frontLayers, 100);
+  assert.equal(styles['Beach waves'].frontLayers, 0);
   for (const cut of Object.values(styles)) validate({ ...cast[1], ...cut });
   for (const r of cast) assert.deepEqual(validate(JSON.parse(JSON.stringify(r))), r);
   for (const edit of [

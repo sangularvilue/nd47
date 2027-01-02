@@ -682,6 +682,19 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     else neutral.set(unedited);
     sculptFace(a, neutral, next, youth);
   }
+  // Front locks share the shell, shader and root shading of the original
+  // groom. Keep the attached mesh and its place in the export traversal.
+  function reframe(next) {
+    if (!tier.hairs || next.length <= 20) return;
+    const fresh = groom(next, tier, shape, unedited || neutral, a.src);
+    const old = hair.mesh.geometry;
+    hair.mesh.geometry = fresh.mesh.geometry;
+    fresh.mesh.material.dispose();
+    old.dispose();
+    hair.guides = fresh.guides;
+    hair.move = fresh.move;
+    hair.offset = fresh.offset;
+  }
   reshape(r);
   const liftTongue = tongueRig(a.src, neutral);
   const reachTongue = tongueReachRig(a.src, a.pos);
@@ -743,5 +756,5 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     tintMouth(a, shading, amount);
     geo.attributes.color.needsUpdate = true;
   }
-  return { head, hair, animate, mesh, shadeMouth, reshape };
+  return { head, hair, animate, mesh, shadeMouth, reshape, reframe };
 }

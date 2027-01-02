@@ -2792,3 +2792,20 @@ Storage note · I compressed scene.json for the five historical scratch/take thr
 Use §158 and copy fan.png, fan-mask.png, fan.mp4 and fan.json from the proof directory to docs/character/evidence. I ran the export and renders separately on a pre-slider cache with the full-strength override, then used fan-proof.sh with --assemble and corrected the final video timestamps using its updated ffmpeg step. The old cache falls back to zero without the override.
 
 The 1280 square sensor at frame 135 used 16 samples. From the top, the crops show baseline, full fan, then full fan with detail recovery. The blink uses 11 frames (119–129), the 960 sensor and eight samples. Top and bottom use the same full fan EXRs. Only the lower row uses the extra detail pass. The 384 square movie repeats three times at one-third speed, 99 encoded frames at 24 fps. Both eyes disappeared in the visible eye pass at 123 with a small sliver at 124. All pixel changes were confined to visible lash samples. The lower row can still look uneven. This crop cannot establish natural acting. Staged images, playback into the second blink, widths 375 and 1280, and package integrity passed.
+
+## 160 · Long hair around the face
+
+The optional v1 field `frontLayers` defaults to 0. The Layered waves preset sets it to 100. The slider redirects a stable subset of front guides on cuts over 20 cm. Length sets the drop, part biases density and curl controls the hanging arc. Existing loose wisps retain priority. Film exports the edited guides. Studio and Game draw thinner ribbons for these locks. Mobile keeps its coarse outline and triangle count. Moving this slider replaces the hair geometry on the existing mesh, preserving the attached head, textures, shader and traversal order. Changing presets resets the slider to the saved cut value.
+
+Run from the worktree root with the existing Blender, Chromium, Three, Playwright, Python resolve dependencies and the same room HDR as §159 (SHA256 starts 09e871a2f2bb3439). Serve the checkout on loopback 4173. Use a fresh path on a volume with room for the exported frames.
+
+```sh
+node --test --test-concurrency=1 tools/character/{test,layers-test,curls-test}.mjs
+CHARACTER_CPU_CANVAS=1 node tools/character/layers-ui.cjs
+CHARACTER_HDR=/workspace/hero/room.hdr bash tools/character/layers-proof.sh /dev/shm/layers
+bash tools/character/layers-proof.sh /dev/shm/layers --assemble
+```
+
+The check compares all hair roots, pose matrices, offsets, face and outfit vertices and exported texture bytes at source frames 0, 119, 135, 211 and 216. It samples each changed guide after the first segment against a half-millimetre front projection of the skin. Smallest positive depth gaps were 5.15 mm for Imani (438 of 7,280 guides changed) and 9.31 mm for Celia (409 of 6,960). These distances are along the local depth axis. The check excludes empty pixels and embedded roots, and cannot certify a collision-free groom after Cycles adds child hairs or between samples.
+
+The 53 tests in the combined run passed. The subsequent centre-part regression passed separately. Chromium loaded the slider at 100, changed it to 38, downloaded that recipe and undid the change. It checked the actor reference, frame 135 and the Z coordinate of every guide tip. The software-rendered browser is slow. This verifies state retention without asserting a real-time editing budget.
